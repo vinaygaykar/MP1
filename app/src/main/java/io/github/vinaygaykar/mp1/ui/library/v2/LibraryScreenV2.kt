@@ -16,7 +16,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -127,7 +126,6 @@ fun LibraryScreenV2(
             onArtistClick = onArtistClick,
             onPlaylistClick = onPlaylistClick,
             onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
-            onNowPlayingOffsetYChange = onNowPlayingOffsetYChange,
             onHideNowPlayingView = onHideNowPlayingView,
             onShowNowPlayingView = onShowNowPlayingView,
             onPlaySong = { song, songList -> viewModel.playSong(song, songList) },
@@ -152,7 +150,6 @@ fun LibraryScreenV2(
 /**
  * Primary content composable taking a structured [LibraryUiState].
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryContentV2(
     uiState: LibraryUiState,
@@ -169,7 +166,6 @@ fun LibraryContentV2(
     onArtistClick: (String, String?) -> Unit = { _, _ -> },
     onPlaylistClick: (Long, String) -> Unit = { _, _ -> },
     onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
-    onNowPlayingOffsetYChange: (Float) -> Unit = {},
     onHideNowPlayingView: () -> Unit = {},
     onShowNowPlayingView: () -> Unit = {},
     onPlaySong: (io.github.vinaygaykar.mp1.domain.models.Song, List<io.github.vinaygaykar.mp1.domain.models.Song>) -> Unit = { _, _ -> },

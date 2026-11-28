@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -40,7 +39,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
@@ -61,21 +59,18 @@ import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 internal fun CategoryCardItem(
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    @Suppress("UNUSED_PARAMETER") subtitle: String? = null,
-    @Suppress("UNUSED_PARAMETER") icon: ImageVector? = null
+    modifier: Modifier = Modifier
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 18.dp, horizontal = 4.dp),
+            .padding(vertical = 12.dp, horizontal = 4.dp),
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -108,9 +103,7 @@ internal fun CategoryMenuScreen(
         } else {
             onShowNowPlayingView()
         }
-        onDispose {
-            onShowNowPlayingView()
-        }
+        onDispose { }
     }
 
     Box(
@@ -152,67 +145,59 @@ private fun CategoryMenuPortraitContent(
     onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val configuration = LocalConfiguration.current
-    val screenHeightDp = configuration.screenHeightDp.dp
-    val headerHeightDp = screenHeightDp * 0.28f
-
     val scrollState = rememberScrollState()
 
     Column(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
-            .verticalScroll(scrollState)
-            .padding(bottom = bottomPadding)
+            .padding(bottom = 48.dp)
+            .verticalScroll(scrollState),
+        verticalArrangement = Arrangement.SpaceBetween
     ) {
-        // Scan Notice Banner
-        AnimatedVisibility(
-            visible = uiState.isScanning,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        ) {
-            NoticeBanner(
-                title = "Library scan in progress...",
-                subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
-                onClick = onOpenScanLocations,
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open Scan Directories",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            )
-        }
-
-        // Hero Header Space (28% screen height) containing MP.1 Title + Search & Settings Buttons
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(headerHeightDp)
-                .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 16.dp),
-            contentAlignment = Alignment.BottomStart
-        ) {
-            val maxW = this.maxWidth
-            val maxH = this.maxHeight
-            val fontSize = minOf(maxW.value * 0.22f, maxH.value * 0.45f, 76f).sp
-
-            Column(
-                modifier = Modifier.fillMaxSize(),
-                verticalArrangement = Arrangement.SpaceBetween
+        Column(modifier = Modifier.fillMaxWidth()) {
+            // Scan Notice Banner
+            AnimatedVisibility(
+                visible = uiState.isScanning,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
             ) {
+                NoticeBanner(
+                    title = "Library scan in progress...",
+                    subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
+                    onClick = onOpenScanLocations,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Open Scan Directories",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
+            }
+
+            // Hero Header Space containing MP.1 Title + App Icon aligned to top
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp, top = 16.dp),
+                contentAlignment = Alignment.TopStart
+            ) {
+                val maxW = this.maxWidth
+                val fontSize = minOf(maxW.value * 0.22f, 76f).sp
+
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -235,53 +220,51 @@ private fun CategoryMenuPortraitContent(
                         modifier = Modifier.size(72.dp)
                     )
                 }
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .align(Alignment.End)
-                        .padding(bottom = 6.dp)
-                ) {
-                    Surface(
-                        onClick = { onOpenCategory(LibraryCategory.SEARCH) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = onSettingsClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
             }
         }
 
-        // Category List Content
+        // Category List Content + Search & Settings Buttons
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         ) {
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp)
+            ) {
+                Surface(
+                    onClick = { onOpenCategory(LibraryCategory.SEARCH) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
 
             CategoryCardItem(
                 title = LibraryCategory.PLAYLISTS.title,
@@ -308,8 +291,6 @@ private fun CategoryMenuPortraitContent(
                 title = LibraryCategory.ARTISTS.title,
                 onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
             )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
         }
     }
 }
@@ -337,7 +318,7 @@ private fun CategoryMenuLandscapeContent(
                 .fillMaxHeight()
                 .weight(1f)
                 .padding(start = 24.dp, end = 16.dp, bottom = 24.dp, top = 16.dp),
-            contentAlignment = Alignment.BottomStart
+            contentAlignment = Alignment.TopStart
         ) {
             val maxW = this.maxWidth
             val maxH = this.maxHeight
@@ -372,9 +353,10 @@ private fun CategoryMenuLandscapeContent(
             modifier = Modifier
                 .fillMaxHeight()
                 .weight(1f)
-                .verticalScroll(scrollState)
-                .padding(bottom = bottomPadding)
+                .padding(bottom = 48.dp)
                 .padding(start = 12.dp, end = 12.dp, top = 16.dp)
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.Bottom
         ) {
             // Scan Notice Banner
             AnimatedVisibility(
@@ -408,77 +390,72 @@ private fun CategoryMenuLandscapeContent(
                 )
             }
 
-            // Category List Content
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            CategoryCardItem(
-                title = LibraryCategory.PLAYLISTS.title,
-                onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            CategoryCardItem(
-                title = LibraryCategory.SONGS.title,
-                onClick = { onOpenCategory(LibraryCategory.SONGS) }
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            CategoryCardItem(
-                title = LibraryCategory.ALBUMS.title,
-                onClick = { onOpenCategory(LibraryCategory.ALBUMS) }
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            CategoryCardItem(
-                title = LibraryCategory.ARTISTS.title,
-                onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
-            )
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        }
-
-        // 3rd Pane (Required space only): Vertically Stacked Search and Settings Icons
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .padding(start = 8.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            contentAlignment = Alignment.TopStart
-        ) {
+            // Category List Content + Search & Settings Buttons
             Column(
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Surface(
-                    onClick = { onOpenCategory(LibraryCategory.SEARCH) },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(44.dp)
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
                 ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
+                    Surface(
+                        onClick = { onOpenCategory(LibraryCategory.SEARCH) },
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                    Surface(
+                        onClick = onSettingsClick,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Settings,
+                                contentDescription = "Settings",
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 }
-                Surface(
-                    onClick = onSettingsClick,
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
+
+                CategoryCardItem(
+                    title = LibraryCategory.PLAYLISTS.title,
+                    onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.SONGS.title,
+                    onClick = { onOpenCategory(LibraryCategory.SONGS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.ALBUMS.title,
+                    onClick = { onOpenCategory(LibraryCategory.ALBUMS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.ARTISTS.title,
+                    onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
+                )
             }
         }
     }
