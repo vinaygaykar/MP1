@@ -35,7 +35,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -44,7 +43,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
@@ -83,28 +81,15 @@ internal fun CategoryCardItem(
 internal fun CategoryMenuScreen(
     uiState: LibraryUiState,
     displayFolder: String?,
-    bottomPadding: Dp,
     detailProgress: Float,
     screenWidthPx: Float,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
     onOpenScanLocations: () -> Unit,
-    modifier: Modifier = Modifier,
-    onHideNowPlayingView: () -> Unit = {},
-    onShowNowPlayingView: () -> Unit = {}
+    modifier: Modifier = Modifier
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-
-    val isMenuVisible = detailProgress < 0.5f
-    DisposableEffect(isMenuVisible) {
-        if (isMenuVisible) {
-            onHideNowPlayingView()
-        } else {
-            onShowNowPlayingView()
-        }
-        onDispose { }
-    }
 
     Box(
         modifier = modifier
@@ -117,7 +102,6 @@ internal fun CategoryMenuScreen(
             CategoryMenuLandscapeContent(
                 uiState = uiState,
                 displayFolder = displayFolder,
-                bottomPadding = bottomPadding,
                 onOpenCategory = onOpenCategory,
                 onSettingsClick = onSettingsClick,
                 onOpenScanLocations = onOpenScanLocations
@@ -126,7 +110,6 @@ internal fun CategoryMenuScreen(
             CategoryMenuPortraitContent(
                 uiState = uiState,
                 displayFolder = displayFolder,
-                bottomPadding = bottomPadding,
                 onOpenCategory = onOpenCategory,
                 onSettingsClick = onSettingsClick,
                 onOpenScanLocations = onOpenScanLocations
@@ -139,7 +122,6 @@ internal fun CategoryMenuScreen(
 private fun CategoryMenuPortraitContent(
     uiState: LibraryUiState,
     displayFolder: String?,
-    bottomPadding: Dp,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
     onOpenScanLocations: () -> Unit,
@@ -299,7 +281,6 @@ private fun CategoryMenuPortraitContent(
 private fun CategoryMenuLandscapeContent(
     uiState: LibraryUiState,
     displayFolder: String?,
-    bottomPadding: Dp,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
     onOpenScanLocations: () -> Unit,
@@ -495,7 +476,6 @@ private fun CategoryMenuScreenPreview() {
                     isScanning = false
                 ),
                 displayFolder = null,
-                bottomPadding = 0.dp,
                 detailProgress = 0f,
                 screenWidthPx = 1080f,
                 onOpenCategory = {},
@@ -505,4 +485,3 @@ private fun CategoryMenuScreenPreview() {
         }
     }
 }
-

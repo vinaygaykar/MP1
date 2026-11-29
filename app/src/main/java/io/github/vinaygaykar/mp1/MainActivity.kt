@@ -262,7 +262,6 @@ fun MainScreen(
                                         onArtistClick = { id, imageUrl -> navController.navigate(Routes.artistDetail(id, imageUrl)) },
                                         onPlaylistClick = { id, name -> navController.navigate(Routes.playlistDetail(id, name)) },
                                         onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it },
-                                        onNowPlayingOffsetYChange = { nowPlayingOffsetY = it },
                                         onHideNowPlayingView = { nowPlayingController.hide() },
                                         onShowNowPlayingView = { nowPlayingController.show() }
                                     )

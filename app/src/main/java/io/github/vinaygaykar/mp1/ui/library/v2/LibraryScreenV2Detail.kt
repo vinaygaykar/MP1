@@ -87,7 +87,6 @@ internal fun CategoryDetailScreen(
     bottomPadding: Dp,
     detailProgress: Float,
     onSearchClick: () -> Unit,
-    onSettingsClick: () -> Unit,
     onOpenScanLocations: () -> Unit,
     onPlaySong: (Song, List<Song>) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
@@ -163,8 +162,13 @@ internal fun CategoryDetailScreen(
         }
     }
 
-    LaunchedEffect(activeOverlayData != null, isActionPopupOpen) {
-        if (activeOverlayData != null || isActionPopupOpen) {
+    // Single owner of Now Playing visibility for the Library screen.
+    // Hidden when the Menu page is showing OR when an overlay/popup is open on the Detail page.
+    // Keyed on all inputs so it also re-evaluates correctly after a configuration change.
+    val isMenuVisible = detailProgress < 0.5f
+    val shouldHideNowPlaying = isMenuVisible || activeOverlayData != null || isActionPopupOpen
+    LaunchedEffect(shouldHideNowPlaying) {
+        if (shouldHideNowPlaying) {
             onHideNowPlayingView()
         } else {
             onShowNowPlayingView()
@@ -370,9 +374,6 @@ internal fun CategoryDetailScreen(
             ) {
                 val statusBarTopPaddingPx = with(density) { statusBarTopPadding.toPx() }
                 val isDark = isSystemInDarkTheme()
-                val staticOutlineColor = remember(isDark) {
-                    if (isDark) Color.White.copy(alpha = 0.90f) else Color.Black.copy(alpha = 0.85f)
-                }
 
                 TopAppBar(
                     title = {

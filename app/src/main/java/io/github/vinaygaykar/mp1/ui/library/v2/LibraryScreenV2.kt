@@ -68,7 +68,6 @@ fun LibraryScreenV2(
     onArtistClick: (String, String?) -> Unit = { _, _ -> },
     onPlaylistClick: (Long, String) -> Unit = { _, _ -> },
     onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
-    onNowPlayingOffsetYChange: (Float) -> Unit = {},
     onHideNowPlayingView: () -> Unit = {},
     onShowNowPlayingView: () -> Unit = {},
     viewModel: LibraryViewModel = hiltViewModel(),
@@ -394,14 +393,11 @@ fun LibraryContentV2(
             CategoryMenuScreen(
                 uiState = uiState,
                 displayFolder = displayFolder,
-                bottomPadding = bottomPadding,
                 detailProgress = detailProgress,
                 screenWidthPx = screenWidthPx,
                 onOpenCategory = { openCategory(it) },
                 onSettingsClick = onSettingsClick,
-                onOpenScanLocations = onOpenScanLocations,
-                onHideNowPlayingView = onHideNowPlayingView,
-                onShowNowPlayingView = onShowNowPlayingView
+                onOpenScanLocations = onOpenScanLocations
             )
 
             // LEVEL 2: Detail List Screen
@@ -414,7 +410,6 @@ fun LibraryContentV2(
                 isSplashActive = isSplashActive,
                 isNowPlayingExpanded = isNowPlayingExpanded,
                 onSearchClick = onSearchClick,
-                onSettingsClick = onSettingsClick,
                 onOpenScanLocations = onOpenScanLocations,
                 onHideNowPlayingView = onHideNowPlayingView,
                 onShowNowPlayingView = onShowNowPlayingView,
