@@ -48,22 +48,126 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.media3.common.MediaItem
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.size.Precision
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.utils.collectArtistNames
+import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 
 enum class SongListItemTrailingContent {
     KEBAB_MENU,
     DRAG_HANDLE
 }
 
-typealias TrailingContent = SongListItemTrailingContent
-
 @Composable
 fun SongListItem(
     song: Song,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isFastScrolling: Boolean = false,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    showTrackNumber: Boolean = false,
+    containerColor: Color = Color.Transparent,
+    trailingContent: SongListItemTrailingContent = SongListItemTrailingContent.KEBAB_MENU,
+    dragModifier: Modifier = Modifier,
+    onDragStart: (() -> Unit)? = null,
+    onDrag: ((Float) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
+    onLongClick: () -> Unit = {},
+    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> }
+) {
+    val displayArtist = remember(song.artistsDisplayString, song.artist) {
+        song.artistsDisplayString.ifBlank { song.artist.ifBlank { "Unknown Artist" } }
+    }
+
+    SongListItemContent(
+        title = song.title,
+        subtitle = displayArtist,
+        artworkUri = song.artworkUri,
+        trackNumber = song.trackNumber,
+        onClick = onClick,
+        modifier = modifier,
+        isFastScrolling = isFastScrolling,
+        isSelected = isSelected,
+        isSelectionMode = isSelectionMode,
+        showTrackNumber = showTrackNumber,
+        containerColor = containerColor,
+        trailingContent = trailingContent,
+        dragModifier = dragModifier,
+        onDragStart = onDragStart,
+        onDrag = onDrag,
+        onDragEnd = onDragEnd,
+        onLongClick = onLongClick,
+        onMoreClick = onMoreClick
+    )
+}
+
+@Composable
+fun MediaItemListItem(
+    mediaItem: MediaItem,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isFastScrolling: Boolean = false,
+    isSelected: Boolean = false,
+    isSelectionMode: Boolean = false,
+    showTrackNumber: Boolean = false,
+    containerColor: Color = Color.Transparent,
+    trailingContent: SongListItemTrailingContent = SongListItemTrailingContent.KEBAB_MENU,
+    dragModifier: Modifier = Modifier,
+    onDragStart: (() -> Unit)? = null,
+    onDrag: ((Float) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
+    onLongClick: () -> Unit = {},
+    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> }
+) {
+    val rawTitle = mediaItem.mediaMetadata.title?.toString() ?: ""
+    val rawArtist = mediaItem.mediaMetadata.artist?.toString() ?: ""
+
+    val title = remember(rawTitle) {
+        rawTitle.ifBlank { "Unknown Track" }
+    }
+
+    val displayArtist = remember(rawArtist, rawTitle) {
+        val artistList = collectArtistNames(rawArtist, rawTitle)
+        if (artistList.isNotEmpty()) {
+            artistList.joinArtistsForDisplay()
+        } else {
+            rawArtist.ifBlank { "Unknown Artist" }
+        }
+    }
+
+    SongListItemContent(
+        title = title,
+        subtitle = displayArtist,
+        artworkUri = mediaItem.mediaMetadata.artworkUri,
+        trackNumber = null,
+        onClick = onClick,
+        modifier = modifier,
+        isFastScrolling = isFastScrolling,
+        isSelected = isSelected,
+        isSelectionMode = isSelectionMode,
+        showTrackNumber = showTrackNumber,
+        containerColor = containerColor,
+        trailingContent = trailingContent,
+        dragModifier = dragModifier,
+        onDragStart = onDragStart,
+        onDrag = onDrag,
+        onDragEnd = onDragEnd,
+        onLongClick = onLongClick,
+        onMoreClick = onMoreClick
+    )
+}
+
+@Composable
+private fun SongListItemContent(
+    title: String,
+    subtitle: String,
+    artworkUri: Any?,
+    trackNumber: Int?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isFastScrolling: Boolean = false,
@@ -85,15 +189,11 @@ fun SongListItem(
     var artworkOffsetInRoot by remember { mutableStateOf(Offset.Zero) }
     var artworkSizePx by remember { mutableStateOf(IntSize.Zero) }
 
-    val displayArtist = remember(song.artistsDisplayString, song.artist) {
-        song.artistsDisplayString.ifBlank { song.artist.ifBlank { "Unknown Artist" } }
-    }
-
-    val imageRequest = remember(song.artworkUri) {
-        if (song.artworkUri == null) null
+    val imageRequest = remember(artworkUri) {
+        if (artworkUri == null) null
         else {
             ImageRequest.Builder(context)
-                .data(song.artworkUri)
+                .data(artworkUri)
                 .size(144, 144)
                 .precision(Precision.INEXACT)
                 .crossfade(false)
@@ -104,12 +204,12 @@ fun SongListItem(
     ListItem(
         headlineContent = {
             Text(
-                text = song.title,
+                text = title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         },
-        supportingContent = { Text(displayArtist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = {
             Box(
                 modifier = Modifier
@@ -121,8 +221,8 @@ fun SongListItem(
                 contentAlignment = Alignment.Center
             ) {
                 if (showTrackNumber) {
-                    val trackNumberText = remember(song.trackNumber) {
-                        song.trackNumber?.toString() ?: "-"
+                    val trackNumberText = remember(trackNumber) {
+                        trackNumber?.toString() ?: "-"
                     }
                     Text(
                         text = trackNumberText,
@@ -311,27 +411,14 @@ private fun SongListItemSelectedPreview() {
 }
 
 @Preview(
-    name = "Track Number 3 Digits - Light",
-    showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun SongListItemTrackNumberPreview() {
-    MusicPlayerTheme(dynamicColor = false) {
-        Surface {
-            SongListItem(
-                song = samplePreviewSong.copy(trackNumber = 103),
-                onClick = {},
-                showTrackNumber = true
-            )
-        }
-    }
-}
-
-@Preview(
     name = "Track Number 4 Digits - Light",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Track Number 4 Digits - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
 private fun SongListItemTrackNumberLongPreview() {
@@ -350,6 +437,11 @@ private fun SongListItemTrackNumberLongPreview() {
     name = "Drag Handle - Light",
     showBackground = true,
     uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Drag Handle - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
 private fun SongListItemDragHandlePreview() {
