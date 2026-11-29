@@ -14,13 +14,18 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -291,41 +296,86 @@ private fun CategoryMenuLandscapeContent(
     Row(
         modifier = modifier
             .fillMaxSize()
-            .statusBarsPadding()
+            .displayCutoutPadding()
     ) {
         // 1st Pane: MP.1 Title on left, Logo on right occupying complete width of parent
-        BoxWithConstraints(
+        Column(
             modifier = Modifier
                 .fillMaxHeight()
                 .weight(1f)
-                .padding(start = 24.dp, end = 16.dp, bottom = 24.dp, top = 16.dp),
-            contentAlignment = Alignment.TopStart
+                .padding(start = 24.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            val maxW = this.maxWidth
-            val maxH = this.maxHeight
-            val fontSize = minOf(maxW.value * 0.22f, maxH.value * 0.45f, 76f).sp
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                Spacer(modifier = Modifier.height(16.dp))
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.TopStart
+                ) {
+                    val maxW = this.maxWidth
+                    val maxH = this.maxHeight
+                    val fontSize = minOf(maxW.value * 0.22f, maxH.value * 0.45f, 76f).sp
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "MP.1",
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = fontSize,
+                                fontWeight = FontWeight.ExtraBold,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_icon_og),
+                            contentDescription = "App Icon",
+                            modifier = Modifier.size(72.dp)
+                        )
+                    }
+                }
+            }
+
+            // Search & Settings Buttons at bottom right of 1st Pane
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = "MP.1",
-                    style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = fontSize,
-                        fontWeight = FontWeight.ExtraBold,
-                        platformStyle = PlatformTextStyle(includeFontPadding = false)
-                    ),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    softWrap = false
-                )
-                Image(
-                    painter = painterResource(id = R.drawable.ic_icon_og),
-                    contentDescription = "App Icon",
-                    modifier = Modifier.size(72.dp)
-                )
+                Surface(
+                    onClick = { onOpenCategory(LibraryCategory.SEARCH) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
             }
         }
 
@@ -334,11 +384,13 @@ private fun CategoryMenuLandscapeContent(
             modifier = Modifier
                 .fillMaxHeight()
                 .weight(1f)
-                .padding(bottom = 48.dp)
-                .padding(start = 12.dp, end = 12.dp, top = 16.dp)
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.Bottom
         ) {
+            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Scan Notice Banner
             AnimatedVisibility(
                 visible = uiState.isScanning,
@@ -371,47 +423,10 @@ private fun CategoryMenuLandscapeContent(
                 )
             }
 
-            // Category List Content + Search & Settings Buttons
+            // Category List Content
             Column(
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp)
-                ) {
-                    Surface(
-                        onClick = { onOpenCategory(LibraryCategory.SEARCH) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = onSettingsClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                }
-
                 CategoryCardItem(
                     title = LibraryCategory.PLAYLISTS.title,
                     onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
