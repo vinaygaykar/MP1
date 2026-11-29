@@ -15,7 +15,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -46,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
@@ -69,7 +75,7 @@ import kotlin.math.abs
  * 1. Shows only a list of album titles. The selected album is determined by vertical scroll centering.
  * 2. Non-selected titles fill available width in 1 line. Selected title occupies 60% width up to 3 lines.
  * 3. Selected title has bright font, non-selected titles are muted.
- * 4. Selected album artwork floats on the center-right, occupying 40% of parent width, overlapping non-selected titles.
+ * 4. Selected album artwork floats on the center-right, occupying 40% of parent width, placed below non-selected titles.
  * 5. Artwork maintains a 1:1 aspect ratio.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -86,6 +92,11 @@ fun AlbumGridCompact(
 ) {
     if (albums.isEmpty()) return
 
+    val layoutDirection = LocalLayoutDirection.current
+    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
+    val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
+
     val lazyListState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
     val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState)
@@ -96,6 +107,7 @@ fun AlbumGridCompact(
             val layoutInfo = lazyListState.layoutInfo
             val visibleItems = layoutInfo.visibleItemsInfo
             if (visibleItems.isEmpty()) 0
+            else if (lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0) 0
             else {
                 val viewportCenter =
                     (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
@@ -116,8 +128,8 @@ fun AlbumGridCompact(
     ) {
         val context = LocalContext.current
         val halfHeight = this@BoxWithConstraints.maxHeight / 2
-        val topPadding = (halfHeight - 40.dp).coerceAtLeast(0.dp)
-        val bottomPadding = (halfHeight - 40.dp + contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
+        val topPadding = (halfHeight - 20.dp).coerceAtLeast(0.dp)
+        val bottomPadding = (halfHeight - 20.dp + contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
 
         // 1. Titles LazyColumn
         LazyColumn(
@@ -126,11 +138,13 @@ fun AlbumGridCompact(
             contentPadding = PaddingValues(
                 top = topPadding,
                 bottom = bottomPadding,
-                start = 20.dp,
-                end = 20.dp
+                start = 20.dp + cutoutStart,
+                end = 20.dp + cutoutEnd
             ),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .zIndex(10f)
         ) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 val isSelected = index == centerIndex
@@ -150,7 +164,7 @@ fun AlbumGridCompact(
             }
         }
 
-        // 2. Floating Album Art (40% width, 1:1 ratio, floating center-right over non-selected text)
+        // 2. Floating Album Art (32% width, 1:1 ratio, floating center-right under non-selected text)
         selectedAlbum?.let { album ->
             AnimatedContent(
                 targetState = album,
@@ -160,10 +174,10 @@ fun AlbumGridCompact(
                 label = "AlbumArtCompactCrossfade",
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
-                    .padding(end = 16.dp)
-                    .fillMaxWidth(0.40f)
+                    .padding(end = 40.dp + cutoutEnd)
+                    .fillMaxWidth(0.32f)
                     .aspectRatio(1f)
-                    .zIndex(10f)
+                    .zIndex(1f)
             ) { targetAlbum ->
                 Card(
                     modifier = Modifier
@@ -239,7 +253,8 @@ fun AlbumGridCompact(
                 .zIndex(100f)
                 .padding(
                     top = contentPadding.calculateTopPadding(),
-                    bottom = contentPadding.calculateBottomPadding()
+                    bottom = contentPadding.calculateBottomPadding(),
+                    end = cutoutEnd
                 ),
             listState = lazyListState
         )

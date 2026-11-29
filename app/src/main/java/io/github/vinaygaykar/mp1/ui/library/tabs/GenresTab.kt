@@ -6,6 +6,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -18,6 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -42,12 +48,24 @@ fun GenreList(
             modifier = Modifier.padding(contentPadding)
         )
     } else {
+        val layoutDirection = LocalLayoutDirection.current
+        val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+        val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
+        val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
+
+        val mergedContentPadding = PaddingValues(
+            start = cutoutStart,
+            top = contentPadding.calculateTopPadding(),
+            end = cutoutEnd,
+            bottom = contentPadding.calculateBottomPadding()
+        )
+
         val listState = rememberLazyListState()
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = contentPadding,
+                contentPadding = mergedContentPadding,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 items(genres, key = { it.id }) { genre ->
@@ -61,7 +79,11 @@ fun GenreList(
                 modifier = Modifier
                     .align(Alignment.CenterEnd)
                     .zIndex(100f)
-                    .padding(bottom = contentPadding.calculateBottomPadding()),
+                    .padding(
+                        top = contentPadding.calculateTopPadding(),
+                        bottom = contentPadding.calculateBottomPadding(),
+                        end = cutoutEnd
+                    ),
                 listState = listState
             )
         }

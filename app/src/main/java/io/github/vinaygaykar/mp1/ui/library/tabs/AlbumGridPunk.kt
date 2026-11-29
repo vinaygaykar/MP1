@@ -14,7 +14,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -58,6 +63,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,6 +102,11 @@ fun AlbumGridPunk(
     isCategoryEntranceComplete: Boolean = false
 ) {
     if (albums.isEmpty()) return
+
+    val layoutDirection = LocalLayoutDirection.current
+    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
+    val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
 
     val lazyListState = rememberLazyListState()
     val lazyGridState = rememberLazyGridState()
@@ -291,6 +302,8 @@ fun AlbumGridPunk(
                 state = lazyListState,
                 flingBehavior = rememberSnapFlingBehavior(lazyListState),
                 contentPadding = PaddingValues(
+                    start = cutoutStart,
+                    end = cutoutEnd,
                     top = normalVerticalPadding,
                     bottom = bottomContentPadding
                 ),
@@ -355,16 +368,18 @@ fun AlbumGridPunk(
                     state = fastLazyListState,
                     contentPadding = contentPadding,
                     fastScrollProgress = fastScrollProgress,
-                    onAlbumClick = onAlbumClick
+                    onAlbumClick = onAlbumClick,
+                    cutoutStart = cutoutStart,
+                    cutoutEnd = cutoutEnd
                 )
             } else {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(2),
                     state = lazyGridState,
                     contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 12.dp,
+                        start = 16.dp + cutoutStart,
+                        end = 16.dp + cutoutEnd,
+                        top = 12.dp + contentPadding.calculateTopPadding(),
                         bottom = 12.dp + contentPadding.calculateBottomPadding()
                     ),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -396,7 +411,8 @@ fun AlbumGridPunk(
                 .zIndex(100f)
                 .padding(
                     top = contentPadding.calculateTopPadding(),
-                    bottom = contentPadding.calculateBottomPadding()
+                    bottom = contentPadding.calculateBottomPadding(),
+                    end = cutoutEnd
                 ),
             listState = if (isFastModeActive && USE_NEW_FAST_GRID) fastLazyListState else if (!isFastModeActive) lazyListState else null,
             gridState = if (isFastModeActive && !USE_NEW_FAST_GRID) lazyGridState else null,
@@ -417,14 +433,16 @@ fun MessyFastScrollGrid(
     contentPadding: PaddingValues,
     fastScrollProgress: Float,
     onAlbumClick: (Album) -> Unit,
+    cutoutStart: Dp = 0.dp,
+    cutoutEnd: Dp = 0.dp,
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
         state = state,
         contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 24.dp,
+            start = 16.dp + cutoutStart,
+            end = 16.dp + cutoutEnd,
+            top = 24.dp + contentPadding.calculateTopPadding(),
             bottom = 24.dp + contentPadding.calculateBottomPadding()
         ),
         verticalArrangement = Arrangement.spacedBy((-95).dp),

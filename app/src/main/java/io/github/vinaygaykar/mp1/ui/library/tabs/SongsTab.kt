@@ -4,6 +4,11 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
@@ -56,12 +62,24 @@ fun SongList(
                 )
         )
     } else {
+        val layoutDirection = LocalLayoutDirection.current
+        val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+        val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
+        val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
+
+        val mergedContentPadding = PaddingValues(
+            start = cutoutStart,
+            top = contentPadding.calculateTopPadding(),
+            end = cutoutEnd,
+            bottom = contentPadding.calculateBottomPadding()
+        )
+
         val listState = rememberLazyListState()
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = contentPadding
+                contentPadding = mergedContentPadding
             ) {
                 itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
                     val isSelected = selectedSongIds.contains(song.id)
@@ -97,7 +115,8 @@ fun SongList(
                     .zIndex(100f)
                     .padding(
                         top = contentPadding.calculateTopPadding(),
-                        bottom = contentPadding.calculateBottomPadding()
+                        bottom = contentPadding.calculateBottomPadding(),
+                        end = cutoutEnd
                     ),
                 listState = listState
             )
