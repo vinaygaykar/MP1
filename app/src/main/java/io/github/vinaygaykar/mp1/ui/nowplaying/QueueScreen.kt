@@ -98,6 +98,7 @@ import androidx.media3.common.MediaMetadata
 import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
 import io.github.vinaygaykar.mp1.ui.components.MediaItemListItem
+import io.github.vinaygaykar.mp1.ui.components.RollingNumberText
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.SongListItemTrailingContent
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
@@ -426,131 +427,97 @@ private fun QueueBottomBar(
 }
 
 @Composable
-private fun QueueMultiSelectBottomBarContent(
-    isExpanded: Boolean,
-    selectedItems: List<MediaItem>,
-    onKebabClick: () -> Unit,
+private fun SelectedCountLabel(
+    count: Int,
+    showSubtext: Boolean = false,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        horizontalAlignment = horizontalAlignment,
+        modifier = modifier
+    ) {
+        RollingNumberText(
+            count = count,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        if (showSubtext) {
+            Text(
+                text = if (count == 1) "Song Selected" else "Songs Selected",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun SelectAllAndKebabButtons(
     onSelectAll: () -> Unit,
+    onKebabClick: () -> Unit,
+    isExpanded: Boolean = false,
+    isRightPane: Boolean = false
+) {
+    val collapseIcon = if (isRightPane) {
+        Icons.AutoMirrored.Rounded.KeyboardArrowRight
+    } else {
+        Icons.Rounded.KeyboardArrowDown
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        FilledTonalIconButton(
+            onClick = onSelectAll,
+            modifier = Modifier.size(48.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            Icon(
+                imageVector = Icons.Default.SelectAll,
+                contentDescription = "Select All",
+                modifier = Modifier.size(24.dp)
+            )
+        }
+
+        FilledTonalIconButton(
+            onClick = onKebabClick,
+            modifier = Modifier.size(48.dp),
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        ) {
+            Icon(
+                imageVector = if (isExpanded) collapseIcon else Icons.Default.MoreHoriz,
+                contentDescription = if (isExpanded) "Collapse Options" else "More Options",
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun MultiSelectActionButtons(
     onRemoveFromQueue: () -> Unit,
     onRemoveOthersFromQueue: () -> Unit,
     onPlayNext: () -> Unit,
+    isRowLayout: Boolean,
     modifier: Modifier = Modifier
 ) {
-    if (!isExpanded) {
-        Row(
-            modifier = modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = "${selectedItems.size}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                FilledTonalIconButton(
-                    onClick = onSelectAll,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SelectAll,
-                        contentDescription = "Select All",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = onKebabClick,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.MoreHoriz,
-                        contentDescription = "More Options",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
-        }
-    } else {
+    if (isRowLayout) {
         Column(
             modifier = modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(horizontalAlignment = Alignment.Start) {
-                    Text(
-                        text = "${selectedItems.size}",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = if (selectedItems.size == 1) "Song Selected" else "Songs Selected",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onSelectAll,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SelectAll,
-                            contentDescription = "Select All",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onKebabClick,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = "Collapse Options",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -636,6 +603,134 @@ private fun QueueMultiSelectBottomBarContent(
                     fontWeight = FontWeight.Medium
                 )
             }
+        }
+    } else {
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = modifier.wrapContentWidth()
+        ) {
+            FilledTonalButton(
+                onClick = onRemoveFromQueue,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.DeleteOutline,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Remove",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onRemoveOthersFromQueue,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ClearAll,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Remove others",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+
+            Button(
+                onClick = onPlayNext,
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Play next",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QueueMultiSelectBottomBarContent(
+    isExpanded: Boolean,
+    selectedItems: List<MediaItem>,
+    onKebabClick: () -> Unit,
+    onSelectAll: () -> Unit,
+    onRemoveFromQueue: () -> Unit,
+    onRemoveOthersFromQueue: () -> Unit,
+    onPlayNext: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (!isExpanded) {
+        Row(
+            modifier = modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            SelectedCountLabel(count = selectedItems.size)
+            SelectAllAndKebabButtons(onSelectAll = onSelectAll, onKebabClick = onKebabClick)
+        }
+    } else {
+        Column(
+            modifier = modifier.fillMaxWidth(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                SelectedCountLabel(count = selectedItems.size, showSubtext = true)
+                SelectAllAndKebabButtons(
+                    onSelectAll = onSelectAll,
+                    onKebabClick = onKebabClick,
+                    isExpanded = true
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            MultiSelectActionButtons(
+                onRemoveFromQueue = onRemoveFromQueue,
+                onRemoveOthersFromQueue = onRemoveOthersFromQueue,
+                onPlayNext = onPlayNext,
+                isRowLayout = true
+            )
         }
     }
 }
@@ -1482,44 +1577,13 @@ private fun QueueMultiSelectRightPaneContent(
             horizontalAlignment = Alignment.CenterHorizontally,
             modifier = modifier.wrapContentWidth()
         ) {
-            Text(
-                text = "${selectedItems.size}",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
+            SelectedCountLabel(count = selectedItems.size)
+
+            SelectAllAndKebabButtons(
+                onSelectAll = onSelectAll,
+                onKebabClick = onKebabClick,
+                isExpanded = false
             )
-
-            FilledTonalIconButton(
-                onClick = onSelectAll,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.SelectAll,
-                    contentDescription = "Select All",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            FilledTonalIconButton(
-                onClick = onKebabClick,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MoreHoriz,
-                    contentDescription = "More Options",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
         }
     } else {
         Column(
@@ -1527,129 +1591,25 @@ private fun QueueMultiSelectRightPaneContent(
             verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
             modifier = modifier.wrapContentWidth()
         ) {
-            Column(horizontalAlignment = Alignment.End) {
-                Text(
-                    text = "${selectedItems.size}",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = if (selectedItems.size == 1) "Song Selected" else "Songs Selected",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            SelectedCountLabel(
+                count = selectedItems.size,
+                showSubtext = true,
+                horizontalAlignment = Alignment.End
+            )
 
-            FilledTonalButton(
-                onClick = onRemoveFromQueue,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.DeleteOutline,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Remove",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            MultiSelectActionButtons(
+                onRemoveFromQueue = onRemoveFromQueue,
+                onRemoveOthersFromQueue = onRemoveOthersFromQueue,
+                onPlayNext = onPlayNext,
+                isRowLayout = false
+            )
 
-            FilledTonalButton(
-                onClick = onRemoveOthersFromQueue,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.ClearAll,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Remove others",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Button(
-                onClick = onPlayNext,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Play next",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalIconButton(
-                    onClick = onSelectAll,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.SelectAll,
-                        contentDescription = "Select All",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                FilledTonalIconButton(
-                    onClick = onKebabClick,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                        contentDescription = "Collapse Options",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            }
+            SelectAllAndKebabButtons(
+                onSelectAll = onSelectAll,
+                onKebabClick = onKebabClick,
+                isExpanded = true,
+                isRightPane = true
+            )
         }
     }
 }
