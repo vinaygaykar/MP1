@@ -72,6 +72,7 @@ import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
 import io.github.vinaygaykar.mp1.ui.library.DragValue
+import io.github.vinaygaykar.mp1.ui.library.formatTime
 import io.github.vinaygaykar.mp1.utils.AudioEnergyExtractor
 import io.github.vinaygaykar.mp1.utils.collectArtistNames
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
@@ -197,7 +198,7 @@ fun NowPlayingScreen(
         val isWideWindow = if (widthClass != null) {
             widthClass != WindowWidthSizeClass.Compact
         } else {
-            screenWidth > screenHeight
+            screenWidth >= 600.dp
         }
 
         val isCompactHeight = if (heightClass != null) {
@@ -215,7 +216,7 @@ fun NowPlayingScreen(
 
         val targetRecordSize = when {
             isWideWindow -> min(screenHeight * 0.72f, leftPaneWidth * 0.85f)
-            isCompactHeight -> min(screenHeight * 0.75f, 260.dp)
+            isCompactHeight -> min(screenWidth * 0.85f, 260.dp)
             else -> screenWidth * 0.85f
         }
         val recordSize = lerp(56.dp, targetRecordSize, state.progress)
@@ -229,7 +230,7 @@ fun NowPlayingScreen(
 
         val targetRecordY = when {
             isWideWindow -> (screenHeight - targetRecordSize) / 2
-            isCompactHeight -> screenHeight - (targetRecordSize * 0.5f)
+            isCompactHeight -> 140.dp
             else -> screenHeight * 0.44f
         }
         val recordY = lerp(8.dp, targetRecordY, state.progress)
@@ -530,24 +531,22 @@ private fun NowPlayingCompactContent(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // 3. Show current timestamp bar
+                // 3. Show song time stamp (no wave only text) current time/total time
                 if (state.progress > 0.8f) {
                     val displayPosition = if (state.isDraggingScrub) state.draggedPosition else progressState.positionMs
-                    val (currentEnergy, currentEnergyDelta) = calculateEnergy(visualizerState, displayPosition)
-                    PlayerTimestampBar(
-                        displayPositionMs = displayPosition,
-                        durationMs = progressState.durationMs,
-                        isPlaying = playbackState.isPlaying,
-                        scrubFactor = scrubFactor,
-                        rowWidthFraction = 1f,
-                        recordY = null,
-                        progress = controlsAlpha,
-                        energy = currentEnergy,
-                        energyDelta = currentEnergyDelta,
-                        contentAlignment = Alignment.Center,
+                    val formattedPosition = formatTime(displayPosition)
+                    val formattedDuration = formatTime(progressState.durationMs)
+
+                    Text(
+                        text = "$formattedPosition / $formattedDuration",
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontFeatureSettings = "tnum"
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.Medium,
                         modifier = Modifier
-                            .fillMaxWidth()
                             .padding(horizontal = 24.dp)
+                            .alpha(controlsAlpha)
                     )
                 }
             }
