@@ -2,7 +2,6 @@ package io.github.vinaygaykar.mp1.ui.nowplaying
 
 import android.app.Activity
 import android.content.res.Configuration
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -14,9 +13,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -49,16 +45,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.rounded.ClearAll
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.ShuffleOn
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -68,10 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
@@ -88,41 +75,32 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
+import io.github.vinaygaykar.mp1.ui.components.MediaItemListItem
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
+import io.github.vinaygaykar.mp1.ui.components.SongListItemTrailingContent
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
-import io.github.vinaygaykar.mp1.utils.collectArtistNames
-import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 
@@ -940,21 +918,29 @@ private fun QueueItemList(
                     val isSelected = selectedIndices.contains(index)
                     val isBeingDragged = draggedKey == itemKey
 
-                    QueueItemRow(
-                        item = item,
-                        isCurrent = isCurrent,
-                        isBeingDragged = isBeingDragged,
-                        dragOffsetY = if (isBeingDragged) dragOffsetY else 0f,
-                        onSelect = {
+                    val containerColor by animateColorAsState(
+                        targetValue = when {
+                            isBeingDragged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+                            isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                            isCurrent -> MaterialTheme.colorScheme.primaryContainer
+                            else -> Color.Transparent
+                        },
+                        label = "queue_item_bg"
+                    )
+
+                    MediaItemListItem(
+                        mediaItem = item,
+                        onClick = {
                             if (isSelectionMode) {
                                 onToggleSelection(index)
                             } else {
                                 actions.onSkipToQueueItem(index)
                             }
                         },
-                        onRemove = {
-                            actions.removeFromQueue(index)
-                        },
+                        isSelected = isSelected,
+                        isSelectionMode = isSelectionMode,
+                        containerColor = containerColor,
+                        trailingContent = SongListItemTrailingContent.DRAG_HANDLE,
                         onDragStart = {
                             draggedKey = itemKey
                             dragOffsetY = 0f
@@ -1003,9 +989,15 @@ private fun QueueItemList(
                             draggedKey = null
                             dragOffsetY = 0f
                         },
-                        isSelected = isSelected,
-                        isSelectionMode = isSelectionMode,
-                        onLongClick = { onToggleSelection(index) }
+                        onLongClick = { onToggleSelection(index) },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .zIndex(if (isBeingDragged) 10f else 0f)
+                            .graphicsLayer {
+                                translationY = if (isBeingDragged) dragOffsetY else 0f
+                                scaleX = if (isBeingDragged) 1.03f else 1f
+                                scaleY = if (isBeingDragged) 1.03f else 1f
+                            }
                     )
                 }
             }
@@ -1662,237 +1654,7 @@ private fun QueueMultiSelectRightPaneContent(
     }
 }
 
-@Composable
-private fun QueueItemRow(
-    item: MediaItem,
-    isCurrent: Boolean,
-    isBeingDragged: Boolean,
-    dragOffsetY: Float,
-    onSelect: () -> Unit,
-    onRemove: () -> Unit,
-    onDragStart: () -> Unit,
-    onDrag: (Float) -> Unit,
-    onDragEnd: () -> Unit,
-    isSelected: Boolean = false,
-    isSelectionMode: Boolean = false,
-    onLongClick: () -> Unit = {},
-    modifier: Modifier = Modifier
-) {
-    val currentOnDragStart by rememberUpdatedState(onDragStart)
-    val currentOnDrag by rememberUpdatedState(onDrag)
-    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
-    val view = LocalView.current
 
-    val itemShape =
-        if (isCurrent || isSelected || isBeingDragged) CircleShape else RoundedCornerShape(12.dp)
-
-    val containerColor by animateColorAsState(
-        targetValue = when {
-            isBeingDragged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
-            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-            isCurrent -> MaterialTheme.colorScheme.primaryContainer
-            else -> Color.Transparent
-        },
-        label = "queue_item_bg"
-    )
-
-    val rawArtist = item.mediaMetadata.artist?.toString() ?: ""
-    val rawTitle = item.mediaMetadata.title?.toString() ?: ""
-    val displayArtist = remember(rawArtist, rawTitle) {
-        val artistList = collectArtistNames(rawArtist, rawTitle)
-        if (artistList.isNotEmpty()) {
-            artistList.joinArtistsForDisplay()
-        } else {
-            rawArtist.ifBlank { "Unknown Artist" }
-        }
-    }
-
-    ListItem(
-        headlineContent = {
-            Text(
-                text = if (rawTitle.isBlank()) "Unknown Track" else rawTitle,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = if (isCurrent || isSelected) FontWeight.Bold else FontWeight.Normal,
-                color = when {
-                    isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
-                    isCurrent || isBeingDragged -> MaterialTheme.colorScheme.onPrimaryContainer
-                    else -> MaterialTheme.colorScheme.onSurface
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        supportingContent = {
-            Text(
-                text = displayArtist,
-                style = MaterialTheme.typography.bodyMedium,
-                color = when {
-                    isSelected -> MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                    isCurrent || isBeingDragged -> MaterialTheme.colorScheme.onPrimaryContainer.copy(
-                        alpha = 0.8f
-                    )
-
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        leadingContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                // Drag Rearrange Handle on left
-                Box(
-                    modifier = Modifier
-                        .size(32.dp)
-                        .then(
-                            if (!isSelectionMode) {
-                                Modifier.pointerInput(Unit) {
-                                    detectVerticalDragGestures(
-                                        onDragStart = { currentOnDragStart() },
-                                        onDragEnd = { currentOnDragEnd() },
-                                        onDragCancel = { currentOnDragEnd() },
-                                        onVerticalDrag = { change, dragAmount ->
-                                            change.consume()
-                                            currentOnDrag(dragAmount)
-                                        }
-                                    )
-                                }
-                            } else Modifier
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DragIndicator,
-                        contentDescription = "Drag to reorder",
-                        tint = if (isCurrent || isBeingDragged) {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        },
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-
-                // Artwork Thumbnail
-                Box(
-                    modifier = Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
-                    AsyncImage(
-                        model = ImageRequest.Builder(LocalContext.current)
-                            .data(item.mediaMetadata.artworkUri)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = null,
-                        error = musicPlaceholder,
-                        placeholder = musicPlaceholder,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    )
-
-                    if (isSelected) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.8f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = "Selected",
-                                tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        trailingContent = {
-            if (isSelectionMode) {
-                IconButton(
-                    onClick = onLongClick,
-                    modifier = Modifier.size(32.dp)
-                ) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = if (isSelected) "Selected" else "Unselected",
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            } else {
-                FilledTonalIconButton(
-                    onClick = onRemove,
-                    modifier = Modifier.size(28.dp),
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = if (isCurrent || isBeingDragged) {
-                            MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
-                        },
-                        contentColor = if (isCurrent || isBeingDragged) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Close,
-                        contentDescription = "Remove from Queue",
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = Color.Transparent
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp)
-            .zIndex(if (isBeingDragged) 10f else 0f)
-            .graphicsLayer {
-                translationY = dragOffsetY
-                scaleX = if (isBeingDragged) 1.03f else 1f
-                scaleY = if (isBeingDragged) 1.03f else 1f
-            }
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = itemShape
-                    )
-                } else Modifier
-            )
-            .clip(itemShape)
-            .background(containerColor)
-            .combinedClickable(
-                enabled = !isBeingDragged,
-                onClick = {
-                    if (isSelectionMode) {
-                        onLongClick()
-                    } else {
-                        onSelect()
-                    }
-                },
-                onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    onLongClick()
-                }
-            )
-    )
-}
 
 
 
