@@ -7,7 +7,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -66,7 +65,6 @@ import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
-import io.github.vinaygaykar.mp1.ui.library.SelectionActionRow
 import io.github.vinaygaykar.mp1.ui.library.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.library.tabs.AlbumsTab
 import io.github.vinaygaykar.mp1.ui.library.tabs.ArtistGrid
@@ -251,25 +249,6 @@ internal fun CategoryDetailScreen(
                     )
                 }
 
-                // Sticky Selection Row if Active
-                AnimatedVisibility(
-                    visible = (libraryState.lastOpenedCategory == LibraryCategory.PLAYLISTS && libraryState.isPlaylistSelectionMode),
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                ) {
-                    if (libraryState.lastOpenedCategory == LibraryCategory.PLAYLISTS) {
-                        SelectionActionRow(
-                            selectedCount = libraryState.selectedPlaylistIds.size,
-                            onSelectAll = { libraryState.selectAllPlaylists(uiState.playlists) },
-                            onDeselect = { libraryState.clearPlaylistSelection() },
-                            onOptionsClick = { libraryState.showPlaylistMultiSelectionSheet = true }
-                        )
-                    }
-                }
-
                 // Detail List Content Rendering
                 Box(
                     modifier = Modifier
@@ -374,7 +353,6 @@ internal fun CategoryDetailScreen(
                     .zIndex(3f)
             ) {
                 val statusBarTopPaddingPx = with(density) { statusBarTopPadding.toPx() }
-                val isDark = isSystemInDarkTheme()
 
                 TopAppBar(
                     title = {
