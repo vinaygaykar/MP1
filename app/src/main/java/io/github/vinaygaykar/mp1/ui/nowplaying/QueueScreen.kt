@@ -6,6 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -1097,8 +1100,17 @@ private fun QueueItemList(
                         onLongClick = { onToggleSelection(index) },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .animateItem(
+                                fadeInSpec = tween(durationMillis = 200),
+                                fadeOutSpec = tween(durationMillis = 280),
+                                placementSpec = spring(
+                                    dampingRatio = Spring.DampingRatioNoBouncy,
+                                    stiffness = Spring.StiffnessMediumLow
+                                )
+                            )
                             .zIndex(if (isBeingDragged) 10f else 0f)
                             .graphicsLayer {
+                                translationX = if (isBeingDragged) 0f else (1f - alpha) * 1200f
                                 translationY = if (isBeingDragged) dragOffsetY else 0f
                                 scaleX = if (isBeingDragged) 1.03f else 1f
                                 scaleY = if (isBeingDragged) 1.03f else 1f
