@@ -24,8 +24,8 @@ class GenreDetailViewModel @Inject constructor(
     private val playback: PlaybackClient
 ) : ViewModel() {
 
-    val genreId: String = savedStateHandle.get<String>(GenreDetailActivity.EXTRA_GENRE_ID) ?: ""
-    val initialGenreName: String = savedStateHandle.get<String>(GenreDetailActivity.EXTRA_GENRE_NAME) ?: ""
+    val genreId: String = savedStateHandle.get<String>(EXTRA_GENRE_ID) ?: ""
+    val initialGenreName: String = savedStateHandle.get<String>(EXTRA_GENRE_NAME) ?: ""
 
     val genre: StateFlow<Genre?> = musicRepository.getGenreByIdFlow(genreId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -59,5 +59,10 @@ class GenreDetailViewModel @Inject constructor(
 
     fun addToQueue(song: Song) {
         viewModelScope.launch { playback.addToQueue(song) }
+    }
+
+    companion object {
+        const val EXTRA_GENRE_ID = "extra_genre_id"
+        const val EXTRA_GENRE_NAME = "extra_genre_name"
     }
 }

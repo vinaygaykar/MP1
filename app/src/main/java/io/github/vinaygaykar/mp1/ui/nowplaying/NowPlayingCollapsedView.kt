@@ -479,35 +479,3 @@ private fun rubberBandDistance(distance: Float, maxDistance: Float): Float {
     val limit = maxDistance * 0.4f
     return limit * (1f - (1f / (1f + distance * 0.55f / limit)))
 }
-
-@Deprecated(
-    message = "Use NowPlayingCollapsedView instead",
-    replaceWith = ReplaceWith(
-        "NowPlayingCollapsedView(playbackState, progressState, queueState, actions, showRecord, rotation, textAlpha, onClick, onPositioned)",
-        "io.github.vinaygaykar.mp1.ui.nowplaying.NowPlayingCollapsedView"
-    )
-)
-@Composable
-fun MiniPlayer(
-    playbackState: PlaybackUiState,
-    progressState: PlaybackProgressState,
-    queueState: QueueUiState,
-    actions: PlaybackControls,
-    showRecord: Boolean = true,
-    rotation: (() -> Float)? = null,
-    textAlpha: () -> Float = { 1f },
-    onClick: (() -> Unit)? = null,
-    onPositioned: ((Offset) -> Unit)? = null,
-) {
-    NowPlayingCollapsedView(
-        playbackState = playbackState,
-        progressState = progressState,
-        queueState = queueState,
-        actions = actions,
-        showRecord = showRecord,
-        rotation = rotation,
-        textAlpha = textAlpha,
-        onClick = onClick,
-        onPositioned = onPositioned
-    )
-}
