@@ -2,6 +2,7 @@
 
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
+import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
@@ -30,6 +31,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
+import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
+import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
+import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -42,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -70,6 +76,7 @@ import kotlinx.coroutines.flow.map
 
 private const val EMPTY_STATE_MESSAGE = "No Artists found.\nScan a folder from Settings."
 
+@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun ArtistGrid(
     artists: List<Artist>,
@@ -80,7 +87,7 @@ fun ArtistGrid(
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
     libraryViewModel: LibraryViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
-    playerViewModel: PlayerViewModel? = if (LocalInspectionMode.current) null else hiltViewModel()
+    playerViewModel: PlayerViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
 ) {
     val playingArtist by remember(playerViewModel) {
         playerViewModel?.playbackState?.map { it.artist }?.distinctUntilChanged() ?: flowOf("")
@@ -98,64 +105,123 @@ fun ArtistGrid(
             message = EMPTY_STATE_MESSAGE,
             modifier = Modifier.padding(contentPadding)
         )
-    } else {
-        val layoutDirection = LocalLayoutDirection.current
-        val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
-        val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
-        val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
+        return
+    }
 
-        val gridState = rememberLazyGridState()
-        val mergedPadding = PaddingValues(
-            start = 8.dp + cutoutStart,
-            top = contentPadding.calculateTopPadding() + 8.dp,
-            end = 8.dp + cutoutEnd,
-            bottom = contentPadding.calculateBottomPadding() + 8.dp
-        )
-        Box(modifier = Modifier.fillMaxSize()) {
-            LazyVerticalGrid(
-                state = gridState,
-                columns = GridCells.Fixed(2),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = mergedPadding,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(artists, key = { _, artist -> artist.id }) { index, artist ->
-                    StaggeredItemWrapper(
-                        index = index,
-                        categoryKey = categoryKey,
-                        detailProgress = detailProgress,
-                        isSplashActive = isSplashActive,
-                        isCategoryEntranceComplete = isCategoryEntranceComplete
-                    ) {
-                        ArtistGridItem(
-                            artist = artist,
-                            playingArtist = playingArtist,
-                            playingAlbum = playingAlbum,
-                            isPlaying = isPlaying,
-                            onClick = { imageUrl -> onArtistClick(artist, imageUrl) },
-                            onFetchImageUrl = { name, id ->
-                                libraryViewModel?.getArtistImageUrl(
-                                    name,
-                                    id
-                                )
-                            }
-                        )
-                    }
+    val context = LocalContext.current
+    val activity = context as? Activity
+    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
+
+    val widthClass = windowSizeClass?.widthSizeClass
+    val heightClass = windowSizeClass?.heightSizeClass
+
+    val isWideWindow = if (widthClass != null) {
+        widthClass != WindowWidthSizeClass.Compact
+    } else {
+        val configuration = LocalConfiguration.current
+        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    }
+
+    val isCompactHeight = if (heightClass != null) {
+        heightClass == WindowHeightSizeClass.Compact
+    } else {
+        val configuration = LocalConfiguration.current
+        configuration.screenHeightDp < 500
+    }
+
+    val columns = when {
+        isWideWindow -> 4
+        isCompactHeight -> 1
+        else -> 2
+    }
+
+    ArtistGridContent(
+        artists = artists,
+        columns = columns,
+        onArtistClick = onArtistClick,
+        contentPadding = contentPadding,
+        detailProgress = detailProgress,
+        categoryKey = categoryKey,
+        isSplashActive = isSplashActive,
+        isCategoryEntranceComplete = isCategoryEntranceComplete,
+        playingArtist = playingArtist,
+        playingAlbum = playingAlbum,
+        isPlaying = isPlaying,
+        libraryViewModel = libraryViewModel,
+    )
+}
+
+@Composable
+private fun ArtistGridContent(
+    artists: List<Artist>,
+    columns: Int,
+    onArtistClick: (Artist, String?) -> Unit,
+    contentPadding: PaddingValues,
+    detailProgress: Float,
+    categoryKey: Any?,
+    isSplashActive: Boolean,
+    isCategoryEntranceComplete: Boolean,
+    playingArtist: String,
+    playingAlbum: String,
+    isPlaying: Boolean,
+    libraryViewModel: LibraryViewModel?
+) {
+    val layoutDirection = LocalLayoutDirection.current
+    val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
+    val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
+    val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
+
+    val gridState = rememberLazyGridState()
+    val mergedPadding = PaddingValues(
+        start = 8.dp + cutoutStart,
+        top = contentPadding.calculateTopPadding() + 8.dp,
+        end = 8.dp + cutoutEnd,
+        bottom = contentPadding.calculateBottomPadding() + 8.dp
+    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyVerticalGrid(
+            state = gridState,
+            columns = GridCells.Fixed(columns),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = mergedPadding,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            itemsIndexed(artists, key = { _, artist -> artist.id }) { index, artist ->
+                StaggeredItemWrapper(
+                    index = index,
+                    categoryKey = categoryKey,
+                    detailProgress = detailProgress,
+                    isSplashActive = isSplashActive,
+                    isCategoryEntranceComplete = isCategoryEntranceComplete
+                ) {
+                    ArtistGridItem(
+                        artist = artist,
+                        playingArtist = playingArtist,
+                        playingAlbum = playingAlbum,
+                        isPlaying = isPlaying,
+                        onClick = { imageUrl -> onArtistClick(artist, imageUrl) },
+                        onFetchImageUrl = { name, id ->
+                            libraryViewModel?.getArtistImageUrl(
+                                name,
+                                id
+                            )
+                        }
+                    )
                 }
             }
-            SimpleScrollBar(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .zIndex(100f)
-                    .padding(
-                        top = contentPadding.calculateTopPadding(),
-                        bottom = contentPadding.calculateBottomPadding(),
-                        end = cutoutEnd
-                    ),
-                gridState = gridState
-            )
         }
+        SimpleScrollBar(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .zIndex(100f)
+                .padding(
+                    top = contentPadding.calculateTopPadding(),
+                    bottom = contentPadding.calculateBottomPadding(),
+                    end = cutoutEnd
+                ),
+            gridState = gridState
+        )
     }
 }
 
@@ -279,6 +345,12 @@ private val sampleArtists = listOf(
     device = "spec:width=891dp,height=411dp,orientation=landscape",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
+@Preview(
+    name = "Compact Height",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
 @Composable
 private fun ArtistsTabPreview() {
     MusicPlayerTheme(dynamicColor = false) {
@@ -290,4 +362,3 @@ private fun ArtistsTabPreview() {
         }
     }
 }
-
