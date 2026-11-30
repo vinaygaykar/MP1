@@ -6,7 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -110,6 +112,7 @@ import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.SongListItemTrailingContent
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -758,6 +761,8 @@ private fun QueueCompactContent(
     initialSelectedIndices: Set<Int> = emptySet()
 ) {
     var selectedIndices by remember { mutableStateOf(initialSelectedIndices) }
+    var animatingRemovedIndices by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val coroutineScope = rememberCoroutineScope()
     val isSelectionMode = selectedIndices.isNotEmpty()
     var isKebabExpanded by remember { mutableStateOf(false) }
     var isBottomBarVisible by remember { mutableStateOf(true) }
@@ -806,6 +811,7 @@ private fun QueueCompactContent(
                 queueState = queueState,
                 actions = actions,
                 selectedIndices = selectedIndices,
+                animatingRemovedIndices = animatingRemovedIndices,
                 onToggleSelection = ::toggleSelection,
                 onTitleVisibilityChange = { visible ->
                     isBottomBarVisible = visible
@@ -836,14 +842,27 @@ private fun QueueCompactContent(
                 selectedItems = selectedItems,
                 onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
                 onRemoveFromQueue = {
-                    actions.removeIndicesFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val toRemove = selectedIndices
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeIndicesFromQueue(toRemove)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onRemoveOthersFromQueue = {
-                    actions.removeOthersFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val allIndices = queueState.items.indices.toSet()
+                    val toRemove = allIndices.filter { it !in selectedIndices }.toSet()
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeOthersFromQueue(selectedIndices)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onPlayNext = {
                     actions.playNextInQueue(selectedIndices)
@@ -893,6 +912,7 @@ private fun QueueItemList(
     selectedIndices: Set<Int>,
     onToggleSelection: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    animatingRemovedIndices: Set<Int> = emptySet(),
     onTitleVisibilityChange: ((Boolean) -> Unit)? = null,
     headerContent: (@Composable () -> Unit)? = null,
     topPadding: Dp = 0.dp
@@ -1025,6 +1045,19 @@ private fun QueueItemList(
                     val isCurrent = index == queueState.currentIndex
                     val isSelected = selectedIndices.contains(index)
                     val isBeingDragged = draggedKey == itemKey
+                    val isRemoving = animatingRemovedIndices.contains(index)
+
+                    val animatedOffsetX by animateFloatAsState(
+                        targetValue = if (isRemoving) -1200f else 0f,
+                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                        label = "swipe_out_offset"
+                    )
+
+                    val animatedAlpha by animateFloatAsState(
+                        targetValue = if (isRemoving) 0f else 1f,
+                        animationSpec = tween(durationMillis = 220),
+                        label = "swipe_out_alpha"
+                    )
 
                     val containerColor by animateColorAsState(
                         targetValue = when {
@@ -1110,8 +1143,9 @@ private fun QueueItemList(
                             )
                             .zIndex(if (isBeingDragged) 10f else 0f)
                             .graphicsLayer {
-                                translationX = if (isBeingDragged) 0f else (1f - alpha) * 1200f
+                                translationX = if (isBeingDragged) 0f else animatedOffsetX
                                 translationY = if (isBeingDragged) dragOffsetY else 0f
+                                alpha = animatedAlpha
                                 scaleX = if (isBeingDragged) 1.03f else 1f
                                 scaleY = if (isBeingDragged) 1.03f else 1f
                             }
@@ -1139,6 +1173,8 @@ private fun QueuePortraitContent(
     initialSelectedIndices: Set<Int> = emptySet()
 ) {
     var selectedIndices by remember { mutableStateOf(initialSelectedIndices) }
+    var animatingRemovedIndices by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val coroutineScope = rememberCoroutineScope()
     val isSelectionMode = selectedIndices.isNotEmpty()
     var isKebabExpanded by remember { mutableStateOf(false) }
     var isTitleVisible by remember { mutableStateOf(true) }
@@ -1189,6 +1225,7 @@ private fun QueuePortraitContent(
                 queueState = queueState,
                 actions = actions,
                 selectedIndices = selectedIndices,
+                animatingRemovedIndices = animatingRemovedIndices,
                 onToggleSelection = ::toggleSelection,
                 onTitleVisibilityChange = { visible ->
                     isTitleVisible = visible
@@ -1247,14 +1284,27 @@ private fun QueuePortraitContent(
                 selectedItems = selectedItems,
                 onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
                 onRemoveFromQueue = {
-                    actions.removeIndicesFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val toRemove = selectedIndices
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeIndicesFromQueue(toRemove)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onRemoveOthersFromQueue = {
-                    actions.removeOthersFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val allIndices = queueState.items.indices.toSet()
+                    val toRemove = allIndices.filter { it !in selectedIndices }.toSet()
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeOthersFromQueue(selectedIndices)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onPlayNext = {
                     actions.playNextInQueue(selectedIndices)
@@ -1277,6 +1327,8 @@ private fun QueueLandscapeContent(
     initialSelectedIndices: Set<Int> = emptySet()
 ) {
     var selectedIndices by remember { mutableStateOf(initialSelectedIndices) }
+    var animatingRemovedIndices by remember { mutableStateOf<Set<Int>>(emptySet()) }
+    val coroutineScope = rememberCoroutineScope()
     val isSelectionMode = selectedIndices.isNotEmpty()
     var isKebabExpanded by remember { mutableStateOf(false) }
     var isTitleVisible by remember { mutableStateOf(true) }
@@ -1361,6 +1413,7 @@ private fun QueueLandscapeContent(
                     queueState = queueState,
                     actions = actions,
                     selectedIndices = selectedIndices,
+                    animatingRemovedIndices = animatingRemovedIndices,
                     onToggleSelection = ::toggleSelection,
                     onTitleVisibilityChange = { visible ->
                         isTitleVisible = visible
@@ -1393,14 +1446,27 @@ private fun QueueLandscapeContent(
                 selectedItems = selectedItems,
                 onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
                 onRemoveFromQueue = {
-                    actions.removeIndicesFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val toRemove = selectedIndices
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeIndicesFromQueue(toRemove)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onRemoveOthersFromQueue = {
-                    actions.removeOthersFromQueue(selectedIndices)
-                    selectedIndices = emptySet()
-                    isKebabExpanded = false
+                    val allIndices = queueState.items.indices.toSet()
+                    val toRemove = allIndices.filter { it !in selectedIndices }.toSet()
+                    animatingRemovedIndices = toRemove
+                    coroutineScope.launch {
+                        delay(280)
+                        actions.removeOthersFromQueue(selectedIndices)
+                        animatingRemovedIndices = emptySet()
+                        selectedIndices = emptySet()
+                        isKebabExpanded = false
+                    }
                 },
                 onPlayNext = {
                     actions.playNextInQueue(selectedIndices)
