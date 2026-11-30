@@ -592,19 +592,29 @@ class PlayerViewModel @Inject constructor(
     override fun removeIndicesFromQueue(indices: Set<Int>) {
         val player = controller ?: return
         val items = _queueState.value.items
-        val toRemove = indices.filter { it in items.indices && it < player.mediaItemCount }.sortedDescending()
-        if (toRemove.isEmpty()) return
+        if (indices.isEmpty() || items.isEmpty()) return
 
-        // Optimistic update so the list reacts immediately; the timeline rebuild confirms it.
-        val newItems = items.toMutableList().apply { toRemove.forEach { removeAt(it) } }
-        val current = _queueState.value.currentIndex
-        val newCurrent = (current - toRemove.count { it < current })
-            .coerceIn(0, (newItems.size - 1).coerceAtLeast(0))
+        viewModelScope.launch {
+            val itemsToKeep = withContext(Dispatchers.Default) {
+                items.filterIndexed { index, _ -> index !in indices }.toPersistentList()
+            }
 
-        _queueState.update { QueueUiState(items = newItems.toPersistentList(), currentIndex = newCurrent) }
+            if (itemsToKeep.isEmpty()) {
+                _queueState.update { QueueUiState(items = persistentListOf(), currentIndex = -1) }
+                player.clearMediaItems()
+                return@launch
+            }
 
-        // Highest index first, so the lower ones stay valid while removing.
-        toRemove.forEach { player.removeMediaItem(it) }
+            val activeItem = player.currentMediaItem
+            val activePos = player.currentPosition
+            val newIdx = itemsToKeep.indexOf(activeItem).let { idx ->
+                if (idx != -1) idx else 0
+            }
+            val keepPos = if (itemsToKeep.contains(activeItem)) activePos else 0L
+
+            _queueState.update { QueueUiState(items = itemsToKeep, currentIndex = newIdx) }
+            player.setMediaItems(itemsToKeep, newIdx, keepPos)
+        }
     }
 
     override fun removeOthersFromQueue(indicesToKeep: Set<Int>) {

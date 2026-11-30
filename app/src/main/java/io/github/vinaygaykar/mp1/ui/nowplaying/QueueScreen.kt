@@ -1233,6 +1233,7 @@ private fun QueuePortraitContent(
                 onKebabClick = { isKebabExpanded = !isKebabExpanded },
                 isSelectionMode = isSelectionMode,
                 selectedItems = selectedItems,
+                onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
                 onRemoveFromQueue = {
                     actions.removeIndicesFromQueue(selectedIndices)
                     selectedIndices = emptySet()
