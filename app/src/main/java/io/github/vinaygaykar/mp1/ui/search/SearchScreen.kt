@@ -32,7 +32,6 @@ import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -83,8 +82,6 @@ fun SearchScreen(
     onBack: () -> Unit = {},
     onAlbumClick: (String) -> Unit = {},
     onArtistClick: (String) -> Unit = {},
-    onHideNowPlayingView: () -> Unit = {},
-    onShowNowPlayingView: () -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel()
 ) {
     val query by viewModel.searchQuery.collectAsState()
@@ -137,7 +134,7 @@ fun SearchScreen(
                 Column {
                     Text(
                         text = if (!isSearchBoxVisible && query.isNotBlank()) query else "Search",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -184,12 +181,6 @@ fun SearchScreen(
                     .focusRequester(focusRequester),
                 placeholder = { Text("Search for") },
                 singleLine = true,
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = null
-                    )
-                },
                 trailingIcon = {
                     if (query.isNotEmpty()) {
                         IconButton(onClick = { viewModel.onQueryChange("") }) {
@@ -272,7 +263,13 @@ fun SearchScreen(
             ) {
                 if (results.songs.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "Songs (${results.songs.size})")
+                        Text(
+                            text = "Songs (${results.artists.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                     items(results.songs, key = { "song_${it.id}" }) { song ->
                         SongListItem(
@@ -284,7 +281,13 @@ fun SearchScreen(
 
                 if (results.albums.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "Albums (${results.albums.size})")
+                        Text(
+                            text = "Albums (${results.artists.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                     items(results.albums, key = { "album_${it.id}" }) { album ->
                         AlbumListItem(
@@ -298,7 +301,13 @@ fun SearchScreen(
 
                 if (results.artists.isNotEmpty()) {
                     item {
-                        SearchSectionHeader(title = "Artists (${results.artists.size})")
+                        Text(
+                            text = "Artists (${results.artists.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
                     items(results.artists, key = { "artist_${it.id}" }) { artist ->
                         ArtistListItem(
@@ -310,17 +319,6 @@ fun SearchScreen(
             }
         }
     }
-}
-
-@Composable
-fun SearchSectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.Bold,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-    )
 }
 
 @Composable
