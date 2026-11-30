@@ -6,22 +6,17 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -69,8 +64,7 @@ import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
-import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
-import io.github.vinaygaykar.mp1.utils.splitArtistsByDelimiters
+
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -87,7 +81,6 @@ fun AlbumGridPunk2(
     if (albums.isEmpty()) return
 
     val lazyListState = rememberLazyListState()
-    val stackLazyListState = rememberLazyListState()
 
     var isScrollbarInteracting by remember { mutableStateOf(false) }
     var isVelocityFastScrolling by remember { mutableStateOf(false) }
@@ -161,7 +154,7 @@ fun AlbumGridPunk2(
             while (true) {
                 delay(100L)
                 val timeSinceFastScroll = System.currentTimeMillis() - lastFastScrollTime
-                val isScrolling = lazyListState.isScrollInProgress || stackLazyListState.isScrollInProgress
+                val isScrolling = lazyListState.isScrollInProgress
                 if (!isScreenTouched && !isScrolling && timeSinceFastScroll > 300L) {
                     isVelocityFastScrolling = false
                     break
@@ -170,54 +163,12 @@ fun AlbumGridPunk2(
         }
     }
 
-    val animationDuration = if (isFastModeActive) 300 else 500
+    val animationDuration = if (isFastModeActive) 300 else 750
     val fastScrollProgress by animateFloatAsState(
         targetValue = if (isFastModeActive) 1f else 0f,
         animationSpec = tween(durationMillis = animationDuration, easing = FastOutSlowInEasing),
         label = "FastScrollProgress"
     )
-
-    // Synchronize scroll positions: when exiting fast mode, the 3rd item in fast mode becomes the selected item in slow mode
-    LaunchedEffect(isFastModeActive) {
-        if (isFastModeActive) {
-            val layoutInfo = lazyListState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-            val targetIndex = if (visibleItems.isNotEmpty()) {
-                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
-                visibleItems.minByOrNull { item ->
-                    val itemCenter = item.offset + item.size / 2f
-                    abs(itemCenter - viewportCenter)
-                }?.index ?: lazyListState.firstVisibleItemIndex
-            } else {
-                lazyListState.firstVisibleItemIndex
-            }
-            val safeIndex = targetIndex.coerceIn(0, (albums.size - 1).coerceAtLeast(0))
-            stackLazyListState.scrollToItem(safeIndex)
-        } else {
-            val layoutInfo = stackLazyListState.layoutInfo
-            val visibleItems = layoutInfo.visibleItemsInfo
-            // The 3rd visible item in fast mode becomes the selected/middle item in slow mode
-            val targetIndex = if (visibleItems.size >= 3) {
-                visibleItems[2].index
-            } else if (visibleItems.isNotEmpty()) {
-                val viewportCenter = (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
-                visibleItems.minByOrNull { item ->
-                    val itemCenter = item.offset + item.size / 2f
-                    abs(itemCenter - viewportCenter)
-                }?.index ?: stackLazyListState.firstVisibleItemIndex
-            } else {
-                stackLazyListState.firstVisibleItemIndex
-            }
-            if (albums.isNotEmpty()) {
-                lazyListState.scrollToItem(
-                    targetIndex.coerceIn(
-                        0,
-                        (albums.size - 1).coerceAtLeast(0)
-                    )
-                )
-            }
-        }
-    }
 
     // Index of the album currently centered on screen in slow scrolling grid
     val centerIndex by remember {
@@ -254,77 +205,68 @@ fun AlbumGridPunk2(
         val normalVerticalPadding = ((this@BoxWithConstraints.maxHeight - targetedHeight) / 2).coerceAtLeast(0.dp)
         val bottomContentPadding = (normalVerticalPadding + contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
 
-        // 1. Slow Scrolling 1-Column Layout (AlbumGridPunk2)
-        if (fastScrollProgress < 0.99f) {
-            LazyColumn(
-                state = lazyListState,
-                flingBehavior = rememberSnapFlingBehavior(lazyListState),
-                contentPadding = PaddingValues(
-                    top = normalVerticalPadding,
-                    bottom = bottomContentPadding
-                ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        alpha = 1f - fastScrollProgress
-                        scaleX = lerp(1f, 0.92f, fastScrollProgress)
-                        scaleY = lerp(1f, 0.92f, fastScrollProgress)
-                    },
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
-                    val isTargeted = index == centerIndex
+        val currentTopPadding = lerp(normalVerticalPadding, 24.dp, fastScrollProgress)
+        val currentBottomPadding = lerp(bottomContentPadding, 24.dp + contentPadding.calculateBottomPadding(), fastScrollProgress)
+        val currentSpacing = lerp(10.dp, (-95).dp, fastScrollProgress)
 
-                    val normalItemHeight by remember {
-                        derivedStateOf {
-                            val layoutInfo = lazyListState.layoutInfo
-                            val itemInfo =
-                                layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
-                            if (itemInfo != null) {
-                                val viewportCenter =
-                                    (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
-                                val itemCenter = itemInfo.offset + itemInfo.size / 2f
-                                val distancePx = abs(itemCenter - viewportCenter)
-                                val maxDist =
-                                    (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset) / 2f
-                                val fraction = (1f - (distancePx / maxDist)).coerceIn(0f, 1f)
-                                nonTargetedHeight + (targetedHeight - nonTargetedHeight) * fraction
-                            } else {
-                                nonTargetedHeight
-                            }
+        val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState)
+        val defaultFlingBehavior = ScrollableDefaults.flingBehavior()
+        val currentFlingBehavior = if (fastScrollProgress < 0.5f) snapFlingBehavior else defaultFlingBehavior
+
+        LazyColumn(
+            state = lazyListState,
+            flingBehavior = currentFlingBehavior,
+            contentPadding = PaddingValues(
+                top = currentTopPadding,
+                bottom = currentBottomPadding,
+                start = lerp(0.dp, 16.dp, fastScrollProgress),
+                end = lerp(0.dp, 16.dp, fastScrollProgress)
+            ),
+            verticalArrangement = Arrangement.spacedBy(currentSpacing),
+            modifier = Modifier.fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
+                val isTargeted = index == centerIndex
+
+                val normalItemHeight by remember {
+                    derivedStateOf {
+                        val layoutInfo = lazyListState.layoutInfo
+                        val itemInfo =
+                            layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+                        if (itemInfo != null) {
+                            val viewportCenter =
+                                (layoutInfo.viewportStartOffset + layoutInfo.viewportEndOffset) / 2f
+                            val itemCenter = itemInfo.offset + itemInfo.size / 2f
+                            val distancePx = abs(itemCenter - viewportCenter)
+                            val maxDist =
+                                (layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset) / 2f
+                            val fraction = (1f - (distancePx / maxDist)).coerceIn(0f, 1f)
+                            nonTargetedHeight + (targetedHeight - nonTargetedHeight) * fraction
+                        } else {
+                            nonTargetedHeight
                         }
                     }
+                }
 
-                    StaggeredItemWrapper(
-                        index = index,
-                        categoryKey = categoryKey,
-                        detailProgress = detailProgress,
-                        isSplashActive = isSplashActive,
-                        isCategoryEntranceComplete = isCategoryEntranceComplete
-                    ) {
-                        AlbumRowItem2(
-                            album = album,
-                            isTargeted = isTargeted,
-                            itemHeight = normalItemHeight,
-                            fastScrollProgress = fastScrollProgress,
-                            index = index,
-                            onClick = { onAlbumClick(album) }
-                        )
-                    }
+                val currentItemHeight = lerp(normalItemHeight, 170.dp, fastScrollProgress)
+
+                StaggeredItemWrapper(
+                    index = index,
+                    categoryKey = categoryKey,
+                    detailProgress = detailProgress,
+                    isSplashActive = isSplashActive,
+                    isCategoryEntranceComplete = isCategoryEntranceComplete
+                ) {
+                    AlbumRowItem2(
+                        album = album,
+                        isTargeted = isTargeted,
+                        itemHeight = currentItemHeight,
+                        fastScrollProgress = fastScrollProgress,
+                        onClick = { onAlbumClick(album) }
+                    )
                 }
             }
-        }
-
-        // 2. Solitaire Stacked Fast-Scrolling Layout
-        if (fastScrollProgress > 0.01f) {
-            StackedFastScrollList(
-                albums = albums,
-                state = stackLazyListState,
-                contentPadding = contentPadding,
-                fastScrollProgress = fastScrollProgress,
-                onAlbumClick = onAlbumClick
-            )
         }
 
         // ScrollBar Overlay
@@ -336,7 +278,7 @@ fun AlbumGridPunk2(
                     top = contentPadding.calculateTopPadding(),
                     bottom = contentPadding.calculateBottomPadding()
                 ),
-            listState = if (isFastModeActive) stackLazyListState else lazyListState,
+            listState = lazyListState,
             onInteractingChanged = { interacting ->
                 isScrollbarInteracting = interacting
             }
@@ -344,93 +286,49 @@ fun AlbumGridPunk2(
     }
 }
 
-/**
- * Fast scrolling layout where album cards overlap vertically like playing cards in Solitaire.
- * Only the top portion of each card is exposed, allowing high density viewing when fast scrolling.
- */
-@Composable
-fun StackedFastScrollList(
-    albums: List<Album>,
-    state: LazyListState,
-    contentPadding: PaddingValues,
-    fastScrollProgress: Float,
-    onAlbumClick: (Album) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val density = LocalDensity.current
-
-    LazyColumn(
-        state = state,
-        contentPadding = PaddingValues(
-            start = 16.dp,
-            end = 16.dp,
-            top = 24.dp,
-            bottom = 24.dp + contentPadding.calculateBottomPadding()
-        ),
-        verticalArrangement = Arrangement.spacedBy((-95).dp),
-        modifier = modifier
-            .fillMaxSize()
-            .graphicsLayer {
-                alpha = fastScrollProgress
-                // Translate stacked cards downwards when transitioning back to normal punk view
-                translationY = with(density) { (1f - fastScrollProgress) * 40.dp.toPx() }
-                scaleX = lerp(0.92f, 1f, fastScrollProgress)
-                scaleY = lerp(0.92f, 1f, fastScrollProgress)
-            },
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
-            StackAlbumCardItem(
-                album = album,
-                index = index,
-                fastScrollProgress = fastScrollProgress,
-                onClick = { onAlbumClick(album) }
-            )
-        }
-    }
-}
-
-/**
- * Individual album card item for the solitaire stack layout.
- * Shows album artwork with top portion exposing album title on a black background badge,
- * styled with drop shadows casting onto lower cards in the solitaire stack.
- */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun StackAlbumCardItem(
+fun AlbumRowItem2(
     album: Album,
-    index: Int,
-    fastScrollProgress: Float,
+    isTargeted: Boolean,
+    itemHeight: Dp,
+    fastScrollProgress: Float = 0f,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val cardShape = RectangleShape
     val density = LocalDensity.current
+
+    val shadowElev = lerp(0.dp, 10.dp, fastScrollProgress)
+    val cardWidthFraction = lerp(0.90f, 0.92f, fastScrollProgress)
 
     Card(
         modifier = modifier
-            .fillMaxWidth(0.92f)
-            .height(170.dp)
+            .fillMaxWidth(cardWidthFraction)
+            .height(itemHeight)
             .graphicsLayer {
-                val scale = lerp(0.95f, 1f, fastScrollProgress)
-                scaleX = scale
-                scaleY = scale
-                // Smooth Y translation expansion outwards as mode switches
-                translationY = with(density) { (1f - fastScrollProgress) * (index * 32.dp.toPx()) }
-                shadowElevation = with(density) { 10.dp.toPx() }
-                spotShadowColor = Color.Black.copy(alpha = 0.70f)
-                ambientShadowColor = Color.Black.copy(alpha = 0.50f)
+                shadowElevation = with(density) { shadowElev.toPx() }
+                spotShadowColor = Color.Black.copy(alpha = 0.70f * fastScrollProgress)
+                ambientShadowColor = Color.Black.copy(alpha = 0.50f * fastScrollProgress)
                 clip = false
             }
-            .clip(RectangleShape)
+            .clip(cardShape)
             .clickable { onClick() },
-        shape = RectangleShape,
-        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+        shape = cardShape,
+        border = null,
+        elevation = CardDefaults.cardElevation(
+            defaultElevation = shadowElev
+        ),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant
         )
     ) {
         Box(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier
+                .fillMaxSize()
+                .albumSharedElement(key = "album_image_${album.id}")
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center
         ) {
             val context = LocalContext.current
             val artworkUriString = album.artworkUri?.toString()
@@ -451,332 +349,83 @@ fun StackAlbumCardItem(
                 model = request,
                 contentDescription = album.name,
                 error = albumPlaceholder,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .albumSharedElement(key = "album_image_${album.id}"),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
 
-            // Top Header: Album Name inside black background badge
-            Box(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp)
-                    .clip(RectangleShape)
-                    .background(Color.Black.copy(alpha = 0.85f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                Text(
-                    text = album.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-fun AlbumRowItem2(
-    album: Album,
-    isTargeted: Boolean,
-    itemHeight: Dp,
-    fastScrollProgress: Float,
-    modifier: Modifier = Modifier,
-    index: Int = 0,
-    onClick: () -> Unit
-) {
-    val displayArtist = remember(album.artist) {
-        album.artist.splitArtistsByDelimiters().joinArtistsForDisplay()
-    }
-
-    // Step 1: Vertical Y-motion (1.0 -> 0.5)
-    val phase1Progress = ((fastScrollProgress - 0.5f) / 0.5f).coerceIn(0f, 1f)
-
-    // Step 2: Horizontal X-slide & Artwork Expansion (0.5 -> 0.0)
-    val phase2Progress = (fastScrollProgress / 0.5f).coerceIn(0f, 1f)
-
-    val cardShape = RectangleShape
-    val density = LocalDensity.current
-
-    val columnSign = if (index % 2 == 0) -1f else 1f
-    val yOffsetDp = if (index % 2 == 0) (-16).dp else 16.dp
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth(lerp(0.90f, 0.46f, phase2Progress))
-            .height(itemHeight)
-            .graphicsLayer {
-                val yOffsetPx = with(density) { yOffsetDp.toPx() }
-                val xOffsetPx = with(density) { 80.dp.toPx() } * columnSign
-                translationY = lerp(0f, yOffsetPx, phase1Progress)
-                translationX = lerp(0f, xOffsetPx, phase2Progress)
-            }
-            .clip(cardShape)
-            .clickable { onClick() },
-        shape = cardShape,
-        border = null,
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 0.dp
-        ),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(
-                alpha = lerp(0.35f, 0.60f, phase2Progress)
-            )
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(0.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Album Artwork Container
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .then(
-                        if (phase2Progress > 0.01f) {
-                            val artWidth = lerp(itemHeight, 52.dp, phase2Progress)
-                            Modifier.width(artWidth)
-                        } else {
-                            Modifier.fillMaxWidth()
-                        }
-                    )
-                    .albumSharedElement(key = "album_image_${album.id}")
-                    .clip(RectangleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                val context = LocalContext.current
-                val artworkUriString = album.artworkUri?.toString()
-                val albumPlaceholder = rememberVectorPainter(Icons.Default.Album)
-                val request = remember(artworkUriString, album.id) {
-                    ImageRequest.Builder(context)
-                        .data(artworkUriString)
-                        .apply {
-                            if (album.id.isNotEmpty()) {
-                                memoryCacheKey("album_art_${album.id}")
-                                placeholderMemoryCacheKey("album_art_${album.id}")
-                            }
-                        }
-                        .crossfade(false)
-                        .build()
-                }
-                AsyncImage(
-                    model = request,
-                    contentDescription = album.name,
-                    error = albumPlaceholder,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-
-                // Normal Mode Overlays
-                if (phase2Progress < 0.99f) {
-                    val overlayAlpha = 1f - phase2Progress
-                    if (isTargeted) {
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp)
-                                .graphicsLayer { alpha = overlayAlpha }
-                                .clip(RectangleShape)
-                                .background(Color.Black.copy(alpha = 0.82f))
-                                .padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) {
-                            Text(
-                                text = album.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer { alpha = overlayAlpha }
-                                .background(Color.Black.copy(alpha = 0.38f))
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = album.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Color.White,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+            // Normal Mode Overlays
+            if (fastScrollProgress < 0.99f) {
+                val overlayAlpha = 1f - fastScrollProgress
+                if (isTargeted) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(12.dp)
+                            .graphicsLayer { alpha = overlayAlpha }
+                            .clip(RectangleShape)
+                            .background(Color.Black.copy(alpha = 0.82f))
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            text = album.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .graphicsLayer { alpha = overlayAlpha }
+                            .background(Color.Black.copy(alpha = 0.38f))
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = album.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center
+                        )
                     }
                 }
             }
 
-            // Right Text Column when transitioning
-            if (phase2Progress > 0.01f) {
-                Spacer(modifier = Modifier.width(12.dp))
-
-                Column(
+            // Stack Mode Top-Left Badge & Dim Overlay
+            if (fastScrollProgress > 0.01f) {
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .graphicsLayer { alpha = phase2Progress },
-                    verticalArrangement = Arrangement.Center
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = fastScrollProgress }
+                        .background(Color.Black.copy(alpha = 0.60f))
+                )
+
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(8.dp)
+                        .graphicsLayer { alpha = fastScrollProgress }
+                        .clip(RectangleShape)
+//                        .background(Color.Black.copy(alpha = 0.85f))
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(
                         text = album.name,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    Text(
-                        text = displayArtist,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
-    }
-}
-
-@Preview(showBackground = true, heightDp = 700)
-@Composable
-fun StackedFastScrollListPreview() {
-    MaterialTheme {
-        val sampleAlbums = listOf(
-            Album(
-                id = "1",
-                name = "Abbey Road",
-                artist = "The Beatles",
-                year = 1969,
-                artworkUri = null,
-                trackCount = 17
-            ),
-            Album(
-                id = "2",
-                name = "Back in Black",
-                artist = "AC/DC",
-                year = 1980,
-                artworkUri = null,
-                trackCount = 10
-            ),
-            Album(
-                id = "3",
-                name = "Dark Side of the Moon",
-                artist = "Pink Floyd",
-                year = 1973,
-                artworkUri = null,
-                trackCount = 10
-            ),
-            Album(
-                id = "4",
-                name = "Hotel California",
-                artist = "Eagles",
-                year = 1976,
-                artworkUri = null,
-                trackCount = 9
-            )
-        )
-        StackedFastScrollList(
-            albums = sampleAlbums,
-            state = rememberLazyListState(),
-            contentPadding = PaddingValues(0.dp),
-            fastScrollProgress = 1f,
-            onAlbumClick = {}
-        )
-    }
-}
-
-@Preview(showBackground = true, heightDp = 700)
-@Composable
-fun AlbumGridPunk2Preview() {
-    MaterialTheme {
-        val sampleAlbums = listOf(
-            Album(
-                id = "1",
-                name = "Abbey Road",
-                artist = "The Beatles",
-                year = 1969,
-                artworkUri = null,
-                trackCount = 17
-            ),
-            Album(
-                id = "2",
-                name = "Back in Black",
-                artist = "AC/DC",
-                year = 1980,
-                artworkUri = null,
-                trackCount = 10
-            ),
-            Album(
-                id = "3",
-                name = "Dark Side of the Moon",
-                artist = "Pink Floyd",
-                year = 1973,
-                artworkUri = null,
-                trackCount = 10
-            ),
-            Album(
-                id = "4",
-                name = "Hotel California",
-                artist = "Eagles",
-                year = 1976,
-                artworkUri = null,
-                trackCount = 9
-            ),
-            Album(
-                id = "5",
-                name = "Kind of Blue",
-                artist = "Miles Davis",
-                year = 1959,
-                artworkUri = null,
-                trackCount = 5
-            ),
-            Album(
-                id = "6",
-                name = "Rumours",
-                artist = "Fleetwood Mac",
-                year = 1977,
-                artworkUri = null,
-                trackCount = 11
-            ),
-            Album(
-                id = "7",
-                name = "Thriller",
-                artist = "Michael Jackson",
-                year = 1982,
-                artworkUri = null,
-                trackCount = 9
-            ),
-            Album(
-                id = "8",
-                name = "Wall, The",
-                artist = "Pink Floyd",
-                year = 1979,
-                artworkUri = null,
-                trackCount = 26
-            )
-        )
-        AlbumGridPunk2(
-            albums = sampleAlbums,
-            onAlbumClick = {}
-        )
     }
 }
 
@@ -789,7 +438,7 @@ fun StackAlbumCardItemPreview() {
                 .fillMaxWidth()
                 .padding(8.dp)
         ) {
-            StackAlbumCardItem(
+            AlbumRowItem2(
                 album = Album(
                     id = "1",
                     name = "Abbey Road",
@@ -798,7 +447,8 @@ fun StackAlbumCardItemPreview() {
                     artworkUri = null,
                     trackCount = 17
                 ),
-                index = 0,
+                isTargeted = true,
+                itemHeight = 170.dp,
                 fastScrollProgress = 1f,
                 onClick = {}
             )
@@ -826,7 +476,6 @@ fun AlbumRowItem2Preview() {
                 ),
                 isTargeted = true,
                 itemHeight = 260.dp,
-                fastScrollProgress = 0f,
                 onClick = {}
             )
         }
