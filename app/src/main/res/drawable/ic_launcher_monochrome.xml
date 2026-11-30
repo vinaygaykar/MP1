@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="1000"
@@ -7,25 +8,76 @@
 
     <!-- MASTER SCALE GROUP: Pre-scaled to 72% (720x720) for Adaptive Icon safe zone -->
     <group
-        android:name="cd_master"
+        android:name="cd_master_mono"
         android:pivotX="500"
         android:pivotY="500"
         android:scaleX="0.72"
         android:scaleY="0.72">
 
-        <!-- 1. Outer Data Surface (Solid Opaque White) -->
+        <!-- Main Disc Body (r=142 to r=448 only) with Higher-Contrast Monochrome Sheen -->
         <path
-            android:fillColor="#FFFFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M500,52 A448,448 0 1,0 500,948 A448,448 0 1,0 500,52 Z M500,358 A142,142 0 1,1 500,642 A142,142 0 1,1 500,358 Z" />
+            android:pathData="M500,52 A448,448 0 1,0 500,948 A448,448 0 1,0 500,52 Z M500,358 A142,142 0 1,1 500,642 A142,142 0 1,1 500,358 Z">
+            <aapt:attr name="android:fillColor">
+                <gradient
+                    android:centerX="500"
+                    android:centerY="500"
+                    android:type="sweep">
+                    <item
+                        android:color="#99FFFFFF"
+                        android:offset="0.00" />
+                    <item
+                        android:color="#FFFFFFFF"
+                        android:offset="0.16" />
+                    <item
+                        android:color="#80FFFFFF"
+                        android:offset="0.33" />
+                    <item
+                        android:color="#99FFFFFF"
+                        android:offset="0.50" />
+                    <item
+                        android:color="#FFFFFFFF"
+                        android:offset="0.66" />
+                    <item
+                        android:color="#80FFFFFF"
+                        android:offset="0.83" />
+                    <item
+                        android:color="#99FFFFFF"
+                        android:offset="1.00" />
+                </gradient>
+            </aapt:attr>
+        </path>
 
-        <!-- 2. Polycarbonate Hub Ring (Semi-Transparent White for Frosted Effect) -->
+        <!-- Subtle Inner Hub Tint (r=61.5 to r=131) -->
+        <path
+            android:fillColor="#38FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M500,369 A131,131 0 1,0 500,631 A131,131 0 1,0 500,369 Z M500,438.5 A61.5,61.5 0 1,1 500,561.5 A61.5,61.5 0 1,1 500,438.5 Z" />
+
+        <!-- Stacking Ring Ridge Accent (r=131 to r=142) -->
         <path
             android:fillColor="#66FFFFFF"
             android:fillType="evenOdd"
-            android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z M500,438.5 A61.5,61.5 0 1,1 500,561.5 A61.5,61.5 0 1,1 500,438.5 Z" />
+            android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z M500,369 A131,131 0 1,1 500,631 A131,131 0 1,1 500,369 Z" />
 
-        <!-- 3. Center Spindle Hole (r=61.5) remains transparent / open -->
+        <!-- Concentric Structural Strokes Tuned for Small-Size Readability -->
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z"
+            android:strokeWidth="2"
+            android:strokeColor="#FFFFFFFF" />
+
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M500,369 A131,131 0 1,0 500,631 A131,131 0 1,0 500,369 Z"
+            android:strokeWidth="2"
+            android:strokeColor="#FFFFFFFF" />
+
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M500,438.5 A61.5,61.5 0 1,0 500,561.5 A61.5,61.5 0 1,0 500,438.5 Z"
+            android:strokeWidth="2"
+            android:strokeColor="#FFFFFFFF" />
 
     </group>
 </vector>
