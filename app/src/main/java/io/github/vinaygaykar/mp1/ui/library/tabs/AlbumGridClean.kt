@@ -1,6 +1,12 @@
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +51,7 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
@@ -66,6 +73,7 @@ fun AlbumGridClean(
 ) {
     if (albums.isEmpty()) return
 
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val layoutDirection = LocalLayoutDirection.current
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
@@ -88,8 +96,48 @@ fun AlbumGridClean(
             modifier = Modifier.fillMaxSize(),
         ) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
+                val isFirstColumn = index % 2 == 0
+
+                val itemExitTransition = remember(index) {
+                    if (isFirstColumn) {
+                        slideOutHorizontally(
+                            targetOffsetX = { -it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(350))
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(350))
+                    }
+                }
+
+                val itemEnterTransition = remember(index) {
+                    if (isFirstColumn) {
+                        slideInHorizontally(
+                            initialOffsetX = { -it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(350))
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(350))
+                    }
+                }
+
+                val animateModifier = if (animatedVisibilityScope != null) {
+                    with(animatedVisibilityScope) {
+                        Modifier.animateEnterExit(
+                            exit = itemExitTransition,
+                            enter = itemEnterTransition
+                        )
+                    }
+                } else Modifier
+
                 StaggeredItemWrapper(
                     index = index,
+                    modifier = animateModifier,
                     categoryKey = categoryKey,
                     detailProgress = detailProgress,
                     isSplashActive = isSplashActive,

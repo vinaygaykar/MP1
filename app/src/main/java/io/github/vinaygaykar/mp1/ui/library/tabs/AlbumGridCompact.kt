@@ -2,9 +2,12 @@ package io.github.vinaygaykar.mp1.ui.library.tabs
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -63,6 +66,7 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
@@ -92,6 +96,7 @@ fun AlbumGridCompact(
 ) {
     if (albums.isEmpty()) return
 
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val layoutDirection = LocalLayoutDirection.current
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
@@ -123,6 +128,25 @@ fun AlbumGridCompact(
         albums.getOrNull(centerIndex.coerceIn(0, albums.size - 1))
     }
 
+    val titlesExitTransition = slideOutHorizontally(
+        targetOffsetX = { -it },
+        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+    ) + fadeOut(animationSpec = tween(350))
+
+    val titlesEnterTransition = slideInHorizontally(
+        initialOffsetX = { -it },
+        animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+    ) + fadeIn(animationSpec = tween(350))
+
+    val titlesAnimateModifier = if (animatedVisibilityScope != null) {
+        with(animatedVisibilityScope) {
+            Modifier.animateEnterExit(
+                exit = titlesExitTransition,
+                enter = titlesEnterTransition
+            )
+        }
+    } else Modifier
+
     BoxWithConstraints(
         modifier = modifier.fillMaxSize()
     ) {
@@ -144,6 +168,7 @@ fun AlbumGridCompact(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
+                .then(titlesAnimateModifier)
                 .zIndex(10f)
         ) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->

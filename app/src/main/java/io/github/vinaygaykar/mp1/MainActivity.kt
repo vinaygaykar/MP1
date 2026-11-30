@@ -301,9 +301,7 @@ fun MainScreen(
                                         bottomPadding = bottomPadding,
                                         onBack = { navController.popBackStack() },
                                         onAlbumClick = { navController.navigate(Routes.albumDetail(it)) },
-                                        onArtistClick = { navController.navigate(Routes.artistDetail(it)) },
-                                        onHideNowPlayingView = { nowPlayingController.hide() },
-                                        onShowNowPlayingView = { nowPlayingController.show() }
+                                        onArtistClick = { navController.navigate(Routes.artistDetail(it)) }
                                     )
                                 }
                             }
@@ -317,10 +315,10 @@ fun MainScreen(
                                         defaultValue = null
                                     }
                                 ),
-                                enterTransition = slideEnter,
-                                exitTransition = slideExit,
-                                popEnterTransition = slidePopEnter,
-                                popExitTransition = slidePopExit
+                                enterTransition = { fadeIn(animationSpec = tween(350)) },
+                                exitTransition = { fadeOut(animationSpec = tween(350)) },
+                                popEnterTransition = { fadeIn(animationSpec = tween(350)) },
+                                popExitTransition = { fadeOut(animationSpec = tween(350)) }
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides this@composable

@@ -4,6 +4,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
@@ -61,10 +65,10 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
-
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -80,6 +84,8 @@ fun AlbumGridPunk2(
 ) {
     if (albums.isEmpty()) return
 
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    var selectedIndex by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
     val lazyListState = rememberLazyListState()
 
     var isScrollbarInteracting by remember { mutableStateOf(false) }
@@ -251,8 +257,32 @@ fun AlbumGridPunk2(
 
                 val currentItemHeight = lerp(normalItemHeight, 170.dp, fastScrollProgress)
 
+                val itemExitTransition = remember(selectedIndex, index) {
+                    when {
+                        selectedIndex == -1 -> slideOutVertically(targetOffsetY = { it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(350))
+                        index < selectedIndex -> slideOutVertically(targetOffsetY = { -it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(350))
+                        index > selectedIndex -> slideOutVertically(targetOffsetY = { it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeOut(tween(350))
+                        else -> fadeOut(tween(350))
+                    }
+                }
+
+                val animateModifier = if (animatedVisibilityScope != null) {
+                    with(animatedVisibilityScope) {
+                        Modifier.animateEnterExit(
+                            exit = itemExitTransition,
+                            enter = when {
+                                selectedIndex == -1 -> slideInVertically(initialOffsetY = { it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeIn(tween(350))
+                                index < selectedIndex -> slideInVertically(initialOffsetY = { -it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeIn(tween(350))
+                                index > selectedIndex -> slideInVertically(initialOffsetY = { it * 2 }, animationSpec = tween(350, easing = FastOutSlowInEasing)) + fadeIn(tween(350))
+                                else -> fadeIn(tween(350))
+                            }
+                        )
+                    }
+                } else Modifier
+
                 StaggeredItemWrapper(
                     index = index,
+                    modifier = animateModifier,
                     categoryKey = categoryKey,
                     detailProgress = detailProgress,
                     isSplashActive = isSplashActive,
@@ -263,7 +293,10 @@ fun AlbumGridPunk2(
                         isTargeted = isTargeted,
                         itemHeight = currentItemHeight,
                         fastScrollProgress = fastScrollProgress,
-                        onClick = { onAlbumClick(album) }
+                        onClick = {
+                            selectedIndex = index
+                            onAlbumClick(album)
+                        }
                     )
                 }
             }
