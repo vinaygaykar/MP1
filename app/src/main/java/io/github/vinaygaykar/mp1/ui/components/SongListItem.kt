@@ -3,12 +3,16 @@ package io.github.vinaygaykar.mp1.ui.components
 import android.content.res.Configuration
 import android.net.Uri
 import android.view.HapticFeedbackConstants
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,10 +28,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,17 +41,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
@@ -56,10 +69,13 @@ import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.utils.collectArtistNames
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 enum class SongListItemTrailingContent {
     KEBAB_MENU,
-    DRAG_HANDLE
+    DRAG_HANDLE,
 }
 
 @Composable
@@ -78,7 +94,11 @@ fun SongListItem(
     onDrag: ((Float) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
     onLongClick: () -> Unit = {},
-    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> }
+    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> },
+    onSlideLeft: (() -> Unit)? = null,
+    slideLeftIcon: ImageVector? = null,
+    slideLeftInitialColor: Color = Color.Transparent,
+    slideLeftTargetColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val displayArtist = remember(song.artistsDisplayString, song.artist) {
         song.artistsDisplayString.ifBlank { song.artist.ifBlank { "Unknown Artist" } }
@@ -102,7 +122,11 @@ fun SongListItem(
         onDrag = onDrag,
         onDragEnd = onDragEnd,
         onLongClick = onLongClick,
-        onMoreClick = onMoreClick
+        onMoreClick = onMoreClick,
+        onSlideLeft = onSlideLeft,
+        slideLeftIcon = slideLeftIcon,
+        slideLeftInitialColor = slideLeftInitialColor,
+        slideLeftTargetColor = slideLeftTargetColor,
     )
 }
 
@@ -122,7 +146,11 @@ fun MediaItemListItem(
     onDrag: ((Float) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
     onLongClick: () -> Unit = {},
-    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> }
+    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> },
+    onSlideLeft: (() -> Unit)? = null,
+    slideLeftIcon: ImageVector? = null,
+    slideLeftInitialColor: Color = Color.Transparent,
+    slideLeftTargetColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val rawTitle = mediaItem.mediaMetadata.title?.toString() ?: ""
     val rawArtist = mediaItem.mediaMetadata.artist?.toString() ?: ""
@@ -158,8 +186,106 @@ fun MediaItemListItem(
         onDrag = onDrag,
         onDragEnd = onDragEnd,
         onLongClick = onLongClick,
-        onMoreClick = onMoreClick
+        onMoreClick = onMoreClick,
+        onSlideLeft = onSlideLeft,
+        slideLeftIcon = slideLeftIcon,
+        slideLeftInitialColor = slideLeftInitialColor,
+        slideLeftTargetColor = slideLeftTargetColor,
     )
+}
+
+@Composable
+private fun SlideableContainer(
+    onSlideLeft: () -> Unit,
+    slideLeftIcon: ImageVector?,
+    slideLeftInitialColor: Color,
+    slideLeftTargetColor: Color,
+    modifier: Modifier = Modifier,
+    content: @Composable (itemModifier: Modifier, defaultContainerColor: Color) -> Unit,
+) {
+    val view = LocalView.current
+    val coroutineScope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val thresholdPx = with(density) { 96.dp.toPx() }
+    val maxSwipePx = with(density) { 160.dp.toPx() }
+    val offsetX = remember { Animatable(0f) }
+
+    val currentOnSlideLeft by rememberUpdatedState(onSlideLeft)
+    val progress = (abs(offsetX.value) / thresholdPx).coerceIn(0f, 1f)
+    val backgroundColor = lerp(
+        slideLeftInitialColor,
+        slideLeftTargetColor,
+        progress,
+    )
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RectangleShape),
+    ) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(backgroundColor),
+            contentAlignment = Alignment.CenterEnd,
+        ) {
+            if (slideLeftIcon != null) {
+                val iconTint = MaterialTheme.colorScheme.contentColorFor(backgroundColor)
+                    .takeOrElse {
+                        lerp(
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            MaterialTheme.colorScheme.onPrimary,
+                            progress,
+                        )
+                    }
+
+                Icon(
+                    imageVector = slideLeftIcon,
+                    contentDescription = "Slide left action",
+                    tint = iconTint,
+                    modifier = Modifier
+                        .padding(end = 24.dp)
+                        .graphicsLayer {
+                            alpha = progress
+                            scaleX = 0.7f + (0.3f * progress)
+                            scaleY = 0.7f + (0.3f * progress)
+                        },
+                )
+            }
+        }
+
+        content(
+            Modifier
+                .offset { IntOffset(offsetX.value.roundToInt(), 0) }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragEnd = {
+                            coroutineScope.launch {
+                                if (abs(offsetX.value) >= thresholdPx) {
+                                    view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                                    currentOnSlideLeft()
+                                }
+                                offsetX.animateTo(0f)
+                            }
+                        },
+                        onDragCancel = {
+                            coroutineScope.launch {
+                                offsetX.animateTo(0f)
+                            }
+                        },
+                    ) { change, dragAmount ->
+                        val targetOffset = (offsetX.value + dragAmount).coerceIn(-maxSwipePx, 0f)
+                        if (targetOffset != offsetX.value) {
+                            change.consume()
+                            coroutineScope.launch {
+                                offsetX.snapTo(targetOffset)
+                            }
+                        }
+                    }
+                },
+            MaterialTheme.colorScheme.surface,
+        )
+    }
 }
 
 @Composable
@@ -181,7 +307,11 @@ private fun SongListItemContent(
     onDrag: ((Float) -> Unit)? = null,
     onDragEnd: (() -> Unit)? = null,
     onLongClick: () -> Unit = {},
-    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> }
+    onMoreClick: (Offset, IntSize) -> Unit = { _, _ -> },
+    onSlideLeft: (() -> Unit)? = null,
+    slideLeftIcon: ImageVector? = null,
+    slideLeftInitialColor: Color = Color.Transparent,
+    slideLeftTargetColor: Color = MaterialTheme.colorScheme.primary,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
@@ -190,160 +320,175 @@ private fun SongListItemContent(
     var artworkSizePx by remember { mutableStateOf(IntSize.Zero) }
 
     val imageRequest = remember(artworkUri) {
-        if (artworkUri == null) null
-        else {
+        artworkUri?.let {
             ImageRequest.Builder(context)
-                .data(artworkUri)
+                .data(it)
                 .size(144, 144)
                 .precision(Precision.INEXACT)
-                .crossfade(false)
+                .crossfade(enable = false)
                 .build()
         }
     }
 
-    ListItem(
-        headlineContent = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        },
-        supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingContent = {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .onGloballyPositioned { coordinates ->
-                        artworkOffsetInRoot = coordinates.positionInRoot()
-                        artworkSizePx = coordinates.size
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                if (showTrackNumber) {
-                    val trackNumberText = remember(trackNumber) {
-                        trackNumber?.toString() ?: "-"
-                    }
-                    Text(
-                        text = trackNumberText,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
-                } else if (isFastScrolling || imageRequest == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MusicNote,
+    val itemContent = @Composable { itemModifier: Modifier, defaultContainerColor: Color ->
+        ListItem(
+            headlineContent = {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            },
+            supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            leadingContent = {
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .onGloballyPositioned { coordinates ->
+                            artworkOffsetInRoot = coordinates.positionInRoot()
+                            artworkSizePx = coordinates.size
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (showTrackNumber) {
+                        val trackNumberText = remember(trackNumber) {
+                            trackNumber?.toString() ?: "-"
+                        }
+                        Text(
+                            text = trackNumberText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                    } else if (isFastScrolling || (imageRequest == null)) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    } else {
+                        val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                        AsyncImage(
+                            model = imageRequest,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            error = musicPlaceholder,
+                            placeholder = musicPlaceholder,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(CircleShape),
+                            contentScale = ContentScale.Crop,
+                        )
+                    }
+                }
+            },
+            trailingContent = {
+                if (isSelectionMode) {
+                    IconButton(onClick = onLongClick) {
+                        Icon(
+                            imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
+                            contentDescription = if (isSelected) "Selected" else "Unselected",
+                            tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 } else {
-                    val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
-                    AsyncImage(
-                        model = imageRequest,
-                        contentDescription = null,
-                        error = musicPlaceholder,
-                        placeholder = musicPlaceholder,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-            }
-        },
-        trailingContent = {
-            if (isSelectionMode) {
-                IconButton(onClick = onLongClick) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = if (isSelected) "Selected" else "Unselected",
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                when (trailingContent) {
-                    SongListItemTrailingContent.KEBAB_MENU -> {
-                        IconButton(
-                            onClick = {
-                                onMoreClick(artworkOffsetInRoot, artworkSizePx)
+                    when (trailingContent) {
+                        SongListItemTrailingContent.KEBAB_MENU -> {
+                            IconButton(
+                                onClick = {
+                                    onMoreClick(artworkOffsetInRoot, artworkSizePx)
+                                },
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.MoreVert,
+                                    contentDescription = "More options",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreVert,
-                                contentDescription = "More options",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
                         }
-                    }
 
-                    SongListItemTrailingContent.DRAG_HANDLE -> {
-                        val currentOnDragStart by rememberUpdatedState(onDragStart)
-                        val currentOnDrag by rememberUpdatedState(onDrag)
-                        val currentOnDragEnd by rememberUpdatedState(onDragEnd)
+                        SongListItemTrailingContent.DRAG_HANDLE -> {
+                            val currentOnDragStart by rememberUpdatedState(onDragStart)
+                            val currentOnDrag by rememberUpdatedState(onDrag)
+                            val currentOnDragEnd by rememberUpdatedState(onDragEnd)
 
-                        Box(
-                            modifier = Modifier
-                                .size(32.dp)
-                                .then(dragModifier)
-                                .then(
-                                    if (onDrag != null) {
-                                        Modifier.pointerInput(Unit) {
-                                            detectVerticalDragGestures(
-                                                onDragStart = { currentOnDragStart?.invoke() },
-                                                onDragEnd = { currentOnDragEnd?.invoke() },
-                                                onDragCancel = { currentOnDragEnd?.invoke() },
-                                                onVerticalDrag = { change, dragAmount ->
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .then(dragModifier)
+                                    .then(
+                                        if (onDrag != null) {
+                                            Modifier.pointerInput(Unit) {
+                                                detectVerticalDragGestures(
+                                                    onDragStart = { currentOnDragStart?.invoke() },
+                                                    onDragEnd = { currentOnDragEnd?.invoke() },
+                                                    onDragCancel = { currentOnDragEnd?.invoke() },
+                                                ) { change, dragAmount ->
                                                     change.consume()
                                                     currentOnDrag?.invoke(dragAmount)
                                                 }
-                                            )
-                                        }
-                                    } else Modifier
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DragIndicator,
-                                contentDescription = "Drag to reorder",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.size(24.dp)
-                            )
+                                            }
+                                        } else Modifier,
+                                    ),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DragIndicator,
+                                    contentDescription = "Drag to reorder",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
                         }
                     }
                 }
-            }
-        },
-        colors = ListItemDefaults.colors(
-            containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
-            else containerColor
-        ),
-        modifier = modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClick = {
-                    if (isSelectionMode) {
+            },
+            colors = ListItemDefaults.colors(
+                containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                else if (containerColor != Color.Transparent) containerColor
+                else defaultContainerColor,
+            ),
+            modifier = itemModifier
+                .fillMaxWidth()
+                .combinedClickable(
+                    onClick = {
+                        if (isSelectionMode) {
+                            onLongClick()
+                        } else {
+                            onClick()
+                        }
+                    },
+                    onLongClick = {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         onLongClick()
-                    } else {
-                        onClick()
-                    }
-                },
-                onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    onLongClick()
-                }
-            )
-    )
+                    },
+                ),
+        )
+    }
+
+    if (onSlideLeft != null) {
+        SlideableContainer(
+            onSlideLeft = onSlideLeft,
+            slideLeftIcon = slideLeftIcon,
+            slideLeftInitialColor = slideLeftInitialColor,
+            slideLeftTargetColor = slideLeftTargetColor,
+            modifier = modifier,
+        ) { itemModifier, defaultContainerColor ->
+            itemContent(itemModifier, defaultContainerColor)
+        }
+    } else {
+        itemContent(modifier, Color.Transparent)
+    }
 }
 
 private val samplePreviewSong = Song(
@@ -359,18 +504,18 @@ private val samplePreviewSong = Song(
     artworkUri = null,
     fileName = "lorem_ipsum.mp3",
     lastModified = 0L,
-    artistsDisplayString = "Lorem Ipsum, Dolor Sit Amet"
+    artistsDisplayString = "Lorem Ipsum, Dolor Sit Amet",
 )
 
 @Preview(
     name = "Normal - Light",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
 )
 @Preview(
     name = "Normal - Dark",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
 private fun SongListItemNormalPreview() {
@@ -380,7 +525,7 @@ private fun SongListItemNormalPreview() {
                 song = samplePreviewSong,
                 onClick = {},
                 isSelected = false,
-                isSelectionMode = false
+                isSelectionMode = false,
             )
         }
     }
@@ -389,12 +534,12 @@ private fun SongListItemNormalPreview() {
 @Preview(
     name = "Selected - Light",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
 )
 @Preview(
     name = "Selected - Dark",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
 private fun SongListItemSelectedPreview() {
@@ -404,7 +549,7 @@ private fun SongListItemSelectedPreview() {
                 song = samplePreviewSong,
                 onClick = {},
                 isSelected = true,
-                isSelectionMode = true
+                isSelectionMode = true,
             )
         }
     }
@@ -413,12 +558,12 @@ private fun SongListItemSelectedPreview() {
 @Preview(
     name = "Track Number 4 Digits - Light",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
 )
 @Preview(
     name = "Track Number 4 Digits - Dark",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
 private fun SongListItemTrackNumberLongPreview() {
@@ -427,7 +572,7 @@ private fun SongListItemTrackNumberLongPreview() {
             SongListItem(
                 song = samplePreviewSong.copy(trackNumber = 1234),
                 onClick = {},
-                showTrackNumber = true
+                showTrackNumber = true,
             )
         }
     }
@@ -436,12 +581,12 @@ private fun SongListItemTrackNumberLongPreview() {
 @Preview(
     name = "Drag Handle - Light",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_NO
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
 )
 @Preview(
     name = "Drag Handle - Dark",
     showBackground = true,
-    uiMode = Configuration.UI_MODE_NIGHT_YES
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
 )
 @Composable
 private fun SongListItemDragHandlePreview() {
@@ -450,9 +595,34 @@ private fun SongListItemDragHandlePreview() {
             SongListItem(
                 song = samplePreviewSong,
                 onClick = {},
-                trailingContent = SongListItemTrailingContent.DRAG_HANDLE
+                trailingContent = SongListItemTrailingContent.DRAG_HANDLE,
             )
         }
     }
 }
 
+@Preview(
+    name = "Slide Left - Light",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_NO,
+)
+@Preview(
+    name = "Slide Left - Dark",
+    showBackground = true,
+    uiMode = Configuration.UI_MODE_NIGHT_YES,
+)
+@Composable
+private fun SongListItemSlideLeftPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface {
+            SongListItem(
+                song = samplePreviewSong,
+                onClick = {},
+                onSlideLeft = {},
+                slideLeftIcon = Icons.Default.CheckCircle,
+                slideLeftInitialColor = MaterialTheme.colorScheme.surfaceVariant,
+                slideLeftTargetColor = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}

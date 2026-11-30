@@ -1131,6 +1131,9 @@ private fun QueueItemList(
                             dragOffsetY = 0f
                         },
                         onLongClick = { onToggleSelection(index) },
+                        onSlideLeft = { actions.removeFromQueue(index) },
+                        slideLeftIcon = Icons.Rounded.DeleteOutline,
+                        slideLeftTargetColor = MaterialTheme.colorScheme.error,
                         modifier = Modifier
                             .fillMaxWidth()
                             .animateItem(
