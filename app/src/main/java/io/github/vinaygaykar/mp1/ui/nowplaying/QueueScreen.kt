@@ -915,9 +915,11 @@ private fun QueueItemList(
     animatingRemovedIndices: Set<Int> = emptySet(),
     onTitleVisibilityChange: ((Boolean) -> Unit)? = null,
     headerContent: (@Composable () -> Unit)? = null,
-    topPadding: Dp = 0.dp
+    topPadding: Dp = 0.dp,
+    bottomPadding: Dp = 88.dp
 ) {
     val headerOffset = if (headerContent != null) 1 else 0
+    val actualTopPadding = if (headerContent != null) 0.dp else topPadding
 
     if (queueState.items.isEmpty()) {
         Box(
@@ -1027,8 +1029,8 @@ private fun QueueItemList(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = if (headerContent != null) 0.dp else topPadding,
-                    bottom = 88.dp
+                    top = actualTopPadding,
+                    bottom = bottomPadding
                 )
             ) {
                 if (headerContent != null) {
@@ -1158,7 +1160,12 @@ private fun QueueItemList(
 
             SimpleScrollBar(
                 listState = lazyListState,
-                modifier = Modifier.align(Alignment.CenterEnd),
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .padding(
+                        top = actualTopPadding,
+                        bottom = bottomPadding
+                    ),
                 paddingEnd = 8.dp
             )
         }
