@@ -1,12 +1,17 @@
 package io.github.vinaygaykar.mp1.ui.library.v2
 
+import android.content.res.Configuration
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.rememberSplineBasedDecay
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +37,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -56,6 +62,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -66,10 +73,12 @@ import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.library.DragValue
 import io.github.vinaygaykar.mp1.ui.library.tabs.AlbumsTab
 import io.github.vinaygaykar.mp1.ui.library.tabs.ArtistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.SongList
+import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -457,6 +466,316 @@ internal fun CategoryDetailScreen(
                         )
                 )
             }
+        }
+    }
+}
+
+private val sampleSongs = listOf(
+    Song(
+        id = "1",
+        uri = Uri.EMPTY,
+        title = "Lorem Ipsum Dolor",
+        artist = "Sit Amet",
+        album = "Consectetur Adipiscing",
+        durationMs = 215000L,
+        trackNumber = 1,
+        discNumber = 1,
+        year = 2021,
+        artworkUri = null,
+        fileName = "lorem_ipsum.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Sit Amet"
+    ),
+    Song(
+        id = "2",
+        uri = Uri.EMPTY,
+        title = "Elit Sed Do",
+        artist = "Eiusmod Tempor",
+        album = "Incididunt Ut Labore",
+        durationMs = 180000L,
+        trackNumber = 2,
+        discNumber = 1,
+        year = 2022,
+        artworkUri = null,
+        fileName = "elit_sed.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Eiusmod Tempor, Magna Aliqua"
+    ),
+    Song(
+        id = "3",
+        uri = Uri.EMPTY,
+        title = "Magna Aliqua",
+        artist = "Ut Enim",
+        album = "Ad Minim Veniam",
+        durationMs = 240000L,
+        trackNumber = 3,
+        discNumber = 1,
+        year = 2020,
+        artworkUri = null,
+        fileName = "magna_aliqua.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Ut Enim"
+    ),
+    Song(
+        id = "4",
+        uri = Uri.EMPTY,
+        title = "Quis Nostrud",
+        artist = "Exercitation Ullamco",
+        album = "Laboris Nisi",
+        durationMs = 198000L,
+        trackNumber = 4,
+        discNumber = 1,
+        year = 2023,
+        artworkUri = null,
+        fileName = "quis_nostrud.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Exercitation Ullamco"
+    ),
+    Song(
+        id = "5",
+        uri = Uri.EMPTY,
+        title = "Aliquip Ex Ea",
+        artist = "Commodo Consequat",
+        album = "Duis Aute",
+        durationMs = 232000L,
+        trackNumber = 5,
+        discNumber = 1,
+        year = 2019,
+        artworkUri = null,
+        fileName = "aliquip_ex.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Commodo Consequat"
+    ),
+    Song(
+        id = "6",
+        uri = Uri.EMPTY,
+        title = "Irure Dolor In",
+        artist = "Reprehenderit In",
+        album = "Voluptate Velit",
+        durationMs = 210000L,
+        trackNumber = 6,
+        discNumber = 1,
+        year = 2021,
+        artworkUri = null,
+        fileName = "irure_dolor.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Reprehenderit In"
+    ),
+    Song(
+        id = "7",
+        uri = Uri.EMPTY,
+        title = "Esse Cillum Dolore",
+        artist = "Eu Fugiat",
+        album = "Nulla Pariatur",
+        durationMs = 255000L,
+        trackNumber = 7,
+        discNumber = 1,
+        year = 2020,
+        artworkUri = null,
+        fileName = "esse_cillum.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Eu Fugiat"
+    ),
+    Song(
+        id = "8",
+        uri = Uri.EMPTY,
+        title = "Excepteur Sint",
+        artist = "Occaecat Cupidatat",
+        album = "Non Proident",
+        durationMs = 175000L,
+        trackNumber = 8,
+        discNumber = 1,
+        year = 2022,
+        artworkUri = null,
+        fileName = "excepteur_sint.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Occaecat Cupidatat"
+    ),
+    Song(
+        id = "9",
+        uri = Uri.EMPTY,
+        title = "Sunt In Culpa",
+        artist = "Qui Officia",
+        album = "Deserunt Mollit",
+        durationMs = 205000L,
+        trackNumber = 9,
+        discNumber = 1,
+        year = 2023,
+        artworkUri = null,
+        fileName = "sunt_in_culpa.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Qui Officia"
+    ),
+    Song(
+        id = "10",
+        uri = Uri.EMPTY,
+        title = "Anim Id Est",
+        artist = "Laborum",
+        album = "Lorem Ipsum Studio",
+        durationMs = 228000L,
+        trackNumber = 10,
+        discNumber = 1,
+        year = 2024,
+        artworkUri = null,
+        fileName = "anim_id_est.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Laborum"
+    )
+)
+
+@Preview(
+    name = "Portrait Light",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "1. Category Detail",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun CategoryDetailScreenPreview() {
+    val splineBasedDecay = rememberSplineBasedDecay<Float>()
+    val anchoredDraggableState = remember {
+        AnchoredDraggableState(
+            initialValue = DragValue.EXPANDED,
+            positionalThreshold = { distance -> distance * 0.4f },
+            velocityThreshold = { 100f },
+            snapAnimationSpec = tween(),
+            decayAnimationSpec = splineBasedDecay
+        )
+    }
+    val libraryState = remember(anchoredDraggableState) {
+        LibraryState(anchoredDraggableState, initialCategory = LibraryCategory.SONGS)
+    }
+
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            CategoryDetailScreen(
+                uiState = LibraryUiState(songs = sampleSongs),
+                libraryState = libraryState,
+                displayFolder = null,
+                bottomPadding = 0.dp,
+                detailProgress = 1f,
+                onSearchClick = {},
+                onOpenScanLocations = {},
+                onPlaySong = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onImportPlaylistLauncher = {}
+            )
+        }
+    }
+}
+
+@Preview(
+    name = "Portrait Light",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "2. Category Detail - Notice Bar",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun CategoryDetailScreenScanningPreview() {
+    val splineBasedDecay = rememberSplineBasedDecay<Float>()
+    val anchoredDraggableState = remember {
+        AnchoredDraggableState(
+            initialValue = DragValue.EXPANDED,
+            positionalThreshold = { distance -> distance * 0.4f },
+            velocityThreshold = { 100f },
+            snapAnimationSpec = tween(),
+            decayAnimationSpec = splineBasedDecay
+        )
+    }
+    val libraryState = remember(anchoredDraggableState) {
+        LibraryState(anchoredDraggableState, initialCategory = LibraryCategory.SONGS)
+    }
+
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            CategoryDetailScreen(
+                uiState = LibraryUiState(
+                    songs = sampleSongs,
+                    isScanning = true
+                ),
+                libraryState = libraryState,
+                displayFolder = "Music/Downloads",
+                bottomPadding = 0.dp,
+                detailProgress = 1f,
+                onSearchClick = {},
+                onOpenScanLocations = {},
+                onPlaySong = { _, _ -> },
+                onPlayNext = {},
+                onAddToQueue = {},
+                onImportPlaylistLauncher = {}
+            )
         }
     }
 }
