@@ -5,11 +5,11 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
@@ -73,7 +73,6 @@ import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
@@ -123,7 +122,6 @@ import io.github.vinaygaykar.mp1.ui.artist.CollaboratorArtistCard
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
-import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
@@ -136,7 +134,6 @@ import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import io.github.vinaygaykar.mp1.utils.splitArtistsByDelimiters
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
 
 
@@ -257,36 +254,10 @@ fun AlbumDetailContent(
     val isDark = isSystemInDarkTheme()
     var seedColor by remember { mutableStateOf<Color?>(null) }
 
-    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    val isContentVisible by remember(animatedVisibilityScope) {
-        derivedStateOf {
-            if (animatedVisibilityScope == null) true
-            else animatedVisibilityScope.transition.targetState == EnterExitState.Visible
-        }
-    }
-
-    var isTransitionCompleted by remember(animatedVisibilityScope) {
-        mutableStateOf(animatedVisibilityScope == null)
-    }
-
-    var hasPlayedEntryAnimation by remember { mutableStateOf(false) }
-
-    LaunchedEffect(animatedVisibilityScope) {
-        if (animatedVisibilityScope != null) {
-            val transition = animatedVisibilityScope.transition
-            while (transition.currentState != EnterExitState.Visible || transition.targetState != EnterExitState.Visible) {
-                delay(16)
-            }
-        }
-        isTransitionCompleted = true
-    }
-
-    LaunchedEffect(isTransitionCompleted) {
-        if (isTransitionCompleted) {
-            delay(650)
-            hasPlayedEntryAnimation = true
-        }
-    }
+    // Entry animations removed: everything is visible immediately.
+    val isContentVisible = true
+    val isTransitionCompleted = true
+    val hasPlayedEntryAnimation = true
 
     LaunchedEffect(album?.artworkUri) {
         seedColor = DynamicThemeHelper.extractSeedColor(context, album?.artworkUri)
@@ -300,13 +271,13 @@ fun AlbumDetailContent(
 
     val baseColorScheme = themeColorScheme ?: MaterialTheme.colorScheme
 
-    val animatedBackground by animateColorAsState(baseColorScheme.background, tween(350), label = "bg")
-    val animatedOnBackground by animateColorAsState(baseColorScheme.onBackground, tween(350), label = "onBg")
-    val animatedSurface by animateColorAsState(baseColorScheme.surface, tween(350), label = "surf")
-    val animatedOnSurface by animateColorAsState(baseColorScheme.onSurface, tween(350), label = "onSurf")
-    val animatedOnSurfaceVariant by animateColorAsState(baseColorScheme.onSurfaceVariant, tween(350), label = "onSurfVar")
-    val animatedPrimary by animateColorAsState(baseColorScheme.primary, tween(350), label = "pri")
-    val animatedSecondary by animateColorAsState(baseColorScheme.secondary, tween(350), label = "sec")
+    val animatedBackground by animateColorAsState(baseColorScheme.background, snap(), label = "bg")
+    val animatedOnBackground by animateColorAsState(baseColorScheme.onBackground, snap(), label = "onBg")
+    val animatedSurface by animateColorAsState(baseColorScheme.surface, snap(), label = "surf")
+    val animatedOnSurface by animateColorAsState(baseColorScheme.onSurface, snap(), label = "onSurf")
+    val animatedOnSurfaceVariant by animateColorAsState(baseColorScheme.onSurfaceVariant, snap(), label = "onSurfVar")
+    val animatedPrimary by animateColorAsState(baseColorScheme.primary, snap(), label = "pri")
+    val animatedSecondary by animateColorAsState(baseColorScheme.secondary, snap(), label = "sec")
 
     val currentColorScheme = baseColorScheme.copy(
         background = animatedBackground,
@@ -1682,9 +1653,8 @@ private fun Modifier.staggeredSlideIn(
     initialOffsetYPx: Float = 120f,
     skipAnimation: Boolean = false
 ): Modifier {
-    if (skipAnimation) {
-        return this
-    }
+    // Animation disabled
+    if (true) return this
 
     val progress = remember { Animatable(0f) }
 

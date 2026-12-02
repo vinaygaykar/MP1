@@ -231,16 +231,24 @@ fun MainScreen(
                             composable(
                                 route = Screen.Library.route,
                                 exitTransition = {
-                                    slideOutHorizontally(
-                                        targetOffsetX = { -it / 3 },
-                                        animationSpec = tween(350)
-                                    ) + fadeOut(tween(350))
+                                    if (targetState.destination.route == Routes.ALBUM_DETAIL) {
+                                        ExitTransition.KeepUntilTransitionsFinished
+                                    } else {
+                                        slideOutHorizontally(
+                                            targetOffsetX = { -it / 3 },
+                                            animationSpec = tween(350)
+                                        ) + fadeOut(tween(350))
+                                    }
                                 },
                                 popEnterTransition = {
-                                    slideInHorizontally(
-                                        initialOffsetX = { -it / 3 },
-                                        animationSpec = tween(350)
-                                    ) + fadeIn(tween(350))
+                                    if (initialState.destination.route == Routes.ALBUM_DETAIL) {
+                                        EnterTransition.None
+                                    } else {
+                                        slideInHorizontally(
+                                            initialOffsetX = { -it / 3 },
+                                            animationSpec = tween(350)
+                                        ) + fadeIn(tween(350))
+                                    }
                                 }
                             ) {
                                 CompositionLocalProvider(
@@ -315,10 +323,13 @@ fun MainScreen(
                                         defaultValue = null
                                     }
                                 ),
-                                enterTransition = { fadeIn(animationSpec = tween(350)) },
-                                exitTransition = { fadeOut(animationSpec = tween(350)) },
-                                popEnterTransition = { fadeIn(animationSpec = tween(350)) },
-                                popExitTransition = { fadeOut(animationSpec = tween(350)) }
+                                // No screen animation: only the shared element animates.
+                                // KeepUntilTransitionsFinished keeps the exiting screen alive until the
+                                // shared element has finished flying.
+                                enterTransition = { EnterTransition.None },
+                                exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+                                popEnterTransition = { EnterTransition.None },
+                                popExitTransition = { ExitTransition.KeepUntilTransitionsFinished }
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides this@composable
