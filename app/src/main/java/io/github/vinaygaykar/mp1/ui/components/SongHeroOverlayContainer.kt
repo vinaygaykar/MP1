@@ -50,9 +50,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.AudioFile
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Folder
@@ -344,9 +346,9 @@ fun SongDetailOverlay(
 
     val statusBarTopPx = WindowInsets.statusBars.getTop(density)
     val targetY = if (isWideWindow) {
-        statusBarTopPx + with(density) { (16.dp + 36.dp + 12.dp).toPx() }
+        statusBarTopPx + with(density) { (60.dp + 36.dp + 12.dp).toPx() }
     } else {
-        with(density) { (56.dp + 48.dp + 20.dp).toPx() }
+        statusBarTopPx + with(density) { (60.dp + 36.dp + 20.dp).toPx() }
     }
 
     val artworkShadowElevation = 18.dp * expandProgress
@@ -466,19 +468,43 @@ fun SongDetailOverlay(
             }
         }
 
-        // Floating Circular Expand / Collapse Layout Button (FilledTonalIconButton with no shadow)
+        // Top Left Button: Floating Cross button when collapsed (dismiss overlay); Back button when expanded (collapse state)
+        FilledTonalIconButton(
+            onClick = {
+                if (isExpanded) {
+                    isExpanded = false
+                } else {
+                    dismissWithAnimation()
+                }
+            },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(top = 12.dp, start = 16.dp)
+                .size(36.dp)
+        ) {
+            Icon(
+                imageVector = if (isExpanded) Icons.AutoMirrored.Rounded.ArrowBack else Icons.Default.Close,
+                contentDescription = if (isExpanded) "Back" else "Dismiss",
+                modifier = Modifier.size(18.dp)
+            )
+        }
+
+        // Top Right Button: Floating Circular Expand / Collapse Layout Button
         FilledTonalIconButton(
             onClick = { isExpanded = !isExpanded },
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(end = 24.dp, bottom = 24.dp)
-                .size(48.dp)
+                .align(Alignment.TopEnd)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(top = 12.dp, end = 16.dp)
+                .size(36.dp)
         ) {
             Icon(
                 imageVector = if (isExpanded) Icons.Default.CloseFullscreen else Icons.Default.OpenInFull,
                 contentDescription = if (isExpanded) "Collapse layout" else "Expand layout",
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(18.dp)
             )
         }
     }
@@ -515,8 +541,10 @@ private fun SongDetailPortraitContent(
         modifier = Modifier
             .fillMaxSize()
             .then(scrollModifier)
+            .statusBarsPadding()
+            .displayCutoutPadding()
             .padding(horizontal = 24.dp)
-            .padding(top = 56.dp)
+            .padding(top = 64.dp)
             .navigationBarsPadding()
             .padding(bottom = 24.dp)
             .graphicsLayer {
@@ -689,7 +717,7 @@ private fun SongDetailLandscapeContent(
         ) {
             // Status bar top spacer so content initially starts below status bar but scrolls under it
             Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(60.dp))
 
             // Top spacing when expanded
             if (isExpanded) {
@@ -775,7 +803,7 @@ private fun SongDetailLandscapeContent(
             ) {
                 // Status bar top spacer
                 Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(60.dp))
 
                 // Metadata Info Row (Track Duration, File Format, Offline Lyrics chips)
                 if (!isExpanded) {
@@ -871,12 +899,12 @@ private fun SongDetailCompactContent(
             modifier = Modifier
                 .fillMaxSize()
                 .displayCutoutPadding()
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 16.dp)
+                .padding(horizontal = 24.dp)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Spacer(modifier = Modifier.height(60.dp))
+
             // 1. Track Title
             Text(
                 text = song.title.ifBlank { "Unknown Title" },
