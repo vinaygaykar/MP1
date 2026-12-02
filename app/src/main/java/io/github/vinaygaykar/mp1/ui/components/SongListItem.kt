@@ -283,7 +283,7 @@ private fun SlideableContainer(
                         }
                     }
                 },
-            MaterialTheme.colorScheme.surface,
+            if (offsetX.value != 0f) MaterialTheme.colorScheme.surface else Color.Transparent,
         )
     }
 }

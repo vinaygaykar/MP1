@@ -58,8 +58,6 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
-import androidx.compose.material.icons.rounded.ShuffleOn
-import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -97,6 +95,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -104,6 +103,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
 import io.github.vinaygaykar.mp1.ui.components.MediaItemListItem
@@ -343,11 +343,11 @@ private fun QueueBottomBar(
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryFixedVariant
+                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
                             Icon(
-                                imageVector = if (isShuffleOn) Icons.Rounded.ShuffleOn else Icons.Rounded.SwapHoriz,
+                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
                                 contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                                 modifier = Modifier.size(24.dp)
                             )
@@ -391,11 +391,11 @@ private fun QueueBottomBar(
                             shape = RoundedCornerShape(24.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryFixedVariant
+                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
                             Icon(
-                                imageVector = if (isShuffleOn) Icons.Rounded.ShuffleOn else Icons.Rounded.SwapHoriz,
+                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
@@ -1017,7 +1017,7 @@ private fun QueueItemList(
                 .fillMaxWidth()
                 .fillMaxSize()
                 .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                .background(MaterialTheme.colorScheme.surfaceContainerLowest)
                 .then(modifier)
                 .then(
                     if (nestedScrollConnection != null) {
@@ -1556,11 +1556,11 @@ private fun QueueRightPaneBar(
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryFixedVariant
+                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
                             Icon(
-                                imageVector = if (isShuffleOn) Icons.Rounded.ShuffleOn else Icons.Rounded.SwapHoriz,
+                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
                                 contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                                 modifier = Modifier.size(24.dp)
                             )
@@ -1597,11 +1597,11 @@ private fun QueueRightPaneBar(
                             shape = RoundedCornerShape(24.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryFixedVariant
+                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         ) {
                             Icon(
-                                imageVector = if (isShuffleOn) Icons.Rounded.ShuffleOn else Icons.Rounded.SwapHoriz,
+                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
                                 contentDescription = null,
                                 modifier = Modifier.size(20.dp)
                             )
