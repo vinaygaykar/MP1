@@ -19,8 +19,8 @@ enum class AppFont(val displayName: String, val fontFamily: FontFamily) {
 data class TypographyFontConfig(
     val displayFont: AppFont = AppFont.BBH_HEGARTY,
     val headlineFont: AppFont = AppFont.BOLDONSE,
-    val titleFont: AppFont = AppFont.READEX_PRO,
-    val bodyFont: AppFont = AppFont.READEX_PRO
+    val titleFont: AppFont = AppFont.RADIO_CANADA_BIG,
+    val bodyFont: AppFont = AppFont.RADIO_CANADA_BIG
 )
 
 // Global state flow for developer previewing font changes at runtime across 4 typography categories
@@ -149,11 +149,11 @@ fun getTypographyForFont(fontFamily: FontFamily): Typography {
 val PreviewTypography = getTypographyForFont(FontFamily.Default)
 
 // Set up Material 3 typography styles using default fonts:
-// Display: BBH Hegarty, Headline: Boldonse, Title & Body: Readex Pro
+// Display: BBH Hegarty, Headline: Boldonse, Title & Body: Radio Canada Big
 val Typography = getTypographyForFonts(
     displayFont = AppFont.BBH_HEGARTY.fontFamily,
     headlineFont = AppFont.BOLDONSE.fontFamily,
-    titleFont = AppFont.READEX_PRO.fontFamily,
-    bodyFont = AppFont.READEX_PRO.fontFamily
+    titleFont = AppFont.RADIO_CANADA_BIG.fontFamily,
+    bodyFont = AppFont.RADIO_CANADA_BIG.fontFamily
 )
 

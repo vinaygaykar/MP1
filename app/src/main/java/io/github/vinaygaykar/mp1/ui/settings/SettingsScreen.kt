@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FontDownload
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -43,7 +42,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -167,9 +168,9 @@ fun SettingsContent(
             ) {
                 ExpressiveSettingsItem(
                     title = stringResource(R.string.app_name),
-                    icon = Icons.Default.Info,
+                    painter = painterResource(R.drawable.ic_icon_og),
                     iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    iconContentColor = MaterialTheme.colorScheme.primary,
+                    iconContentColor = Color.Unspecified,
                     trailingContent = {
                         Surface(
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -228,7 +229,8 @@ private fun SettingsSectionHeader(
 private fun ExpressiveSettingsItem(
     title: String,
     subtitle: String? = null,
-    icon: ImageVector,
+    icon: ImageVector? = null,
+    painter: Painter? = null,
     iconContainerColor: Color,
     iconContentColor: Color,
     modifier: Modifier = Modifier,
@@ -251,12 +253,21 @@ private fun ExpressiveSettingsItem(
             modifier = Modifier.size(44.dp),
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = iconContentColor,
-                    modifier = Modifier.size(24.dp),
-                )
+                if (painter != null) {
+                    Icon(
+                        painter = painter,
+                        contentDescription = null,
+                        tint = iconContentColor,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                } else if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = iconContentColor,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.width(16.dp))
