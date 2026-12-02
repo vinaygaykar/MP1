@@ -72,7 +72,8 @@ fun NowPlayingRepeatButton(
     width: Dp = 110.dp,
     height: Dp = 48.dp,
     iconSize: Dp = 20.dp,
-    textStyle: TextStyle = MaterialTheme.typography.labelLarge
+    textStyle: TextStyle = MaterialTheme.typography.labelLarge,
+    showText: Boolean = true
 ) {
     val (repeatIcon, repeatText) = when (repeatMode) {
         1 -> Icons.Rounded.RepeatOne to "Song"
@@ -100,7 +101,7 @@ fun NowPlayingRepeatButton(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 8.dp),
+                .then(if (showText) Modifier.padding(horizontal = 8.dp) else Modifier),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
@@ -109,14 +110,16 @@ fun NowPlayingRepeatButton(
                 contentDescription = repeatText,
                 modifier = Modifier.size(iconSize)
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = repeatText,
-                style = textStyle,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (showText) {
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = repeatText,
+                    style = textStyle,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -132,9 +135,9 @@ fun NowPlayingActionRow(
 ) {
     val buttonSize = if (isCompact) 36.dp else 48.dp
     val iconSize = if (isCompact) 18.dp else 24.dp
-    val repeatWidth = if (isCompact) 88.dp else 110.dp
+    val repeatWidth = if (isCompact) 36.dp else 110.dp
     val repeatHeight = if (isCompact) 36.dp else 48.dp
-    val repeatIconSize = if (isCompact) 16.dp else 20.dp
+    val repeatIconSize = if (isCompact) 18.dp else 20.dp
     val repeatTextStyle = if (isCompact) MaterialTheme.typography.labelMedium else MaterialTheme.typography.labelLarge
     val spacing = if (isCompact) 8.dp else 12.dp
 
@@ -156,7 +159,8 @@ fun NowPlayingActionRow(
             width = repeatWidth,
             height = repeatHeight,
             iconSize = repeatIconSize,
-            textStyle = repeatTextStyle
+            textStyle = repeatTextStyle,
+            showText = !isCompact
         )
         NowPlayingIconButton(
             icon = Icons.AutoMirrored.Rounded.QueueMusic,
@@ -248,6 +252,22 @@ fun NowPlayingActionRowDarkPreview() {
                 onLyricsClick = {},
                 onRepeatToggle = {},
                 onQueueClick = {}
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Action Row - Compact")
+@Composable
+fun NowPlayingActionRowCompactPreview() {
+    MusicPlayerTheme(darkTheme = false) {
+        Surface {
+            NowPlayingActionRow(
+                repeatMode = 1,
+                onLyricsClick = {},
+                onRepeatToggle = {},
+                onQueueClick = {},
+                isCompact = true
             )
         }
     }
