@@ -65,7 +65,7 @@ import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
-import io.github.vinaygaykar.mp1.ui.library.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.library.tabs.AlbumsTab
 import io.github.vinaygaykar.mp1.ui.library.tabs.ArtistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistGrid

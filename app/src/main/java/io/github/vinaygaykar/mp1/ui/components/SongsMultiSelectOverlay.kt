@@ -1,10 +1,9 @@
-package io.github.vinaygaykar.mp1.ui.library
+package io.github.vinaygaykar.mp1.ui.components
 
 import android.content.res.Configuration
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -39,9 +38,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,10 +64,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -106,7 +107,6 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import io.github.vinaygaykar.mp1.domain.models.Song
-import io.github.vinaygaykar.mp1.ui.components.RollingNumberText
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -308,6 +308,12 @@ fun SongsMultiSelectOverlay(
 
     val transformOrigin = TransformOrigin(pivotX, pivotY)
 
+    if (isExpanded) {
+        BackHandler {
+            onDismiss()
+        }
+    }
+
     AnimatedVisibility(
         visible = visible && displaySongs.isNotEmpty(),
         enter = scaleIn(
@@ -508,6 +514,7 @@ private fun lerpFloat(start: Float, stop: Float, fraction: Float): Float {
     return start + (stop - start) * fraction.coerceIn(0f, 1f)
 }
 
+private val TOP_BAR_HEIGHT = 64.dp
 private const val ITEM_ANIMATION_DURATION_MS = 150
 private const val INITIAL_STEP_DELAY_MS = 50L
 private const val MAX_ANIMATED_ITEMS_COUNT = 25
@@ -774,7 +781,7 @@ private fun SelectedCountHeader(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 60.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
@@ -791,7 +798,7 @@ private fun SelectedCountHeader(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 60.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Row(
@@ -806,7 +813,7 @@ private fun SelectedCountHeader(
                     )
                     Text(
                         text = if (count == 1) "song selected" else "songs selected",
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -1083,104 +1090,115 @@ private fun SongsMultiSelectOverlayPortrait(
     val actualRows = songs.size.coerceAtMost(5)
     val gridHeight = (54.dp * actualRows) + (10.dp * (actualRows - 1).coerceAtLeast(0))
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        // Artwork Header Group + Count Text
-        Box(
+        // Content filling entire overlay, scrolling underneath the top back button
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(vertical = 24.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                SelectedCountHeader(
-                    count = activeSongs.size,
-                    highlightedSongTitle = highlightedSongTitle
-                )
+            Spacer(modifier = Modifier.statusBarsPadding().displayCutoutPadding())
+            Spacer(modifier = Modifier.height(56.dp))
 
-                Spacer(modifier = Modifier.height(36.dp))
+            SelectedCountHeader(
+                count = activeSongs.size,
+                highlightedSongTitle = highlightedSongTitle
+            )
 
-                if (songs.size <= 5) {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(gridHeight),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            16.dp,
-                            Alignment.CenterHorizontally
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        lazyRowItemsIndexed(
-                            items = songs,
-                            key = { index, song -> "${song.id}_$index" }
-                        ) { index, song ->
-                            val isDeselected = song.id in deselectedSongIds
-                            StaggeredGridArtworkAvatar(
-                                song = song,
-                                index = index,
-                                isRevealed = index < revealedIndexLimit,
-                                isDeselected = isDeselected,
-                                animateHorizontal = false,
-                                onClick = { onToggleDeselect(song) },
-                                onLongClick = { onShowSongTitle(song.title) }
-                            )
-                        }
+            Spacer(modifier = Modifier.height(16.dp))
+
+            if (songs.size <= 5) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(gridHeight),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        16.dp,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    lazyRowItemsIndexed(
+                        items = songs,
+                        key = { index, song -> "${song.id}_$index" }
+                    ) { index, song ->
+                        val isDeselected = song.id in deselectedSongIds
+                        StaggeredGridArtworkAvatar(
+                            song = song,
+                            index = index,
+                            isRevealed = index < revealedIndexLimit,
+                            isDeselected = isDeselected,
+                            animateHorizontal = false,
+                            onClick = { onToggleDeselect(song) },
+                            onLongClick = { onShowSongTitle(song.title) }
+                        )
                     }
-                } else {
-                    LazyHorizontalGrid(
-                        rows = GridCells.Fixed(5),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(gridHeight),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            items = songs,
-                            key = { index, song -> "${song.id}_$index" }
-                        ) { index, song ->
-                            val isDeselected = song.id in deselectedSongIds
-                            StaggeredGridArtworkAvatar(
-                                song = song,
-                                index = index,
-                                isRevealed = index < revealedIndexLimit,
-                                isDeselected = isDeselected,
-                                animateHorizontal = false,
-                                onClick = { onToggleDeselect(song) },
-                                onLongClick = { onShowSongTitle(song.title) }
-                            )
-                        }
+                }
+            } else {
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(5),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(gridHeight),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    itemsIndexed(
+                        items = songs,
+                        key = { index, song -> "${song.id}_$index" }
+                    ) { index, song ->
+                        val isDeselected = song.id in deselectedSongIds
+                        StaggeredGridArtworkAvatar(
+                            song = song,
+                            index = index,
+                            isRevealed = index < revealedIndexLimit,
+                            isDeselected = isDeselected,
+                            animateHorizontal = false,
+                            onClick = { onToggleDeselect(song) },
+                            onLongClick = { onShowSongTitle(song.title) }
+                        )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            SongTitleMarquee()
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            ActionButtonsGroup(
+                activeSongs = activeSongs,
+                bottomPadding = bottomPadding,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = onAddToPlaylist,
+                onDismiss = onDismiss
+            )
         }
 
-        Spacer(modifier = Modifier.height(20.dp))
-
-        SongTitleMarquee()
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        ActionButtonsGroup(
-            activeSongs = activeSongs,
-            bottomPadding = bottomPadding,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onAddToPlaylist = onAddToPlaylist,
-            onDismiss = onDismiss
-        )
+        // Floating Back Button
+        FilledTonalIconButton(
+            onClick = onDismiss,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(start = 16.dp, top = 10.dp)
+                .size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -1204,103 +1222,115 @@ private fun SongsMultiSelectOverlayCompact(
     val actualRows = songs.size.coerceAtMost(3)
     val gridHeight = (54.dp * actualRows) + (10.dp * (actualRows - 1).coerceAtLeast(0))
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        Box(
+        // Content filling entire overlay, scrolling underneath the top back button
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .statusBarsPadding()
-                .padding(vertical = 16.dp),
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .verticalScroll(scrollState),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center
-            ) {
-                SelectedCountHeader(
-                    count = activeSongs.size,
-                    highlightedSongTitle = highlightedSongTitle
-                )
+            Spacer(modifier = Modifier.statusBarsPadding().displayCutoutPadding())
+            Spacer(modifier = Modifier.height(56.dp))
 
-                Spacer(modifier = Modifier.height(20.dp))
+            SelectedCountHeader(
+                count = activeSongs.size,
+                highlightedSongTitle = highlightedSongTitle
+            )
 
-                if (songs.size <= 3) {
-                    LazyRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(gridHeight),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(
-                            16.dp,
-                            Alignment.CenterHorizontally
-                        ),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        lazyRowItemsIndexed(
-                            items = songs,
-                            key = { index, song -> "${song.id}_$index" }
-                        ) { index, song ->
-                            val isDeselected = song.id in deselectedSongIds
-                            StaggeredGridArtworkAvatar(
-                                song = song,
-                                index = index,
-                                isRevealed = index < revealedIndexLimit,
-                                isDeselected = isDeselected,
-                                animateHorizontal = false,
-                                onClick = { onToggleDeselect(song) },
-                                onLongClick = { onShowSongTitle(song.title) }
-                            )
-                        }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            if (songs.size <= 3) {
+                LazyRow(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(gridHeight),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(
+                        16.dp,
+                        Alignment.CenterHorizontally
+                    ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    lazyRowItemsIndexed(
+                        items = songs,
+                        key = { index, song -> "${song.id}_$index" }
+                    ) { index, song ->
+                        val isDeselected = song.id in deselectedSongIds
+                        StaggeredGridArtworkAvatar(
+                            song = song,
+                            index = index,
+                            isRevealed = index < revealedIndexLimit,
+                            isDeselected = isDeselected,
+                            animateHorizontal = false,
+                            onClick = { onToggleDeselect(song) },
+                            onLongClick = { onShowSongTitle(song.title) }
+                        )
                     }
-                } else {
-                    LazyHorizontalGrid(
-                        rows = GridCells.Fixed(3),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(gridHeight),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        itemsIndexed(
-                            items = songs,
-                            key = { index, song -> "${song.id}_$index" }
-                        ) { index, song ->
-                            val isDeselected = song.id in deselectedSongIds
-                            StaggeredGridArtworkAvatar(
-                                song = song,
-                                index = index,
-                                isRevealed = index < revealedIndexLimit,
-                                isDeselected = isDeselected,
-                                animateHorizontal = false,
-                                onClick = { onToggleDeselect(song) },
-                                onLongClick = { onShowSongTitle(song.title) }
-                            )
-                        }
+                }
+            } else {
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(3),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(gridHeight),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    itemsIndexed(
+                        items = songs,
+                        key = { index, song -> "${song.id}_$index" }
+                    ) { index, song ->
+                        val isDeselected = song.id in deselectedSongIds
+                        StaggeredGridArtworkAvatar(
+                            song = song,
+                            index = index,
+                            isRevealed = index < revealedIndexLimit,
+                            isDeselected = isDeselected,
+                            animateHorizontal = false,
+                            onClick = { onToggleDeselect(song) },
+                            onLongClick = { onShowSongTitle(song.title) }
+                        )
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            SongTitleMarquee()
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            ActionButtonsGroup(
+                activeSongs = activeSongs,
+                bottomPadding = bottomPadding,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddToQueue,
+                onAddToPlaylist = onAddToPlaylist,
+                onDismiss = onDismiss
+            )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        SongTitleMarquee()
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        ActionButtonsGroup(
-            activeSongs = activeSongs,
-            bottomPadding = bottomPadding,
-            onPlayNext = onPlayNext,
-            onAddToQueue = onAddToQueue,
-            onAddToPlaylist = onAddToPlaylist,
-            onDismiss = onDismiss
-        )
+        // Floating Back Button
+        FilledTonalIconButton(
+            onClick = onDismiss,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(start = 16.dp, top = 10.dp)
+                .size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -1320,32 +1350,14 @@ private fun SongsMultiSelectOverlayLandscape(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .displayCutoutPadding()
+    Box(
+        modifier = modifier.fillMaxSize()
     ) {
-        // Top Pane: Horizontally stretched sticky header with counter & track title
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 4.dp, top = 0.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            SelectedCountHeader(
-                count = activeSongs.size,
-                highlightedSongTitle = highlightedSongTitle
-            )
-        }
-
-        // 2 Panes below top header
+        // 2 Panes filling the full screen
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
+            modifier = Modifier.fillMaxSize()
         ) {
-            // Left Pane: Only grid of items
+            // Left Pane: Grid of items with top padding for floating back button
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -1358,7 +1370,7 @@ private fun SongsMultiSelectOverlayLandscape(
                         start = 16.dp,
                         end = 16.dp,
                         bottom = bottomPadding,
-                        top = 4.dp
+                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 56.dp
                     ),
                     horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -1381,7 +1393,7 @@ private fun SongsMultiSelectOverlayLandscape(
                 }
             }
 
-            // Right Pane: Empty state text first, then buttons
+            // Right Pane: Scrollable Column with SelectedCountHeader, Marquee, and Action Buttons
             BoxWithConstraints(
                 modifier = Modifier
                     .weight(1f)
@@ -1403,10 +1415,21 @@ private fun SongsMultiSelectOverlayLandscape(
                         contentAlignment = Alignment.Center
                     ) {
                         Column(
-                            modifier = Modifier.padding(vertical = 4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .statusBarsPadding()
+                                .displayCutoutPadding()
+                                .padding(vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
+                            SelectedCountHeader(
+                                count = activeSongs.size,
+                                highlightedSongTitle = highlightedSongTitle
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
                             SongTitleMarquee()
 
                             Spacer(modifier = Modifier.height(20.dp))
@@ -1423,6 +1446,24 @@ private fun SongsMultiSelectOverlayLandscape(
                     }
                 }
             }
+        }
+
+        // Top Floating Back Button (over top-left)
+        FilledTonalIconButton(
+            onClick = onDismiss,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .statusBarsPadding()
+                .displayCutoutPadding()
+                .padding(start = 16.dp, top = 10.dp)
+                .size(36.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }
