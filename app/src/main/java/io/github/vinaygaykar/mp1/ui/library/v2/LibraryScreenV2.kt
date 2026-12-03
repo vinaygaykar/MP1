@@ -1,12 +1,18 @@
 package io.github.vinaygaykar.mp1.ui.library.v2
 
+import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.DraggableAnchors
@@ -14,9 +20,20 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -29,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -39,17 +57,21 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
+import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.library.DragValue
 import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
 import io.github.vinaygaykar.mp1.ui.settings.SettingsViewModel
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
+import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -152,6 +174,7 @@ fun LibraryScreenV2(
 @Composable
 fun LibraryContentV2(
     uiState: LibraryUiState,
+    initialDragValue: DragValue = DragValue.EXPANDED,
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
@@ -219,7 +242,7 @@ fun LibraryContentV2(
         )
     ) {
         AnchoredDraggableState(
-            initialValue = DragValue.EXPANDED,
+            initialValue = initialDragValue,
             positionalThreshold = { distance: Float -> distance * 0.4f },
             velocityThreshold = { with(density) { 100.dp.toPx() } },
             snapAnimationSpec = tween(
@@ -379,61 +402,94 @@ fun LibraryContentV2(
             }
         }
 
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(nestedScrollConnection)
-                .anchoredDraggable(
-                    state = anchoredDraggableState,
-                    orientation = Orientation.Horizontal,
-                    enabled = !libraryState.isSelectionMode && !libraryState.isPlaylistSelectionMode
+        Column(modifier = Modifier.fillMaxSize()) {
+            // Scan Notice Banner
+            AnimatedVisibility(
+                visible = uiState.isScanning,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                NoticeBanner(
+                    title = "Library scan in progress...",
+                    subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
+                    onClick = onOpenScanLocations,
+                    trailingContent = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Open Scan Directories",
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
                 )
-        ) {
-            // LEVEL 1: Category Menu Screen
-            CategoryMenuScreen(
-                uiState = uiState,
-                displayFolder = displayFolder,
-                detailProgress = detailProgress,
-                screenWidthPx = screenWidthPx,
-                onOpenCategory = { openCategory(it) },
-                onSettingsClick = onSettingsClick,
-                onOpenScanLocations = onOpenScanLocations
-            )
+            }
 
-            // LEVEL 2: Detail List Screen
-            CategoryDetailScreen(
-                uiState = uiState,
-                libraryState = libraryState,
-                displayFolder = displayFolder,
-                bottomPadding = bottomPadding,
-                detailProgress = detailProgress,
-                isSplashActive = isSplashActive,
-                isNowPlayingExpanded = isNowPlayingExpanded,
-                onSearchClick = onSearchClick,
-                onOpenScanLocations = onOpenScanLocations,
-                onHideNowPlayingView = onHideNowPlayingView,
-                onShowNowPlayingView = onShowNowPlayingView,
-                onAlbumClick = onAlbumClick,
-                onArtistClick = onArtistClick,
-                onPlaylistClick = onPlaylistClick,
-                onPlaySong = onPlaySong,
-                onPlayNext = onPlayNext,
-                onAddToQueue = onAddToQueue,
-                onCheckHasOfflineLyrics = onCheckHasOfflineLyrics,
-                onImportPlaylistLauncher = {
-                    importPlaylistLauncher.launch(
-                        arrayOf(
-                            "audio/x-mpegurl",
-                            "audio/mpegurl",
-                            "application/x-mpegurl",
-                            "application/vnd.apple.mpegurl",
-                            "audio/x-scpls",
-                            "text/plain",
-                            "text/x-m3u"
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .nestedScroll(nestedScrollConnection)
+                    .anchoredDraggable(
+                        state = anchoredDraggableState,
+                        orientation = Orientation.Horizontal,
+                        enabled = !libraryState.isSelectionMode && !libraryState.isPlaylistSelectionMode
                     )
-                }
-            )
+            ) {
+                // LEVEL 1: Category Menu Screen
+                CategoryMenuScreen(
+                    uiState = uiState,
+                    displayFolder = displayFolder,
+                    detailProgress = detailProgress,
+                    screenWidthPx = screenWidthPx,
+                    onOpenCategory = { openCategory(it) },
+                    onSettingsClick = onSettingsClick,
+                    onOpenScanLocations = onOpenScanLocations
+                )
+
+                // LEVEL 2: Detail List Screen
+                CategoryDetailScreen(
+                    uiState = uiState,
+                    libraryState = libraryState,
+                    displayFolder = displayFolder,
+                    bottomPadding = bottomPadding,
+                    detailProgress = detailProgress,
+                    isSplashActive = isSplashActive,
+                    isNowPlayingExpanded = isNowPlayingExpanded,
+                    onSearchClick = onSearchClick,
+                    onOpenScanLocations = onOpenScanLocations,
+                    onHideNowPlayingView = onHideNowPlayingView,
+                    onShowNowPlayingView = onShowNowPlayingView,
+                    onAlbumClick = onAlbumClick,
+                    onArtistClick = onArtistClick,
+                    onPlaylistClick = onPlaylistClick,
+                    onPlaySong = onPlaySong,
+                    onPlayNext = onPlayNext,
+                    onAddToQueue = onAddToQueue,
+                    onCheckHasOfflineLyrics = onCheckHasOfflineLyrics,
+                    onImportPlaylistLauncher = {
+                        importPlaylistLauncher.launch(
+                            arrayOf(
+                                "audio/x-mpegurl",
+                                "audio/mpegurl",
+                                "application/x-mpegurl",
+                                "application/vnd.apple.mpegurl",
+                                "audio/x-scpls",
+                                "text/plain",
+                                "text/x-m3u"
+                            )
+                        )
+                    }
+                )
+            }
         }
 
         // Dialogs & Bottom Sheets
@@ -446,6 +502,40 @@ fun LibraryContentV2(
             onAddSongsToPlaylist = onAddSongsToPlaylist,
             onCreatePlaylistWithSongs = onCreatePlaylistWithSongs
         )
+    }
+}
+
+@Preview(
+    name = "Library Screen V2 - Notice Bar Menu Portrait",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Library Screen V2 - Notice Bar Menu Landscape",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Library Screen V2 - Notice Bar Menu Compact",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun LibraryScreenV2ScanningMenuPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            LibraryContentV2(
+                uiState = LibraryUiState(
+                    playlists = listOf(Playlist(id = 1L, name = "Favorites", songCount = 12)),
+                    isScanning = true,
+                    currentFolder = "primary:Music/Downloads"
+                ),
+                initialDragValue = DragValue.COLLAPSED
+            )
+        }
     }
 }
 

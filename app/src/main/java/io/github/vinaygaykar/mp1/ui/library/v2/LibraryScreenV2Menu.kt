@@ -2,11 +2,6 @@ package io.github.vinaygaykar.mp1.ui.library.v2
 
 import android.app.Activity
 import android.content.res.Configuration
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -26,17 +21,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -60,7 +52,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.domain.models.Playlist
-import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 /**
@@ -179,38 +170,6 @@ private fun CategoryMenuCompactContent(
             .displayCutoutPadding()
             .verticalScroll(scrollState)
     ) {
-        // Scan Notice Banner
-        AnimatedVisibility(
-            visible = uiState.isScanning,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp)
-        ) {
-            NoticeBanner(
-                title = "Library scan in progress...",
-                subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
-                onClick = onOpenScanLocations,
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open Scan Directories",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            )
-        }
-
         // Child root with current padding
         Column(
             modifier = Modifier
@@ -322,36 +281,6 @@ private fun CategoryMenuPortraitContent(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Scan Notice Banner (edge-to-edge horizontally)
-            AnimatedVisibility(
-                visible = uiState.isScanning,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                NoticeBanner(
-                    title = "Library scan in progress...",
-                    subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
-                    onClick = onOpenScanLocations,
-                    trailingContent = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                contentDescription = "Open Scan Directories",
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                )
-            }
-
             // Hero Header Space containing MP.1 Title + App Icon aligned to top
             BoxWithConstraints(
                 modifier = Modifier
@@ -470,169 +399,133 @@ private fun CategoryMenuLandscapeContent(
 ) {
     val scrollState = rememberScrollState()
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxSize()
             .displayCutoutPadding()
     ) {
-        Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-
-        // Scan Notice Banner (edge-to-edge horizontally)
-        AnimatedVisibility(
-            visible = uiState.isScanning,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            NoticeBanner(
-                title = "Library scan in progress...",
-                subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
-                onClick = onOpenScanLocations,
-                trailingContent = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = "Open Scan Directories",
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            )
-        }
-
-        Row(
+        // 1st Pane: MP.1 Title on left, Logo on right occupying complete width of parent
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxHeight()
                 .weight(1f)
+                .padding(start = 24.dp, end = 16.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // 1st Pane: MP.1 Title on left, Logo on right occupying complete width of parent
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-                    .padding(start = 24.dp, end = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.TopStart
-                    ) {
-                        val maxW = this.maxWidth
-                        val maxH = this.maxHeight
-                        val fontSize = minOf(maxW.value * 0.22f, maxH.value * 0.45f, 76f).sp
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Text(
-                                text = "MP.1",
-                                style = MaterialTheme.typography.displayLarge.copy(
-                                    fontSize = fontSize,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    platformStyle = PlatformTextStyle(includeFontPadding = false)
-                                ),
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                softWrap = false
-                            )
-                            Image(
-                                painter = painterResource(id = R.drawable.ic_icon_og),
-                                contentDescription = "App Icon",
-                                modifier = Modifier.size(72.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Search & Settings Buttons at bottom right of 1st Pane
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+                Spacer(modifier = Modifier.height(16.dp))
+                BoxWithConstraints(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.TopStart
                 ) {
-                    Surface(
-                        onClick = { onOpenCategory(LibraryCategory.SEARCH) },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
+                    val maxW = this.maxWidth
+                    val maxH = this.maxHeight
+                    val fontSize = minOf(maxW.value * 0.22f, maxH.value * 0.45f, 76f).sp
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-                    Surface(
-                        onClick = onSettingsClick,
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Default.Settings,
-                                contentDescription = "Settings",
-                                tint = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
+                        Text(
+                            text = "MP.1",
+                            style = MaterialTheme.typography.displayLarge.copy(
+                                fontSize = fontSize,
+                                fontWeight = FontWeight.ExtraBold,
+                                platformStyle = PlatformTextStyle(includeFontPadding = false)
+                            ),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                        Image(
+                            painter = painterResource(id = R.drawable.ic_icon_og),
+                            contentDescription = "App Icon",
+                            modifier = Modifier.size(72.dp)
+                        )
                     }
                 }
             }
 
-            // 2nd Pane: Category List Content
-            Column(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(1f)
-                    .padding(start = 12.dp, end = 12.dp, bottom = 24.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement = Arrangement.Bottom
+            // Search & Settings Buttons at bottom right of 1st Pane
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Category List Content
-                Column(
-                    modifier = Modifier.fillMaxWidth()
+                Surface(
+                    onClick = { onOpenCategory(LibraryCategory.SEARCH) },
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    CategoryCardItem(
-                        title = LibraryCategory.PLAYLISTS.title,
-                        onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    CategoryCardItem(
-                        title = LibraryCategory.SONGS.title,
-                        onClick = { onOpenCategory(LibraryCategory.SONGS) }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    CategoryCardItem(
-                        title = LibraryCategory.ALBUMS.title,
-                        onClick = { onOpenCategory(LibraryCategory.ALBUMS) }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-                    CategoryCardItem(
-                        title = LibraryCategory.ARTISTS.title,
-                        onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 }
+                Surface(
+                    onClick = onSettingsClick,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2nd Pane: Category List Content
+        Column(
+            modifier = Modifier
+                .fillMaxHeight()
+                .weight(1f)
+                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp)
+                .verticalScroll(scrollState),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Category List Content
+            Column(
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                CategoryCardItem(
+                    title = LibraryCategory.PLAYLISTS.title,
+                    onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.SONGS.title,
+                    onClick = { onOpenCategory(LibraryCategory.SONGS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.ALBUMS.title,
+                    onClick = { onOpenCategory(LibraryCategory.ALBUMS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.ARTISTS.title,
+                    onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
+                )
             }
         }
     }
@@ -684,44 +577,6 @@ private fun CategoryMenuScreenPreview() {
                     isScanning = false
                 ),
                 displayFolder = null,
-                detailProgress = 0f,
-                screenWidthPx = 1080f,
-                onOpenCategory = {},
-                onSettingsClick = {},
-                onOpenScanLocations = {}
-            )
-        }
-    }
-}
-
-@Preview(
-    name = "Category Menu - Notice Bar Portrait",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Category Menu - Notice Bar Landscape",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Category Menu - Notice Bar Compact",
-    showBackground = true,
-    device = "spec:width=411dp,height=445dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun CategoryMenuScreenScanningPreview() {
-    MusicPlayerTheme(dynamicColor = false) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            CategoryMenuScreen(
-                uiState = LibraryUiState(
-                    playlists = listOf(Playlist(id = 1L, name = "Favorites", songCount = 12)),
-                    isScanning = true
-                ),
-                displayFolder = "Music/Downloads",
                 detailProgress = 0f,
                 screenWidthPx = 1080f,
                 onOpenCategory = {},

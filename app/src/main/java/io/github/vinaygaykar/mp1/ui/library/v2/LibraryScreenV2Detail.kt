@@ -5,18 +5,14 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.rememberSplineBasedDecay
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.displayCutoutPadding
@@ -25,14 +21,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -58,7 +51,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -69,7 +61,6 @@ import androidx.compose.ui.zIndex
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Song
-import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
@@ -186,10 +177,7 @@ internal fun CategoryDetailScreen(
     val hazeState = remember { HazeState() }
 
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val noticeBannerHeightDp = with(density) {
-        if (uiState.isScanning) noticeBannerHeightPx.toDp() else 0.dp
-    }
-    val listTopPadding = statusBarTopPadding + 64.dp + noticeBannerHeightDp
+    val listTopPadding = statusBarTopPadding + 64.dp
 
     SongHeroOverlayContainer(
         modifier = modifier
@@ -223,41 +211,6 @@ internal fun CategoryDetailScreen(
                     .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .hazeSource(hazeState)
             ) {
-                // Scan Notice Banner
-                AnimatedVisibility(
-                    visible = uiState.isScanning,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut(),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .onGloballyPositioned { coordinates ->
-                            noticeBannerHeightPx =
-                                if (uiState.isScanning) coordinates.size.height.toFloat() else 0f
-                        }
-                ) {
-                    NoticeBanner(
-                        title = "Library scan in progress...",
-                        subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
-                        onClick = onOpenScanLocations,
-                        trailingContent = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                                    contentDescription = "Open Scan Directories",
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                    )
-                }
-
                 // Detail List Content Rendering
                 Box(
                     modifier = Modifier
@@ -357,7 +310,6 @@ internal fun CategoryDetailScreen(
                 exit = fadeOut(),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = noticeBannerHeightDp)
                     .align(Alignment.TopCenter)
                     .zIndex(3f)
             ) {
@@ -442,7 +394,6 @@ internal fun CategoryDetailScreen(
                 bottomPadding = bottomPadding,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = noticeBannerHeightDp)
                     .align(Alignment.TopCenter)
                     .zIndex(5f)
             )
@@ -687,86 +638,6 @@ private fun CategoryDetailScreenPreview() {
                 uiState = LibraryUiState(songs = sampleSongs),
                 libraryState = libraryState,
                 displayFolder = null,
-                bottomPadding = 0.dp,
-                detailProgress = 1f,
-                onSearchClick = {},
-                onOpenScanLocations = {},
-                onPlaySong = { _, _ -> },
-                onPlayNext = {},
-                onAddToQueue = {},
-                onImportPlaylistLauncher = {}
-            )
-        }
-    }
-}
-
-@Preview(
-    name = "Portrait Light",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Portrait Dark",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Landscape Light",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Dark",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Portrait Split",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=411dp,height=445dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Split",
-    group = "2. Category Detail - Notice Bar",
-    showBackground = true,
-    device = "spec:width=445dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun CategoryDetailScreenScanningPreview() {
-    val splineBasedDecay = rememberSplineBasedDecay<Float>()
-    val anchoredDraggableState = remember {
-        AnchoredDraggableState(
-            initialValue = DragValue.EXPANDED,
-            positionalThreshold = { distance -> distance * 0.4f },
-            velocityThreshold = { 100f },
-            snapAnimationSpec = tween(),
-            decayAnimationSpec = splineBasedDecay
-        )
-    }
-    val libraryState = remember(anchoredDraggableState) {
-        LibraryState(anchoredDraggableState, initialCategory = LibraryCategory.SONGS)
-    }
-
-    MusicPlayerTheme(dynamicColor = false) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            CategoryDetailScreen(
-                uiState = LibraryUiState(
-                    songs = sampleSongs,
-                    isScanning = true
-                ),
-                libraryState = libraryState,
-                displayFolder = "Music/Downloads",
                 bottomPadding = 0.dp,
                 detailProgress = 1f,
                 onSearchClick = {},
