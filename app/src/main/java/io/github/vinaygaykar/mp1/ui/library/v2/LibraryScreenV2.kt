@@ -414,6 +414,7 @@ fun LibraryContentV2(
                     title = "Library scan in progress...",
                     subtitle = if (!displayFolder.isNullOrBlank()) "Scanning $displayFolder" else null,
                     onClick = onOpenScanLocations,
+                    isTopBanner = true,
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             CircularProgressIndicator(

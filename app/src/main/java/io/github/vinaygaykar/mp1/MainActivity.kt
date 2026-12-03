@@ -420,7 +420,6 @@ fun MainScreen(
                             }
                         ) {
                             SettingsScreen(
-                                bottomPadding = bottomPadding,
                                 onBack = { navController.popBackStack() },
                                 onNavigateToScanLocations = { navController.navigate("scan_locations") }
                             )
@@ -428,7 +427,6 @@ fun MainScreen(
                         composable("scan_locations") {
                             ScanLocationScreen(
                                 onBack = { navController.popBackStack() },
-                                bottomPadding = bottomPadding,
                                 isOnboarding = false
                             )
                         }
@@ -440,7 +438,6 @@ fun MainScreen(
                                         popUpTo("onboarding_scan_locations") { inclusive = true }
                                     }
                                 },
-                                bottomPadding = bottomPadding,
                                 isOnboarding = true
                             )
                         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -47,12 +48,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.ui.theme.AppFont
 import io.github.vinaygaykar.mp1.ui.theme.CurrentTypographyFonts
@@ -60,13 +58,10 @@ import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 @Composable
 fun SettingsScreen(
-    bottomPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
-    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     SettingsContent(
-        bottomPadding = bottomPadding,
         onBack = onBack,
         onNavigateToScanLocations = onNavigateToScanLocations,
     )
@@ -74,7 +69,6 @@ fun SettingsScreen(
 
 @Composable
 fun SettingsContent(
-    bottomPadding: Dp = 0.dp,
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
 ) {
@@ -100,9 +94,6 @@ fun SettingsContent(
                 Text(
                     text = "Settings",
                     style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
@@ -188,7 +179,7 @@ fun SettingsContent(
                 )
             }
 
-            Spacer(modifier = Modifier.height(bottomPadding + 16.dp))
+            Spacer(modifier = Modifier.navigationBarsPadding().height(16.dp))
         }
 
         // Floating Back Button on top left
@@ -355,9 +346,7 @@ private fun SingleFontSelectorItem(
 @Composable
 private fun SettingsScreenLightPreview() {
     MusicPlayerTheme(darkTheme = false) {
-        SettingsContent(
-            bottomPadding = 80.dp,
-        )
+        SettingsContent()
     }
 }
 
@@ -365,8 +354,6 @@ private fun SettingsScreenLightPreview() {
 @Composable
 private fun SettingsScreenDarkPreview() {
     MusicPlayerTheme(darkTheme = true) {
-        SettingsContent(
-            bottomPadding = 80.dp,
-        )
+        SettingsContent()
     }
 }

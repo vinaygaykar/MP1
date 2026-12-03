@@ -38,6 +38,7 @@ fun NoticeBanner(
     icon: ImageVector = Icons.Default.Info,
     onClick: (() -> Unit)? = null,
     showBottomDivider: Boolean = false,
+    isTopBanner: Boolean = false,
     containerColor: Color = MaterialTheme.colorScheme.primaryContainer,
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer,
     iconTint: Color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -58,8 +59,13 @@ fun NoticeBanner(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .statusBarsPadding()
-                .displayCutoutPadding()
+                .then(
+                    if (isTopBanner) {
+                        Modifier
+                            .statusBarsPadding()
+                            .displayCutoutPadding()
+                    } else Modifier
+                )
         ) {
             Row(
                 modifier = Modifier
