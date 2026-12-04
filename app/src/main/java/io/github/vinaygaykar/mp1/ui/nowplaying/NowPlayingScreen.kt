@@ -5,10 +5,16 @@ import android.app.Activity
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.LocalOverscrollConfiguration
@@ -89,7 +95,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
@@ -1135,21 +1140,35 @@ internal fun NowPlayingTrackInfo(
     onArtistClick: (() -> Unit)? = null
 ) {
     if (pagerState == null) {
-        NowPlayingTrackTextContext(
-            title = playbackState.trackTitle,
-            artist = playbackState.artist,
-            album = playbackState.album,
-            albumId = playbackState.albumId,
-            titleMaxLines = titleMaxLines,
-            onAlbumClick = onAlbumClick,
-            onArtistClick = onArtistClick,
-            titleTrailing = titleTrailing,
+        AnimatedContent(
+            targetState = Triple(playbackState.trackTitle, playbackState.artist, playbackState.album),
+            transitionSpec = {
+                (fadeIn(animationSpec = tween(300)) + slideInVertically(
+                    animationSpec = tween(300),
+                    initialOffsetY = { it / 2 }
+                )) togetherWith (fadeOut(animationSpec = tween(300)) + scaleOut(
+                    animationSpec = tween(300),
+                    targetScale = 1.08f
+                ))
+            },
+            label = "track_text_transition",
             modifier = modifier.fillMaxWidth()
-        )
+        ) { (title, artist, album) ->
+            NowPlayingTrackTextContext(
+                title = title,
+                artist = artist,
+                album = album,
+                albumId = playbackState.albumId,
+                titleMaxLines = titleMaxLines,
+                onAlbumClick = onAlbumClick,
+                onArtistClick = onArtistClick,
+                titleTrailing = titleTrailing,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
     } else {
-        val configuration = LocalConfiguration.current
         val density = LocalDensity.current
-        val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
+        val slideOffsetYPx = with(density) { 36.dp.toPx() }
 
         val items = queueState.items
         val currentIndex = queueState.currentIndex
@@ -1190,9 +1209,7 @@ internal fun NowPlayingTrackInfo(
         val totalPageCount = 1 + (if (hasPrevPage) 1 else 0) + (if (hasNextPage) 1 else 0)
 
         Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .clipToBounds()
+            modifier = modifier.fillMaxWidth()
         ) {
             for (page in 0 until totalPageCount) {
                 val isCurrent = page == currentTrackPageIndex
@@ -1225,7 +1242,24 @@ internal fun NowPlayingTrackInfo(
                             .graphicsLayer {
                                 val pageOffset =
                                     (page - pagerState.currentPage) - pagerState.currentPageOffsetFraction
-                                translationX = pageOffset * screenWidthPx
+                                val absOffset = abs(pageOffset).coerceIn(0f, 1f)
+
+                                if (isCurrent) {
+                                    // Current track text: fade out and scale in (up)
+                                    alpha = (1f - absOffset).coerceIn(0f, 1f)
+                                    val scale = 1f + (absOffset * 0.08f)
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationX = 0f
+                                    translationY = 0f
+                                } else {
+                                    // New track text: slide in from bottom and fade in
+                                    alpha = (1f - absOffset).coerceIn(0f, 1f)
+                                    scaleX = 1f
+                                    scaleY = 1f
+                                    translationX = 0f
+                                    translationY = absOffset * slideOffsetYPx
+                                }
                             }
                     )
                 }
@@ -1784,7 +1818,7 @@ fun NowPlayingVinylPager(
 @Composable
 fun NowPlayingScreenBackground(
     state: NowPlayingScreenState,
-    startPadding: Dp,
+    startPadding: Dp = 0.dp,
     recordX: Dp,
     recordY: Dp,
     recordSize: Dp,

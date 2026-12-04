@@ -78,6 +78,7 @@ fun NowPlayingCollapsedView(
     progressState: PlaybackProgressState,
     queueState: QueueUiState,
     actions: PlaybackControls,
+    modifier: Modifier = Modifier,
     showRecord: Boolean = true,
     rotation: (() -> Float)? = null,
     textAlpha: () -> Float = { 1f },
@@ -313,7 +314,7 @@ fun NowPlayingCollapsedView(
     }
 
     Surface(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .height(72.dp)
             .then(
