@@ -244,10 +244,8 @@ fun MainScreen(
                             composable(
                                 route = Screen.Library.route,
                                 exitTransition = {
-                                    if (targetState.destination.route == Routes.ALBUM_DETAIL) {
+                                    if (targetState.destination.route == Routes.ALBUM_DETAIL || targetState.destination.route == Routes.ARTIST_DETAIL) {
                                         ExitTransition.KeepUntilTransitionsFinished
-                                    } else if (targetState.destination.route == Routes.ARTIST_DETAIL) {
-                                        fadeOut(tween(350))
                                     } else {
                                         slideOutHorizontally(
                                             targetOffsetX = { -it / 3 },
@@ -256,10 +254,8 @@ fun MainScreen(
                                     }
                                 },
                                 popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ALBUM_DETAIL) {
+                                    if (initialState.destination.route == Routes.ALBUM_DETAIL || initialState.destination.route == Routes.ARTIST_DETAIL) {
                                         EnterTransition.None
-                                    } else if (initialState.destination.route == Routes.ARTIST_DETAIL) {
-                                        fadeIn(tween(350))
                                     } else {
                                         slideInHorizontally(
                                             initialOffsetX = { -it / 3 },

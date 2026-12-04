@@ -5,6 +5,12 @@ package io.github.vinaygaykar.mp1.ui.library.tabs
 import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -64,6 +70,7 @@ import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Artist
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.artistSharedElement
@@ -167,6 +174,7 @@ private fun ArtistGridContent(
     isPlaying: Boolean,
     libraryViewModel: LibraryViewModel?
 ) {
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val layoutDirection = LocalLayoutDirection.current
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
@@ -189,8 +197,49 @@ private fun ArtistGridContent(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             itemsIndexed(artists, key = { _, artist -> artist.id }) { index, artist ->
+                val columnIndex = index % columns
+                val isLeftColumn = columnIndex < (columns / 2f)
+
+                val itemExitTransition = remember(columnIndex, columns) {
+                    if (isLeftColumn) {
+                        slideOutHorizontally(
+                            targetOffsetX = { -it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(350))
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeOut(animationSpec = tween(350))
+                    }
+                }
+
+                val itemEnterTransition = remember(columnIndex, columns) {
+                    if (isLeftColumn) {
+                        slideInHorizontally(
+                            initialOffsetX = { -it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(350))
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { it * 2 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        ) + fadeIn(animationSpec = tween(350))
+                    }
+                }
+
+                val animateModifier = if (animatedVisibilityScope != null) {
+                    with(animatedVisibilityScope) {
+                        Modifier.animateEnterExit(
+                            exit = itemExitTransition,
+                            enter = itemEnterTransition
+                        )
+                    }
+                } else Modifier
+
                 StaggeredItemWrapper(
                     index = index,
+                    modifier = animateModifier,
                     categoryKey = categoryKey,
                     detailProgress = detailProgress,
                     isSplashActive = isSplashActive,
