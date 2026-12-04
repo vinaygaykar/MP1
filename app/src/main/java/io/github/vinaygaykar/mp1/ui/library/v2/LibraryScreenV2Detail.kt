@@ -61,7 +61,7 @@ import androidx.compose.ui.zIndex
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Song
-import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
+import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.library.DragValue
@@ -179,7 +179,7 @@ internal fun CategoryDetailScreen(
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val listTopPadding = statusBarTopPadding + 64.dp
 
-    SongHeroOverlayContainer(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .then(
@@ -197,14 +197,8 @@ internal fun CategoryDetailScreen(
             .graphicsLayer {
                 translationX = (1f - detailProgress) * size.width
                 clip = false
-            },
-        overlayData = activeOverlayData,
-        onDismiss = { activeOverlayData = null },
-        onPlayNext = { song -> onPlayNext(listOf(song)) },
-        onAddToQueue = { song -> onAddToQueue(listOf(song)) },
-        onAlbumClick = { id -> onAlbumClick(id, null) }
+            }
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -417,8 +411,16 @@ internal fun CategoryDetailScreen(
                         )
                 )
             }
+
+            SongHeroOverlay(
+                overlayData = activeOverlayData,
+                hazeState = hazeState,
+                onDismiss = { activeOverlayData = null },
+                onPlayNext = { song -> onPlayNext(listOf(song)) },
+                onAddToQueue = { song -> onAddToQueue(listOf(song)) },
+                onAlbumClick = { id -> onAlbumClick(id, null) }
+            )
         }
-    }
 }
 
 private val sampleSongs = listOf(

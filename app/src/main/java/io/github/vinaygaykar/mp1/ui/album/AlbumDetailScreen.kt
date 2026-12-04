@@ -122,7 +122,7 @@ import io.github.vinaygaykar.mp1.ui.artist.CollaboratorArtistCard
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
-import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
+import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
@@ -416,22 +416,11 @@ fun AlbumDetailContent(
                 )
             }
 
-            SongHeroOverlayContainer(
-                modifier = Modifier.fillMaxSize(),
-                overlayData = activeOverlayData,
-                onDismiss = { activeOverlayData = null },
-                onPlayNext = { song -> onPlayNext(listOf(song)) },
-                onAddToQueue = { song -> onAddSongToQueue(song) },
-                onAddToPlaylist = { song ->
-                    selectedSongIds = setOf(song.id)
-                    showPlaylistSelectionSheet = true
-                }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.background)
-                ) {
                     when {
                         isWideWindow -> {
                             AlbumDetailLandscapeContent(
@@ -583,8 +572,19 @@ fun AlbumDetailContent(
                             .align(Alignment.TopCenter)
                             .zIndex(5f)
                     )
+
+                    SongHeroOverlay(
+                        overlayData = activeOverlayData,
+                        hazeState = hazeState,
+                        onDismiss = { activeOverlayData = null },
+                        onPlayNext = { song -> onPlayNext(listOf(song)) },
+                        onAddToQueue = { song -> onAddSongToQueue(song) },
+                        onAddToPlaylist = { song ->
+                            selectedSongIds = setOf(song.id)
+                            showPlaylistSelectionSheet = true
+                        }
+                    )
                 }
-            }
 
             // Playlist Selection Bottom Sheet
             if (showPlaylistSelectionSheet) {

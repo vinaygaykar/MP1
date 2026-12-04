@@ -133,11 +133,11 @@ data class SongOverlayData(
 )
 
 /**
- * Reusable wrapper container that applies Haze backdrop blur to parent layout contents
+ * Standalone hero overlay component that applies Haze backdrop blur onto an existing hazeState
  * and hosts the hero circular artwork animation overlay when a song's kebab option is triggered.
  */
 @Composable
-fun SongHeroOverlayContainer(
+fun SongHeroOverlay(
     modifier: Modifier = Modifier,
     overlayData: SongOverlayData? = null,
     hazeState: HazeState? = null,
@@ -146,8 +146,7 @@ fun SongHeroOverlayContainer(
     onAddToQueue: ((Song) -> Unit)? = null,
     onAddToPlaylist: ((Song) -> Unit)? = null,
     onShowFile: ((Song) -> Unit)? = null,
-    onAlbumClick: ((String) -> Unit)? = null,
-    content: @Composable () -> Unit
+    onAlbumClick: ((String) -> Unit)? = null
 ) {
     val effectiveHazeState = hazeState ?: remember { HazeState() }
 
@@ -168,15 +167,6 @@ fun SongHeroOverlayContainer(
             .fillMaxSize()
             .zIndex(if (overlayData != null) 100f else 0f)
     ) {
-        // Parent Screen Content (Haze blur source)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(state = effectiveHazeState)
-        ) {
-            content()
-        }
-
         // Haze backdrop blur overlay when overlayData != null
         if (backdropAlpha > 0f) {
             val containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
@@ -210,6 +200,57 @@ fun SongHeroOverlayContainer(
                 onAlbumClick = onAlbumClick
             )
         }
+    }
+}
+
+/**
+ * Reusable wrapper container that applies Haze backdrop blur to parent layout contents
+ * and hosts the hero circular artwork animation overlay when a song's kebab option is triggered.
+ */
+@Deprecated(
+    message = "Use SongHeroOverlay directly as a standalone overlay component inside a Box instead of wrapping parent layout contents.",
+    replaceWith = ReplaceWith("SongHeroOverlay(modifier, overlayData, hazeState, onDismiss, onPlayNext, onAddToQueue, onAddToPlaylist, onShowFile, onAlbumClick)")
+)
+@Composable
+fun SongHeroOverlayContainer(
+    modifier: Modifier = Modifier,
+    overlayData: SongOverlayData? = null,
+    hazeState: HazeState? = null,
+    onDismiss: () -> Unit = {},
+    onPlayNext: ((Song) -> Unit)? = null,
+    onAddToQueue: ((Song) -> Unit)? = null,
+    onAddToPlaylist: ((Song) -> Unit)? = null,
+    onShowFile: ((Song) -> Unit)? = null,
+    onAlbumClick: ((String) -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    val effectiveHazeState = hazeState ?: remember { HazeState() }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .zIndex(if (overlayData != null) 100f else 0f)
+    ) {
+        // Parent Screen Content (Haze blur source)
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(state = effectiveHazeState)
+        ) {
+            content()
+        }
+
+        SongHeroOverlay(
+            modifier = Modifier.fillMaxSize(),
+            overlayData = overlayData,
+            hazeState = effectiveHazeState,
+            onDismiss = onDismiss,
+            onPlayNext = onPlayNext,
+            onAddToQueue = onAddToQueue,
+            onAddToPlaylist = onAddToPlaylist,
+            onShowFile = onShowFile,
+            onAlbumClick = onAlbumClick
+        )
     }
 }
 

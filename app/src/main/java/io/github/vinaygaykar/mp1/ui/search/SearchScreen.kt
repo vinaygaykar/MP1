@@ -80,7 +80,7 @@ import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.domain.models.Artist
 import io.github.vinaygaykar.mp1.domain.models.Song
-import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
+import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
@@ -195,24 +195,11 @@ fun SearchScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        SongHeroOverlayContainer(
-            modifier = Modifier.fillMaxSize(),
-            overlayData = activeOverlayData,
-            hazeState = hazeState,
-            onDismiss = { activeOverlayData = null },
-            onPlayNext = { song -> viewModel.playNext(listOf(song)) },
-            onAddToQueue = { song -> viewModel.addToQueue(listOf(song)) },
-            onAddToPlaylist = { song ->
-                selectedSongIds = setOf(song.id)
-                showPlaylistSelectionSheet = true
-            },
-            onAlbumClick = { albumId -> onAlbumClick(albumId) }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .hazeSource(hazeState)
-            ) {
                 Column(
                     modifier = Modifier
                         .fillMaxSize()
@@ -429,7 +416,6 @@ fun SearchScreen(
                     }
                 }
             }
-        }
 
         SongsMultiSelectOverlay(
             songs = selectedSongsInSelectionOrder,
@@ -463,6 +449,19 @@ fun SearchScreen(
                 .fillMaxWidth()
                 .align(Alignment.TopCenter)
                 .zIndex(5f)
+        )
+
+        SongHeroOverlay(
+            overlayData = activeOverlayData,
+            hazeState = hazeState,
+            onDismiss = { activeOverlayData = null },
+            onPlayNext = { song -> viewModel.playNext(listOf(song)) },
+            onAddToQueue = { song -> viewModel.addToQueue(listOf(song)) },
+            onAddToPlaylist = { song ->
+                selectedSongIds = setOf(song.id)
+                showPlaylistSelectionSheet = true
+            },
+            onAlbumClick = { albumId -> onAlbumClick(albumId) }
         )
 
         if (showPlaylistSelectionSheet) {

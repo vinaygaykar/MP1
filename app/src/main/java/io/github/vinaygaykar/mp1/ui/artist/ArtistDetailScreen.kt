@@ -135,7 +135,7 @@ import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
 import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
-import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlayContainer
+import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
@@ -464,19 +464,7 @@ fun ArtistDetailContent(
                 )
             }
 
-            SongHeroOverlayContainer(
-                modifier = Modifier.fillMaxSize(),
-                overlayData = activeOverlayData,
-                onDismiss = { activeOverlayData = null },
-                onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
-                onAddToQueue = { song -> actions.onAddToQueue(song) },
-                onAddToPlaylist = { song ->
-                    selectedSongIds = setOf(song.id)
-                    showPlaylistSelectionSheet = true
-                },
-                onAlbumClick = { actions.onAlbumClick(it, null) }
-            ) {
-                    val layoutState = ArtistLayoutState(
+            val layoutState = ArtistLayoutState(
                         sortedAlbums = sortedAlbums,
                         sortedFeaturedAlbums = sortedFeaturedAlbums,
                         discographyGroups = discographyGroups,
@@ -571,8 +559,19 @@ fun ArtistDetailContent(
                             .align(Alignment.TopCenter)
                             .zIndex(5f)
                     )
-                }
-            }
+
+                    SongHeroOverlay(
+                        overlayData = activeOverlayData,
+                        hazeState = hazeState,
+                        onDismiss = { activeOverlayData = null },
+                        onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
+                        onAddToQueue = { song -> actions.onAddToQueue(song) },
+                        onAddToPlaylist = { song ->
+                            selectedSongIds = setOf(song.id)
+                            showPlaylistSelectionSheet = true
+                        },
+                        onAlbumClick = { actions.onAlbumClick(it, null) }
+                    )
 
             // Playlist Selection Bottom Sheet
             if (showPlaylistSelectionSheet) {
@@ -677,6 +676,7 @@ fun ArtistDetailContent(
             }
         }
     }
+}
 
 @Composable
 private fun rememberMiniPlayerCollapseScrollConnection(
