@@ -6,7 +6,7 @@
     android:viewportWidth="1000"
     android:viewportHeight="1000">
 
-    <!-- MASTER SCALE GROUP: Pre-scaled to 72% (720x720) for Adaptive Icon safe zone -->
+    <!-- MASTER SCALE GROUP: pre-scaled to 72% for the Adaptive Icon safe zone -->
     <group
         android:name="cd_master"
         android:pivotX="500"
@@ -14,16 +14,14 @@
         android:scaleX="0.72"
         android:scaleY="0.72">
 
-        <!-- ================================================================= -->
-        <!-- GROUP 1: IRIDESCENT RAINBOW LAYER                                 -->
-        <!-- ================================================================= -->
+        <!-- GROUP 1: DATA AREA (r=142 to r=448) - outer rim and edge hairline removed so it blends into the background -->
         <group
             android:name="iridescent_rainbow"
             android:pivotX="500"
             android:pivotY="500"
             android:rotation="0">
 
-            <!-- 1A. Smooth 360-Degree Sweep Gradient (Data Area: r=142 to r=448) -->
+            <!-- 1A. Base sweep: pattern repeats every 180° -->
             <path
                 android:fillType="evenOdd"
                 android:pathData="M500,52 A448,448 0 1,0 500,948 A448,448 0 1,0 500,52 Z M500,358 A142,142 0 1,1 500,642 A142,142 0 1,1 500,358 Z">
@@ -32,56 +30,92 @@
                         android:centerX="500"
                         android:centerY="500"
                         android:type="sweep">
-                        <item android:color="#FF9A9DA6" android:offset="0.00" />
-                        <item android:color="#FFF582D7" android:offset="0.06" />
-                        <item android:color="#FFD9F970" android:offset="0.11" />
-                        <item android:color="#FF56D8FF" android:offset="0.15" />
-                        <item android:color="#FFFF3EB5" android:offset="0.20" />
-                        <item android:color="#FFF4CBB8" android:offset="0.25" />
-                        <item android:color="#FF52E5E7" android:offset="0.29" />
-                        <item android:color="#FFB8B5CF" android:offset="0.33" />
-                        <item android:color="#FF7CF768" android:offset="0.37" />
-                        <item android:color="#FFFF8563" android:offset="0.41" />
-                        <item android:color="#FF9699A1" android:offset="0.48" />
-                        <item android:color="#FF9699A1" android:offset="0.52" />
-                        <item android:color="#FFF28CE2" android:offset="0.56" />
-                        <item android:color="#FF5CB3FF" android:offset="0.61" />
-                        <item android:color="#FFFF3BE2" android:offset="0.66" />
-                        <item android:color="#FFFF94D6" android:offset="0.71" />
-                        <item android:color="#FFF5D5C8" android:offset="0.76" />
-                        <item android:color="#FFCED4E2" android:offset="0.82" />
-                        <item android:color="#FF5CE8E6" android:offset="0.86" />
-                        <item android:color="#FF98F56C" android:offset="0.89" />
-                        <item android:color="#FFF7B267" android:offset="0.94" />
-                        <item android:color="#FF9A9DA6" android:offset="1.00" />
+                        <item android:color="#FFE4E8EE" android:offset="0.000" />
+                        <item android:color="#FFEEF1F5" android:offset="0.022" />
+                        <item android:color="#FF2EC8F0" android:offset="0.042" />
+                        <item android:color="#FF4C7DFF" android:offset="0.083" />
+                        <item android:color="#FFC445F0" android:offset="0.125" />
+                        <item android:color="#FFFF4FB0" android:offset="0.161" />
+                        <item android:color="#FFFFC247" android:offset="0.194" />
+                        <item android:color="#FFF3EBD0" android:offset="0.228" />
+                        <item android:color="#FFD9DEE6" android:offset="0.264" />
+                        <item android:color="#FFAEB4BF" android:offset="0.306" />
+                        <item android:color="#FFB9DCEB" android:offset="0.347" />
+                        <item android:color="#FFE0C4EE" android:offset="0.389" />
+                        <item android:color="#FFF1E3C8" android:offset="0.422" />
+                        <item android:color="#FFD3D8E0" android:offset="0.458" />
+                        <item android:color="#FFE4E8EE" android:offset="0.500" />
+                        <item android:color="#FFEEF1F5" android:offset="0.522" />
+                        <item android:color="#FF2EC8F0" android:offset="0.542" />
+                        <item android:color="#FF4C7DFF" android:offset="0.583" />
+                        <item android:color="#FFC445F0" android:offset="0.625" />
+                        <item android:color="#FFFF4FB0" android:offset="0.661" />
+                        <item android:color="#FFFFC247" android:offset="0.694" />
+                        <item android:color="#FFF3EBD0" android:offset="0.728" />
+                        <item android:color="#FFD9DEE6" android:offset="0.764" />
+                        <item android:color="#FFAEB4BF" android:offset="0.806" />
+                        <item android:color="#FFB9DCEB" android:offset="0.847" />
+                        <item android:color="#FFE0C4EE" android:offset="0.889" />
+                        <item android:color="#FFF1E3C8" android:offset="0.922" />
+                        <item android:color="#FFD3D8E0" android:offset="0.958" />
+                        <item android:color="#FFE4E8EE" android:offset="1.000" />
                     </gradient>
                 </aapt:attr>
             </path>
 
+            <!-- 1B. Metallic sheen -->
+            <path
+                android:fillType="evenOdd"
+                android:pathData="M500,52 A448,448 0 1,0 500,948 A448,448 0 1,0 500,52 Z M500,358 A142,142 0 1,1 500,642 A142,142 0 1,1 500,358 Z">
+                <aapt:attr name="android:fillColor">
+                    <gradient
+                        android:centerX="500"
+                        android:centerY="500"
+                        android:type="sweep">
+                        <item android:color="#00FFFFFF" android:offset="0.000" />
+                        <item android:color="#00FFFFFF" android:offset="0.200" />
+                        <item android:color="#40FFFFFF" android:offset="0.265" />
+                        <item android:color="#00FFFFFF" android:offset="0.320" />
+                        <item android:color="#1A000000" android:offset="0.360" />
+                        <item android:color="#00000000" android:offset="0.440" />
+                        <item android:color="#00FFFFFF" android:offset="0.500" />
+                        <item android:color="#00FFFFFF" android:offset="0.700" />
+                        <item android:color="#40FFFFFF" android:offset="0.765" />
+                        <item android:color="#00FFFFFF" android:offset="0.820" />
+                        <item android:color="#1A000000" android:offset="0.860" />
+                        <item android:color="#00000000" android:offset="0.940" />
+                        <item android:color="#00FFFFFF" android:offset="1.000" />
+                    </gradient>
+                </aapt:attr>
+            </path>
+
+            <!-- 1C. Mirror band around the hub (r=142 to r=160) -->
+            <path
+                android:fillColor="#59F2F4F8"
+                android:fillType="evenOdd"
+                android:pathData="M500,340 A160,160 0 1,0 500,660 A160,160 0 1,0 500,340 Z M500,358 A142,142 0 1,1 500,642 A142,142 0 1,1 500,358 Z" />
         </group>
 
-        <!-- ================================================================= -->
-        <!-- GROUP 2: HYBRID CLEAR POLYCARBONATE HUB (r=61.5 to r=142)         -->
-        <!-- ================================================================= -->
+        <!-- GROUP 2: CLEAR POLYCARBONATE HUB (r=61.5 to r=142) - lets the background's blue center show through -->
         <group
             android:name="hub_plastic_glare"
             android:pivotX="500"
             android:pivotY="500"
             android:rotation="0">
 
-            <!-- 2A. Inner Flat Clamping Area (r=61.5 to r=131): 14% Opacity Cool White Tint -->
+            <!-- 2A. Inner flat clamping area (r=61.5 to r=131) -->
             <path
-                android:fillColor="#24F0F6FF"
+                android:fillColor="#38F0F6FF"
                 android:fillType="evenOdd"
                 android:pathData="M500,369 A131,131 0 1,0 500,631 A131,131 0 1,0 500,369 Z M500,438.5 A61.5,61.5 0 1,1 500,561.5 A61.5,61.5 0 1,1 500,438.5 Z" />
 
-            <!-- 2B. Outer Stacking Ring Ridge (r=131 to r=142): 26% Opacity Denser Plastic -->
+            <!-- 2B. Outer stacking ring ridge (r=131 to r=142) -->
             <path
-                android:fillColor="#42FFFFFF"
+                android:fillColor="#66FFFFFF"
                 android:fillType="evenOdd"
                 android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z M500,369 A131,131 0 1,1 500,631 A131,131 0 1,1 500,369 Z" />
 
-            <!-- 2C. Smooth Sweep Specular Glare on Clear Plastic (11 o'clock & 5 o'clock) -->
+            <!-- 2C. Specular glare on clear plastic (11 and 5 o'clock) -->
             <path
                 android:fillType="evenOdd"
                 android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z M500,438.5 A61.5,61.5 0 1,1 500,561.5 A61.5,61.5 0 1,1 500,438.5 Z">
@@ -92,10 +126,10 @@
                         android:type="sweep">
                         <item android:color="#05FFFFFF" android:offset="0.00" />
                         <item android:color="#05FFFFFF" android:offset="0.10" />
-                        <item android:color="#47FFFFFF" android:offset="0.18" />
-                        <item android:color="#05FFFFFF" android:offset="0.26" />
+                        <item android:color="#80FFFFFF" android:offset="0.17" />
+                        <item android:color="#05FFFFFF" android:offset="0.25" />
                         <item android:color="#05FFFFFF" android:offset="0.58" />
-                        <item android:color="#59FFFFFF" android:offset="0.67" />
+                        <item android:color="#99FFFFFF" android:offset="0.67" />
                         <item android:color="#05FFFFFF" android:offset="0.76" />
                         <item android:color="#05FFFFFF" android:offset="1.00" />
                     </gradient>
@@ -103,32 +137,32 @@
             </path>
         </group>
 
-        <!-- ================================================================= -->
-        <!-- GROUP 3: INNER CONCENTRIC BLACK LINEWORK (Outer r=448 removed)    -->
-        <!-- ================================================================= -->
+        <!-- GROUP 3: INNER EDGE DEFINITION (outer r=448 hairline removed) -->
         <group
             android:name="cd_linework"
             android:pivotX="500"
             android:pivotY="500">
 
-            <!-- Clamping Ring Double-Line Boundary (r=142 & r=131) -->
+            <!-- Hub ring boundary -->
             <path
                 android:fillColor="#00000000"
                 android:pathData="M500,358 A142,142 0 1,0 500,642 A142,142 0 1,0 500,358 Z"
-                android:strokeWidth="3.2"
-                android:strokeColor="#FF111111" />
+                android:strokeWidth="2.5"
+                android:strokeColor="#66FFFFFF" />
+
+            <!-- Inner clamp ring -->
             <path
                 android:fillColor="#00000000"
                 android:pathData="M500,369 A131,131 0 1,0 500,631 A131,131 0 1,0 500,369 Z"
-                android:strokeWidth="2.8"
-                android:strokeColor="#FF111111" />
+                android:strokeWidth="2"
+                android:strokeColor="#26000000" />
 
-            <!-- Center Spindle Hole Black Outline (r=61.5) -->
+            <!-- Spindle hole edge -->
             <path
                 android:fillColor="#00000000"
                 android:pathData="M500,438.5 A61.5,61.5 0 1,0 500,561.5 A61.5,61.5 0 1,0 500,438.5 Z"
-                android:strokeWidth="3.2"
-                android:strokeColor="#FF111111" />
+                android:strokeWidth="3"
+                android:strokeColor="#4D000000" />
         </group>
 
     </group>
