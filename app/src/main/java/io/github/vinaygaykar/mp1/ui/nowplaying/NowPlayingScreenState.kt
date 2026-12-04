@@ -76,6 +76,7 @@ class NowPlayingScreenState(
     val view: View,
     val anchoredDraggableState: AnchoredDraggableState<DragValue>,
     val queueAnchoredDraggableState: AnchoredDraggableState<DragValue>,
+    val lyricsAnchoredDraggableState: AnchoredDraggableState<DragValue>,
     val pagerState: PagerState,
     val boundaryNestedScrollConnection: NestedScrollConnection,
     val boundaryOffsetAnimatable: Animatable<Float, AnimationVector1D>,
@@ -121,6 +122,20 @@ class NowPlayingScreenState(
             ((screenHeightPx - queueOffset.coerceAtLeast(0f)) / screenHeightPx).coerceIn(0f, 1f)
         } else {
             if (showQueue) 1f else 0f
+        }
+
+    val lyricsOffset: Float
+        get() = try {
+            lyricsAnchoredDraggableState.requireOffset()
+        } catch (_: Exception) {
+            if (showLyrics) 0f else screenHeightPx
+        }
+
+    val lyricsProgress: Float
+        get() = if (screenHeightPx > 0f) {
+            ((screenHeightPx - lyricsOffset.coerceAtLeast(0f)) / screenHeightPx).coerceIn(0f, 1f)
+        } else {
+            if (showLyrics) 1f else 0f
         }
 
     val effectiveExpandProgress: Float
@@ -236,6 +251,14 @@ class NowPlayingScreenState(
     fun expandQueue() {
         scope.launch { queueAnchoredDraggableState.animateTo(DragValue.EXPANDED) }
     }
+
+    fun collapseLyrics() {
+        scope.launch { lyricsAnchoredDraggableState.animateTo(DragValue.COLLAPSED) }
+    }
+
+    fun expandLyrics() {
+        scope.launch { lyricsAnchoredDraggableState.animateTo(DragValue.EXPANDED) }
+    }
 }
 
 @Composable
@@ -341,6 +364,40 @@ fun rememberNowPlayingScreenState(
 
     SideEffect {
         queueAnchoredDraggableState.updateAnchors(queueAnchors)
+    }
+
+    val lyricsAnchors = remember(screenHeightPx) {
+        DraggableAnchors {
+            DragValue.COLLAPSED at screenHeightPx
+            DragValue.EXPANDED at 0f
+        }
+    }
+
+    val lyricsAnchoredDraggableState = rememberSaveable(
+        saver = AnchoredDraggableState.Saver(
+            snapAnimationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessLow
+            ),
+            decayAnimationSpec = splineBasedDecay,
+            positionalThreshold = { distance: Float -> distance * 0.4f },
+            velocityThreshold = { with(density) { 100.dp.toPx() } }
+        )
+    ) {
+        AnchoredDraggableState(
+            initialValue = DragValue.COLLAPSED,
+            positionalThreshold = { distance: Float -> distance * 0.4f },
+            velocityThreshold = { with(density) { 100.dp.toPx() } },
+            snapAnimationSpec = spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessLow
+            ),
+            decayAnimationSpec = splineBasedDecay
+        )
+    }
+
+    SideEffect {
+        lyricsAnchoredDraggableState.updateAnchors(lyricsAnchors)
     }
 
     val expandAnimProgress = remember { Animatable(1f) }
@@ -578,6 +635,7 @@ fun rememberNowPlayingScreenState(
             view = view,
             anchoredDraggableState = anchoredDraggableState,
             queueAnchoredDraggableState = queueAnchoredDraggableState,
+            lyricsAnchoredDraggableState = lyricsAnchoredDraggableState,
             pagerState = pagerState,
             boundaryNestedScrollConnection = boundaryNestedScrollConnection,
             boundaryOffsetAnimatable = boundaryOffsetAnimatable,
@@ -608,13 +666,18 @@ fun rememberNowPlayingScreenState(
     }
 
     val isExpanded = anchoredDraggableState.currentValue == DragValue.EXPANDED
-    if (!isExpanded) {
-        state.showLyrics = false
-        state.showQueue = false
-        savedShowLyrics = false
-        savedShowQueue = false
-        if (queueAnchoredDraggableState.currentValue != DragValue.COLLAPSED) {
-            scope.launch { queueAnchoredDraggableState.animateTo(DragValue.COLLAPSED) }
+    LaunchedEffect(isExpanded) {
+        if (!isExpanded) {
+            state.showLyrics = false
+            state.showQueue = false
+            savedShowLyrics = false
+            savedShowQueue = false
+            if (queueAnchoredDraggableState.currentValue != DragValue.COLLAPSED) {
+                queueAnchoredDraggableState.animateTo(DragValue.COLLAPSED)
+            }
+            if (lyricsAnchoredDraggableState.currentValue != DragValue.COLLAPSED) {
+                lyricsAnchoredDraggableState.animateTo(DragValue.COLLAPSED)
+            }
         }
     }
 
@@ -759,6 +822,30 @@ fun rememberNowPlayingScreenState(
                     if (state.showQueue) state.showQueue = false
                 } else if (current == DragValue.EXPANDED || target == DragValue.EXPANDED) {
                     if (!state.showQueue) state.showQueue = true
+                }
+            }
+    }
+
+    // Lyrics sheet state flow
+    LaunchedEffect(state.showLyrics) {
+        if (state.showLyrics) {
+            if (lyricsAnchoredDraggableState.targetValue != DragValue.EXPANDED) {
+                lyricsAnchoredDraggableState.animateTo(DragValue.EXPANDED)
+            }
+        } else {
+            if (lyricsAnchoredDraggableState.targetValue != DragValue.COLLAPSED) {
+                lyricsAnchoredDraggableState.animateTo(DragValue.COLLAPSED)
+            }
+        }
+    }
+
+    LaunchedEffect(lyricsAnchoredDraggableState) {
+        snapshotFlow { lyricsAnchoredDraggableState.currentValue to lyricsAnchoredDraggableState.targetValue }
+            .collect { (current, target) ->
+                if (current == DragValue.COLLAPSED && target == DragValue.COLLAPSED) {
+                    if (state.showLyrics) state.showLyrics = false
+                } else if (current == DragValue.EXPANDED || target == DragValue.EXPANDED) {
+                    if (!state.showLyrics) state.showLyrics = true
                 }
             }
     }

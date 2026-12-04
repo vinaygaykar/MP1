@@ -1,10 +1,5 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -47,20 +42,43 @@ fun NowPlayingOverlays(
     onArtistClick: (String) -> Unit
 ) {
 
-    // Lyrics Overlay
-    AnimatedVisibility(
-        visible = state.showLyrics,
-        enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-        exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
-    ) {
-        LyricsScreen(
-            lyricsState = lyricsState,
-            playbackState = playbackState,
-            progressState = progressState,
-            actions = lyricsControls,
-            onSeek = { playbackControls.onSeek(it) },
-            onDismiss = { state.showLyrics = false }
+    // Lyrics Overlay Sheet
+    if (state.lyricsProgress > 0f || state.showLyrics) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = state.lyricsProgress }
+                .background(Color.Black.copy(alpha = 0.5f))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    enabled = state.lyricsProgress > 0f
+                ) {
+                    state.collapseLyrics()
+                }
         )
+
+        Surface(
+            modifier = Modifier
+                .fillMaxSize()
+                .offset { IntOffset(0, state.lyricsOffset.roundToInt()) }
+                .anchoredDraggable(state.lyricsAnchoredDraggableState, Orientation.Vertical),
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            tonalElevation = 8.dp
+        ) {
+            LyricsScreen(
+                lyricsState = lyricsState,
+                playbackState = playbackState,
+                progressState = progressState,
+                actions = lyricsControls,
+                onSeek = { playbackControls.onSeek(it) },
+                onDismiss = {
+                    state.collapseLyrics()
+                }
+            )
+        }
     }
 
     // Queue Overlay Sheet

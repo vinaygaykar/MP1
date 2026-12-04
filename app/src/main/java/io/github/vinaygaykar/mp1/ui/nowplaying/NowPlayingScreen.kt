@@ -6,6 +6,8 @@ import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.EaseIn
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -72,8 +74,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -194,6 +199,7 @@ fun NowPlayingScreen(
         }
 
         val isBackHandlerEnabled = state.showArtistsDialog ||
+                state.lyricsProgress > 0f ||
                 state.showLyrics ||
                 state.showQueue ||
                 state.queueProgress > 0f ||
@@ -206,8 +212,8 @@ fun NowPlayingScreen(
         ) {
             if (state.showArtistsDialog) {
                 state.showArtistsDialog = false
-            } else if (state.showLyrics) {
-                state.showLyrics = false
+            } else if (state.lyricsProgress > 0f || state.showLyrics) {
+                state.collapseLyrics()
             } else if (state.queueProgress > 0f || state.showQueue) {
                 state.collapseQueue()
             } else {
@@ -1139,17 +1145,37 @@ internal fun NowPlayingTrackInfo(
     titleTrailing: (@Composable () -> Unit)? = null,
     onArtistClick: (() -> Unit)? = null
 ) {
+    val currentIndex = queueState.currentIndex
+    var prevIndexState by remember { mutableIntStateOf(currentIndex) }
+    var isNextDirection by remember { mutableStateOf(true) }
+
+    LaunchedEffect(currentIndex) {
+        if (currentIndex != prevIndexState) {
+            isNextDirection = currentIndex >= prevIndexState
+            prevIndexState = currentIndex
+        }
+    }
+
     if (pagerState == null) {
         AnimatedContent(
             targetState = Triple(playbackState.trackTitle, playbackState.artist, playbackState.album),
             transitionSpec = {
-                (fadeIn(animationSpec = tween(300)) + slideInVertically(
-                    animationSpec = tween(300),
-                    initialOffsetY = { it / 2 }
-                )) togetherWith (fadeOut(animationSpec = tween(300)) + scaleOut(
-                    animationSpec = tween(300),
-                    targetScale = 1.08f
-                ))
+                val slideInStart = if (isNextDirection) {
+                    slideInVertically(
+                        animationSpec = tween(durationMillis = 250, delayMillis = 50),
+                        initialOffsetY = { it / 2 }
+                    )
+                } else {
+                    slideInVertically(
+                        animationSpec = tween(durationMillis = 250, delayMillis = 50),
+                        initialOffsetY = { -it / 2 }
+                    )
+                }
+                (fadeIn(animationSpec = tween(durationMillis = 250, delayMillis = 50)) + slideInStart) togetherWith
+                    (fadeOut(animationSpec = tween(durationMillis = 120)) + scaleOut(
+                        animationSpec = tween(durationMillis = 120),
+                        targetScale = 0.92f
+                    ))
             },
             label = "track_text_transition",
             modifier = modifier.fillMaxWidth()
@@ -1167,11 +1193,25 @@ internal fun NowPlayingTrackInfo(
             )
         }
     } else {
+        val isSwitchingTrack = pagerState.isScrollInProgress || pagerState.currentPageOffsetFraction != 0f
+
+        val artistAlbumAnimProgress by animateFloatAsState(
+            targetValue = if (isSwitchingTrack) 1f else 0f,
+            animationSpec = tween(
+                durationMillis = 200,
+                easing = if (isSwitchingTrack) EaseOut else EaseIn
+            ),
+            label = "artist_album_transition"
+        )
+
         val density = LocalDensity.current
         val slideOffsetYPx = with(density) { 36.dp.toPx() }
+        val artistAlbumSlideOffsetYPx = with(density) { 28.dp.toPx() }
+
+        val artistAlbumAlpha = (1f - artistAlbumAnimProgress).coerceIn(0f, 1f)
+        val artistAlbumTranslationY = -artistAlbumAnimProgress * artistAlbumSlideOffsetYPx
 
         val items = queueState.items
-        val currentIndex = queueState.currentIndex
 
         val hasPrevPage = remember(items.size, currentIndex, playbackState.repeatMode) {
             if (items.size <= 1) {
@@ -1237,6 +1277,8 @@ internal fun NowPlayingTrackInfo(
                         onArtistClick = if (isCurrent) onArtistClick else null,
                         onAlbumClick = onAlbumClick,
                         titleTrailing = if (isCurrent) titleTrailing else null,
+                        artistAlbumAlpha = if (isCurrent) artistAlbumAlpha else 0f,
+                        artistAlbumTranslationY = if (isCurrent) artistAlbumTranslationY else -artistAlbumSlideOffsetYPx,
                         modifier = Modifier
                             .fillMaxWidth()
                             .graphicsLayer {
@@ -1245,20 +1287,24 @@ internal fun NowPlayingTrackInfo(
                                 val absOffset = abs(pageOffset).coerceIn(0f, 1f)
 
                                 if (isCurrent) {
-                                    // Current track text: fade out and scale in (up)
-                                    alpha = (1f - absOffset).coerceIn(0f, 1f)
-                                    val scale = 1f + (absOffset * 0.08f)
+                                    // Current track text: quickly fade out and scale in (scale down) in first ~30% of swipe
+                                    val fadeOutProgress = (absOffset / 0.3f).coerceIn(0f, 1f)
+                                    alpha = 1f - fadeOutProgress
+                                    val scale = 1f - (fadeOutProgress * 0.08f)
                                     scaleX = scale
                                     scaleY = scale
                                     translationX = 0f
                                     translationY = 0f
                                 } else {
-                                    // New track text: slide in from bottom and fade in
-                                    alpha = (1f - absOffset).coerceIn(0f, 1f)
+                                    // New track text: slide in and fade in over remaining ~70% of swipe
+                                    // Previous track text slides in from top (-Y), next track text slides in from bottom (+Y)
+                                    val fadeInProgress = ((1f - absOffset) / 0.7f).coerceIn(0f, 1f)
+                                    val directionSign = if (isPrev) -1f else 1f
+                                    alpha = fadeInProgress
                                     scaleX = 1f
                                     scaleY = 1f
                                     translationX = 0f
-                                    translationY = absOffset * slideOffsetYPx
+                                    translationY = directionSign * (1f - fadeInProgress) * slideOffsetYPx
                                 }
                             }
                     )
@@ -1278,6 +1324,8 @@ private fun NowPlayingTrackTextContext(
     onAlbumClick: (String) -> Unit,
     onArtistClick: (() -> Unit)?,
     titleTrailing: (@Composable () -> Unit)? = null,
+    artistAlbumAlpha: Float = 1f,
+    artistAlbumTranslationY: Float = 0f,
     modifier: Modifier = Modifier
 ) {
     val displayArtist = remember(artist, title) {
@@ -1325,43 +1373,52 @@ private fun NowPlayingTrackTextContext(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-        Text(
-            text = displayArtist,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Start,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 8.dp)
-                .then(
-                    if (onArtistClick != null) {
-                        Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable { onArtistClick() }
-                    } else Modifier
-                ),
-        )
-        Text(
-            text = album,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.secondary,
-            fontWeight = FontWeight.Medium,
-            textAlign = TextAlign.Start,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp)
-                .clickable {
-                    val albumIdentifier = albumId?.ifEmpty { null } ?: album
-                    if (albumIdentifier.isNotBlank()) {
-                        onAlbumClick(albumIdentifier)
-                    }
-                },
-        )
+                .graphicsLayer {
+                    alpha = artistAlbumAlpha
+                    translationY = artistAlbumTranslationY
+                }
+        ) {
+            Text(
+                text = displayArtist,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Start,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .then(
+                        if (onArtistClick != null) {
+                            Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onArtistClick() }
+                        } else Modifier
+                    ),
+            )
+            Text(
+                text = album,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.secondary,
+                fontWeight = FontWeight.Medium,
+                textAlign = TextAlign.Start,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+                    .clickable {
+                        val albumIdentifier = albumId?.ifEmpty { null } ?: album
+                        if (albumIdentifier.isNotBlank()) {
+                            onAlbumClick(albumIdentifier)
+                        }
+                    },
+            )
+        }
     }
 }
 
@@ -1614,7 +1671,7 @@ fun NowPlayingVinylPager(
             CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
                 HorizontalPager(
                     state = state.pagerState,
-                    userScrollEnabled = !state.showQueue && state.queueProgress == 0f && !state.showLyrics && !state.showArtistsDialog,
+                    userScrollEnabled = !state.showQueue && state.queueProgress == 0f && !state.showLyrics && state.lyricsProgress == 0f && !state.showArtistsDialog,
                     modifier = Modifier
                         .fillMaxSize()
                         .nestedScroll(state.boundaryNestedScrollConnection)
