@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -264,7 +265,10 @@ fun ArtistGridItem(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick(displayImageUrl) }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onClick(displayImageUrl) }
             .padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

@@ -131,6 +131,19 @@ private val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -
     slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(350)) + fadeOut(tween(350))
 }
 
+private val fadeEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    fadeIn(tween(350))
+}
+private val fadeExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    fadeOut(tween(350))
+}
+private val fadePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    fadeIn(tween(350))
+}
+private val fadePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
+    fadeOut(tween(350))
+}
+
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
     object Library : Screen("library", "Library", Icons.Default.Home)
     object Search : Screen("search", "Search", Icons.Default.Search)
@@ -233,6 +246,8 @@ fun MainScreen(
                                 exitTransition = {
                                     if (targetState.destination.route == Routes.ALBUM_DETAIL) {
                                         ExitTransition.KeepUntilTransitionsFinished
+                                    } else if (targetState.destination.route == Routes.ARTIST_DETAIL) {
+                                        fadeOut(tween(350))
                                     } else {
                                         slideOutHorizontally(
                                             targetOffsetX = { -it / 3 },
@@ -243,6 +258,8 @@ fun MainScreen(
                                 popEnterTransition = {
                                     if (initialState.destination.route == Routes.ALBUM_DETAIL) {
                                         EnterTransition.None
+                                    } else if (initialState.destination.route == Routes.ARTIST_DETAIL) {
+                                        fadeIn(tween(350))
                                     } else {
                                         slideInHorizontally(
                                             initialOffsetX = { -it / 3 },
@@ -284,16 +301,24 @@ fun MainScreen(
                                     ) + fadeIn(tween(350))
                                 },
                                 exitTransition = {
-                                    slideOutHorizontally(
-                                        targetOffsetX = { -it / 3 },
-                                        animationSpec = tween(350)
-                                    ) + fadeOut(tween(350))
+                                    if (targetState.destination.route == Routes.ARTIST_DETAIL) {
+                                        fadeOut(tween(350))
+                                    } else {
+                                        slideOutHorizontally(
+                                            targetOffsetX = { -it / 3 },
+                                            animationSpec = tween(350)
+                                        ) + fadeOut(tween(350))
+                                    }
                                 },
                                 popEnterTransition = {
-                                    slideInHorizontally(
-                                        initialOffsetX = { -it / 3 },
-                                        animationSpec = tween(350)
-                                    ) + fadeIn(tween(350))
+                                    if (initialState.destination.route == Routes.ARTIST_DETAIL) {
+                                        fadeIn(tween(350))
+                                    } else {
+                                        slideInHorizontally(
+                                            initialOffsetX = { -it / 3 },
+                                            animationSpec = tween(350)
+                                        ) + fadeIn(tween(350))
+                                    }
                                 },
                                 popExitTransition = {
                                     slideOutHorizontally(
@@ -355,10 +380,10 @@ fun MainScreen(
                                         defaultValue = null
                                     }
                                 ),
-                                enterTransition = slideEnter,
-                                exitTransition = slideExit,
-                                popEnterTransition = slidePopEnter,
-                                popExitTransition = slidePopExit
+                                enterTransition = fadeEnter,
+                                exitTransition = fadeExit,
+                                popEnterTransition = fadePopEnter,
+                                popExitTransition = fadePopExit
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides this@composable

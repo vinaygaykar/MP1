@@ -460,13 +460,11 @@ fun LibraryContentV2(
                 CategoryDetailScreen(
                     uiState = uiState,
                     libraryState = libraryState,
-                    displayFolder = displayFolder,
                     bottomPadding = bottomPadding,
                     detailProgress = detailProgress,
                     isSplashActive = isSplashActive,
                     isNowPlayingExpanded = isNowPlayingExpanded,
                     onSearchClick = onSearchClick,
-                    onOpenScanLocations = onOpenScanLocations,
                     onHideNowPlayingView = onHideNowPlayingView,
                     onShowNowPlayingView = onShowNowPlayingView,
                     onAlbumClick = onAlbumClick,

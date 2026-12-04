@@ -42,6 +42,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,11 +83,9 @@ import kotlin.time.Duration.Companion.milliseconds
 internal fun CategoryDetailScreen(
     uiState: LibraryUiState,
     libraryState: LibraryState,
-    displayFolder: String?,
     bottomPadding: Dp,
     detailProgress: Float,
     onSearchClick: () -> Unit,
-    onOpenScanLocations: () -> Unit,
     onPlaySong: (Song, List<Song>) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
     onAddToQueue: (List<Song>) -> Unit,
@@ -131,7 +130,7 @@ internal fun CategoryDetailScreen(
     }
 
     var activeOverlayData by remember { mutableStateOf<SongOverlayData?>(null) }
-    var isCategoryEntranceComplete by remember(libraryState.lastOpenedCategory) { mutableStateOf(false) }
+    var isCategoryEntranceComplete by rememberSaveable(libraryState.lastOpenedCategory) { mutableStateOf(false) }
 
     LaunchedEffect(libraryState.lastOpenedCategory, isSplashActive, detailProgress > 0.85f) {
         if (!isSplashActive && (detailProgress > 0.85f)) {
@@ -639,11 +638,9 @@ private fun CategoryDetailScreenPreview() {
             CategoryDetailScreen(
                 uiState = LibraryUiState(songs = sampleSongs),
                 libraryState = libraryState,
-                displayFolder = null,
                 bottomPadding = 0.dp,
                 detailProgress = 1f,
                 onSearchClick = {},
-                onOpenScanLocations = {},
                 onPlaySong = { _, _ -> },
                 onPlayNext = {},
                 onAddToQueue = {},
