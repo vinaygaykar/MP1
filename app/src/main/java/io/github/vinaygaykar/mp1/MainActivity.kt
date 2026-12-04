@@ -309,7 +309,9 @@ fun MainScreen(
                                         bottomPadding = bottomPadding,
                                         onBack = { navController.popBackStack() },
                                         onAlbumClick = { navController.navigate(Routes.albumDetail(it)) },
-                                        onArtistClick = { navController.navigate(Routes.artistDetail(it)) }
+                                        onArtistClick = { navController.navigate(Routes.artistDetail(it)) },
+                                        onHideNowPlayingView = { nowPlayingController.hide() },
+                                        onShowNowPlayingView = { nowPlayingController.show() }
                                     )
                                 }
                             }

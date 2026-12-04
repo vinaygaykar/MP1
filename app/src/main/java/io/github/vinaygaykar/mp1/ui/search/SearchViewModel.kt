@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.domain.models.Artist
+import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
+import io.github.vinaygaykar.mp1.domain.repository.LyricsRepository
 import io.github.vinaygaykar.mp1.domain.repository.MusicRepository
+import io.github.vinaygaykar.mp1.domain.repository.PlaylistRepository
 import io.github.vinaygaykar.mp1.playback.client.PlaybackClient
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -43,6 +46,8 @@ data class SearchResults(
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
+    private val playlistRepository: PlaylistRepository,
+    private val lyricsRepository: LyricsRepository,
     private val playback: PlaybackClient
 ) : ViewModel() {
 
@@ -51,6 +56,9 @@ class SearchViewModel @Inject constructor(
 
     private val _selectedFilters = MutableStateFlow<Set<SearchFilterType>>(emptySet())
     val selectedFilters = _selectedFilters.asStateFlow()
+
+    val playlists: StateFlow<List<Playlist>> = playlistRepository.getAllPlaylists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val searchResults: StateFlow<SearchResults> = combine(
         _searchQuery.debounce(150),
@@ -100,7 +108,37 @@ class SearchViewModel @Inject constructor(
         viewModelScope.launch { playback.playSingle(song) }
     }
 
+    fun playSong(song: Song, songs: List<Song>) {
+        viewModelScope.launch { playback.play(songs, startAt = song) }
+    }
+
+    fun playNext(songs: List<Song>) {
+        viewModelScope.launch { playback.playNext(songs) }
+    }
+
     fun addToQueue(song: Song) {
         viewModelScope.launch { playback.addToQueue(song) }
     }
+
+    fun addToQueue(songs: List<Song>) {
+        viewModelScope.launch { playback.addToQueue(songs) }
+    }
+
+    fun addSongsToPlaylist(playlistId: Long, songs: List<Song>) {
+        viewModelScope.launch {
+            playlistRepository.addSongsToPlaylist(playlistId, songs)
+        }
+    }
+
+    fun createPlaylistAndAddSongs(name: String, songs: List<Song>) {
+        viewModelScope.launch {
+            val playlistId = playlistRepository.createPlaylist(name)
+            playlistRepository.addSongsToPlaylist(playlistId, songs)
+        }
+    }
+
+    suspend fun checkHasOfflineLyrics(song: Song): Boolean {
+        return lyricsRepository.isLocalOrEmbeddedLyrics(song)
+    }
 }
+
