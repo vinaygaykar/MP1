@@ -381,8 +381,7 @@ fun ArtistDetailContent(
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val isContentVisible by remember(animatedVisibilityScope) {
         derivedStateOf {
-            if (animatedVisibilityScope == null) true
-            else animatedVisibilityScope.transition.targetState == EnterExitState.Visible
+            animatedVisibilityScope == null || animatedVisibilityScope.transition.targetState == EnterExitState.Visible
         }
     }
 
@@ -849,6 +848,8 @@ private fun ArtistDetailPortraitContent(
             ) {
                 ArtistHeaderWithAutoResizedName(
                     artistName = displayedArtistName,
+                    hasPlayedEntryAnimation = layoutState.hasPlayedEntryAnimation,
+                    isTransitionCompleted = layoutState.isTransitionCompleted,
                     imageContent = { imageModifier ->
                         ArtistAvatarImage(
                             artistImageUrl = uiState.artistImageUrl,
@@ -870,7 +871,7 @@ private fun ArtistDetailPortraitContent(
                 Spacer(modifier = Modifier.height(24.dp))
             }
 
-            if (layoutState.isTransitionCompleted) {
+            if (layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted) {
                 // Albums Horizontal List
                 if (layoutState.sortedAlbums.isNotEmpty()) {
                     AlbumsSection(
@@ -1082,7 +1083,7 @@ private fun ArtistDetailLandscapeContent(
                     ),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                if (layoutState.isTransitionCompleted) {
+                if (layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted) {
                     // 1. Albums Horizontal List
                     if (layoutState.sortedAlbums.isNotEmpty()) {
                         AlbumsSection(
@@ -1198,7 +1199,7 @@ private fun ArtistDetailCompactContent(
                 }
             )
 
-            if (layoutState.isTransitionCompleted) {
+            if (layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted) {
                 // Albums Horizontal List
                 if (layoutState.sortedAlbums.isNotEmpty()) {
                     AlbumsSection(
@@ -1754,6 +1755,8 @@ private fun ArtistHeaderWithAutoResizedName(
     artistName: String,
     modifier: Modifier = Modifier,
     textColor: Color = MaterialTheme.colorScheme.secondary,
+    hasPlayedEntryAnimation: Boolean = false,
+    isTransitionCompleted: Boolean = true,
     imageContent: @Composable (Modifier) -> Unit
 ) {
     val density = LocalDensity.current
@@ -1848,7 +1851,7 @@ private fun ArtistHeaderWithAutoResizedName(
         val isSingleLine = line2Text.isBlank()
 
         val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-        val isTransitionCompleted by remember(animatedVisibilityScope) {
+        val isScopeTransitionCompleted by remember(animatedVisibilityScope) {
             derivedStateOf {
                 if (animatedVisibilityScope == null) {
                     true
@@ -1859,6 +1862,8 @@ private fun ArtistHeaderWithAutoResizedName(
             }
         }
 
+        val isTextVisible = if (hasPlayedEntryAnimation) true else (isTransitionCompleted && isScopeTransitionCompleted)
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1868,7 +1873,7 @@ private fun ArtistHeaderWithAutoResizedName(
             // 1. Bottom text (Line 2) - Higher Z-index (2f) than image (1f) when 2 lines are present
             if (!isSingleLine && line2Text.isNotBlank()) {
                 AnimatedVisibility(
-                    visible = isTransitionCompleted,
+                    visible = isTextVisible,
                     enter = slideInVertically(
                         initialOffsetY = { fullHeight -> -fullHeight },
                         animationSpec = tween(durationMillis = 350, easing = EaseOutCubic)
@@ -1911,7 +1916,7 @@ private fun ArtistHeaderWithAutoResizedName(
 
             // 3. Top text (Line 1) - zIndex = 2f if 1-line (above image), 0f if 2-lines (behind image)
             AnimatedVisibility(
-                visible = isTransitionCompleted,
+                visible = isTextVisible,
                 enter = slideInVertically(
                     initialOffsetY = { fullHeight -> fullHeight },
                     animationSpec = tween(durationMillis = 350, easing = EaseOutCubic)
