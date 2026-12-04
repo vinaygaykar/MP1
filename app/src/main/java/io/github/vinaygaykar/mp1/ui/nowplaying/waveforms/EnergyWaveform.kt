@@ -1,6 +1,9 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying.waveforms
 
-import androidx.compose.animation.core.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.widthIn
@@ -194,7 +197,7 @@ fun EnergyWaveform(
         for (i in 0..steps) {
             val rel = i.toFloat() / steps
             val x = startX + rel * trackWidth
-            val angle = rel.toDouble() * animatedCycles * TWO_PI.toDouble() - phase.toDouble()
+            val angle = rel.toDouble() * animatedCycles * TWO_PI.toDouble() + phase.toDouble()
             val sine = sin(angle).toFloat()
             val y = centerY + sine * currentAmplitude
             if (i == 0) fullPath.moveTo(x, y) else fullPath.lineTo(x, y)
@@ -215,13 +218,13 @@ fun EnergyWaveform(
             for (i in 0..activeSteps) {
                 val rel = (i.toFloat() / steps).coerceAtMost(coercedProgress)
                 val x = startX + rel * trackWidth
-                val angle = rel.toDouble() * animatedCycles * TWO_PI.toDouble() - phase.toDouble()
+                val angle = rel.toDouble() * animatedCycles * TWO_PI.toDouble() + phase.toDouble()
                 val sine = sin(angle).toFloat()
                 val y = centerY + sine * currentAmplitude
                 if (i == 0) activePath.moveTo(x, y) else activePath.lineTo(x, y)
             }
 
-            val endAngle = coercedProgress.toDouble() * animatedCycles * TWO_PI.toDouble() - phase.toDouble()
+            val endAngle = coercedProgress.toDouble() * animatedCycles * TWO_PI.toDouble() + phase.toDouble()
             val endY = centerY + sin(endAngle).toFloat() * currentAmplitude
             activePath.lineTo(activeEndX, endY)
 
