@@ -774,30 +774,24 @@ private fun NowPlayingPortraitContent(
                     .statusBarsPadding()
                     .alpha(expandedAlpha)
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    DismissIconButton(
-                        onDismiss = { state.collapse() }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
                 NowPlayingTrackInfo(
                     modifier = Modifier.fillMaxWidth(),
                     playbackState = playbackState,
                     queueState = queueState,
                     pagerState = state.pagerState,
+                    titleTrailing = {
+                        DismissIconButton(
+                            onDismiss = { state.collapse() }
+                        )
+                    },
                     onAlbumClick = { albumId ->
                         state.collapse()
                         onAlbumClick(albumId)
+                    },
+                    onArtistClick = {
+                        state.showArtistsDialog = true
                     }
-                ) {
-                    state.showArtistsDialog = true
-                }
+                )
             }
         }
 
@@ -993,10 +987,11 @@ private fun NowPlayingLandscapeContent(
                     onAlbumClick = { albumId ->
                         state.collapse()
                         onAlbumClick(albumId)
+                    },
+                    onArtistClick = {
+                        state.showArtistsDialog = true
                     }
-                ) {
-                    state.showArtistsDialog = true
-                }
+                )
 
                 if (state.progress > 0.8f) {
                     val displayPosition = if (state.isDraggingScrub) state.draggedPosition else progressState.positionMs
