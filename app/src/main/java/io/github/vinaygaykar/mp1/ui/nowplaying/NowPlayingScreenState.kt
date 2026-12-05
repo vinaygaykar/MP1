@@ -178,6 +178,7 @@ class NowPlayingScreenState(
     var nextArtworkUri by mutableStateOf<Uri?>(null)
 
     var isDraggingScrub by mutableStateOf(false)
+    var wasPlayingOnDragStart by mutableStateOf(false)
     var isDraggingArtwork by mutableStateOf(false)
     var draggedPosition by mutableLongStateOf(0L)
     var hapticAccumulator by mutableFloatStateOf(0f)
@@ -787,6 +788,7 @@ fun rememberNowPlayingScreenState(
     // Rotation frame updates when playing
     LaunchedEffect(playbackState.isPlaying) {
         if (playbackState.isPlaying) {
+            state.wasPlayingOnDragStart = false
             var lastFrameTime = withFrameNanos { it }
             while (true) {
                 withFrameNanos { frameTime ->

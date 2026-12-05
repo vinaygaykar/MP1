@@ -9,6 +9,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -1705,6 +1706,7 @@ fun NowPlayingVinylPager(
                                                         change.consume()
                                                         if (isVinylRing) {
                                                             wasPlayingOnDragStart = currentPlaybackState.isPlaying
+                                                            state.wasPlayingOnDragStart = currentPlaybackState.isPlaying
                                                             state.draggedPosition = currentProgressState.positionMs
                                                             state.hapticAccumulator = 0f
                                                             state.invalidHapticAccumulator = 0f
@@ -1769,7 +1771,11 @@ fun NowPlayingVinylPager(
                                                 if (isDragging && isVinylRing) {
                                                     state.isDraggingScrub = false
                                                     currentPlaybackControls.onSeek(state.draggedPosition)
-                                                    if (wasPlayingOnDragStart) currentPlaybackControls.play()
+                                                    if (wasPlayingOnDragStart) {
+                                                        currentPlaybackControls.play()
+                                                    } else {
+                                                        state.wasPlayingOnDragStart = false
+                                                    }
                                                 }
                                                 break
                                             }
@@ -1786,6 +1792,8 @@ fun NowPlayingVinylPager(
                         else -> null
                     }
 
+                    val isSwitchingTrack = state.pagerState.isScrollInProgress || state.pagerState.currentPageOffsetFraction != 0f
+
                     val rawOffset = state.boundaryOffsetAnimatable.value
                     val slideTranslationX = rawOffset.coerceIn(-maxSlidePx, maxSlidePx)
                     val excessPx = (abs(rawOffset) - maxSlidePx).coerceAtLeast(0f)
@@ -1801,6 +1809,8 @@ fun NowPlayingVinylPager(
                             artworkSize = artworkSize,
                             rotation = if (page == state.currentTrackPageIndex) state.visualRotation else 0f,
                             overlayAlpha = if (page == state.currentTrackPageIndex) overlayAlpha else 0f,
+                            isSwitchingTrack = isSwitchingTrack,
+                            isPlaying = playbackState.isPlaying || state.wasPlayingOnDragStart,
                             modifier = Modifier
                                 .size(containerSize)
                                 .pointerInput(artworkSize) {
@@ -1849,6 +1859,7 @@ fun NowPlayingVinylPager(
                     artworkSize = artworkSize,
                     rotation = state.visualRotation,
                     overlayAlpha = 0f,
+                    isPlaying = playbackState.isPlaying || state.wasPlayingOnDragStart,
                     modifier = Modifier
                         .size(containerSize)
                         .pointerInput(artworkSize) {
@@ -1947,26 +1958,35 @@ fun RecordSurface(
     modifier: Modifier = Modifier,
     lineColor: Color = Color.Transparent,
     isScrubbing: Boolean = false,
-    isDraggingArtwork: Boolean = false
+    isDraggingArtwork: Boolean = false,
+    isSwitchingTrack: Boolean = false,
+    isPlaying: Boolean = true
 ) {
     val blendMode = if (lineColor == Color.Transparent) BlendMode.Clear else BlendMode.SrcOver
 
-    val outerCircleScale by animateFloatAsState(
-        targetValue = if (isScrubbing) 1.15f else 1.0f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioLowBouncy,
-            stiffness = Spring.StiffnessMedium
+    val outerCircleAlpha by animateFloatAsState(
+        targetValue = if (isSwitchingTrack) 0f else 1f,
+        animationSpec = tween(
+            durationMillis = 200,
+            easing = if (isSwitchingTrack) EaseOut else EaseIn
         ),
-        label = "outer_circle_scrub_scale"
+        label = "outer_circle_alpha_transition"
     )
 
-    val artworkScale by animateFloatAsState(
-        targetValue = if (isDraggingArtwork) 1.15f else 1.0f,
+    val targetArtworkSize = when {
+        isSwitchingTrack -> recordSize
+        isScrubbing -> artworkSize
+        !isPlaying -> recordSize * 0.75f
+        else -> artworkSize
+    }
+
+    val currentArtworkSize by animateDpAsState(
+        targetValue = targetArtworkSize,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioLowBouncy,
             stiffness = Spring.StiffnessMedium
         ),
-        label = "artwork_drag_scale"
+        label = "artwork_size_transition"
     )
 
     val containerSize = recordSize * 1.15f
@@ -1980,67 +2000,64 @@ fun RecordSurface(
             },
         contentAlignment = Alignment.Center
     ) {
-        // Outer Vinyl Circle & Canvas Lines (scales up to 15% when scrubbing)
-        Box(
-            modifier = Modifier
-                .size(recordSize)
-                .align(Alignment.Center)
-                .graphicsLayer {
-                    scaleX = outerCircleScale
-                    scaleY = outerCircleScale
-                }
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f))
-        ) {
-            // Rotating indicator line segments behind album art
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val inset = 8.dp.toPx()
-                val strokeWidthPx = 4.dp.toPx()
-                val centerX = size.width / 2f
-                val centerY = size.height / 2f
-                val artworkRadius = (artworkSize.toPx() * artworkScale / outerCircleScale) / 2f
+        // Outer Vinyl Circle & Canvas Lines (keeps vinyl record at recordSize, hides when switching tracks)
+        if (outerCircleAlpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .size(recordSize)
+                    .align(Alignment.Center)
+                    .graphicsLayer {
+                        alpha = outerCircleAlpha
+                    }
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f))
+            ) {
+                // Rotating indicator line segments behind album art
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val inset = 8.dp.toPx()
+                    val strokeWidthPx = 4.dp.toPx()
+                    val centerX = size.width / 2f
+                    val centerY = size.height / 2f
+                    val artworkRadius = currentArtworkSize.toPx() / 2f
 
-                val leftLineStart = inset
-                val leftLineEnd = centerX - artworkRadius - inset
+                    val leftLineStart = inset
+                    val leftLineEnd = centerX - artworkRadius - inset
 
-                val rightLineStart = centerX + artworkRadius + inset
-                val rightLineEnd = size.width - inset
+                    val rightLineStart = centerX + artworkRadius + inset
+                    val rightLineEnd = size.width - inset
 
-                if (leftLineEnd > leftLineStart) {
-                    // Left line segment
-                    drawLine(
-                        color = lineColor,
-                        start = Offset(leftLineStart, centerY),
-                        end = Offset(leftLineEnd, centerY),
-                        strokeWidth = strokeWidthPx,
-                        cap = StrokeCap.Round,
-                        blendMode = blendMode
-                    )
-                }
+                    if (leftLineEnd > leftLineStart) {
+                        // Left line segment
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(leftLineStart, centerY),
+                            end = Offset(leftLineEnd, centerY),
+                            strokeWidth = strokeWidthPx,
+                            cap = StrokeCap.Round,
+                            blendMode = blendMode
+                        )
+                    }
 
-                if (rightLineEnd > rightLineStart) {
-                    // Right line segment
-                    drawLine(
-                        color = lineColor,
-                        start = Offset(rightLineStart, centerY),
-                        end = Offset(rightLineEnd, centerY),
-                        strokeWidth = strokeWidthPx,
-                        cap = StrokeCap.Round,
-                        blendMode = blendMode
-                    )
+                    if (rightLineEnd > rightLineStart) {
+                        // Right line segment
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(rightLineStart, centerY),
+                            end = Offset(rightLineEnd, centerY),
+                            strokeWidth = strokeWidthPx,
+                            cap = StrokeCap.Round,
+                            blendMode = blendMode
+                        )
+                    }
                 }
             }
         }
 
-        // Album Artwork (scales up to 15% when dragging artwork)
+        // Album Artwork (dimensions increase when paused, and expand to recordSize when switching tracks)
         Box(
             modifier = Modifier
-                .size(artworkSize)
+                .size(currentArtworkSize)
                 .align(Alignment.Center)
-                .graphicsLayer {
-                    scaleX = artworkScale
-                    scaleY = artworkScale
-                }
         ) {
             AsyncImage(
                 model = artworkUri,
