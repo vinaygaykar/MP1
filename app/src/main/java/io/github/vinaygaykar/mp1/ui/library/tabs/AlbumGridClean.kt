@@ -54,7 +54,6 @@ import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
-import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 
 /**
  * AlbumGridClean renders a 2-column grid layout of square album art with sharp corners.
@@ -190,7 +189,6 @@ fun AlbumCleanCard(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .albumSharedElement(key = "album_image_${album.id}")
             .background(backgroundColor)
             .onGloballyPositioned { coords ->
                 itemCoordinates = coords

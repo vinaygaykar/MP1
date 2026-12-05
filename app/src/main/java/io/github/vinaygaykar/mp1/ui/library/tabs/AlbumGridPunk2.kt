@@ -62,7 +62,6 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
-import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -316,7 +315,6 @@ fun AlbumRowItem2(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .albumSharedElement(key = "album_image_${album.id}")
                 .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {

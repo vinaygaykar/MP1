@@ -79,7 +79,6 @@ import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
-import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import io.github.vinaygaykar.mp1.utils.splitArtistsByDelimiters
 import kotlinx.coroutines.delay
@@ -547,7 +546,6 @@ fun MessyAlbumCardItem(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(2.dp)
-                    .albumSharedElement(key = "album_image_${album.id}")
                     .clip(RectangleShape)
                     .background(MaterialTheme.colorScheme.surface),
                 contentAlignment = Alignment.Center
@@ -643,7 +641,6 @@ fun FastGridAlbumItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .albumSharedElement(key = "album_image_${album.id}")
                     .clip(RectangleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
@@ -764,7 +761,6 @@ fun AlbumRowItem(
                             Modifier.fillMaxWidth()
                         }
                     )
-                    .albumSharedElement(key = "album_image_${album.id}")
                     .clip(RectangleShape)
                     .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center

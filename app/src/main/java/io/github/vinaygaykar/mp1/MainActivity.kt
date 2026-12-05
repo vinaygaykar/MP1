@@ -244,7 +244,7 @@ fun MainScreen(
                             composable(
                                 route = Screen.Library.route,
                                 exitTransition = {
-                                    if (targetState.destination.route == Routes.ALBUM_DETAIL || targetState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (targetState.destination.route == Routes.ARTIST_DETAIL) {
                                         ExitTransition.KeepUntilTransitionsFinished
                                     } else {
                                         slideOutHorizontally(
@@ -254,7 +254,7 @@ fun MainScreen(
                                     }
                                 },
                                 popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ALBUM_DETAIL || initialState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (initialState.destination.route == Routes.ARTIST_DETAIL) {
                                         EnterTransition.None
                                     } else {
                                         slideInHorizontally(
@@ -346,13 +346,10 @@ fun MainScreen(
                                         defaultValue = null
                                     }
                                 ),
-                                // No screen animation: only the shared element animates.
-                                // KeepUntilTransitionsFinished keeps the exiting screen alive until the
-                                // shared element has finished flying.
                                 enterTransition = { EnterTransition.None },
-                                exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+                                exitTransition = { ExitTransition.None },
                                 popEnterTransition = { EnterTransition.None },
-                                popExitTransition = { ExitTransition.KeepUntilTransitionsFinished }
+                                popExitTransition = { ExitTransition.None }
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides this@composable
