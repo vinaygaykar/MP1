@@ -823,14 +823,6 @@ private fun NowPlayingPortraitContent(
             }
         }
 
-        // Action Buttons
-        NowPlayingActionButtons(
-            state = state,
-            playbackState = playbackState,
-            playbackControls = playbackControls,
-            isLandscape = false
-        )
-
         // Waveform / Timestamp Bar
         if (state.progress > 0.8f) {
             val displayPosition = if (state.isDraggingScrub) state.draggedPosition else progressState.positionMs
@@ -864,6 +856,14 @@ private fun NowPlayingPortraitContent(
             screenWidth = screenWidth,
             overlayAlpha = overlayAlpha,
             onMiniPlayerPositioned = onMiniPlayerPositioned
+        )
+
+        // Action Buttons
+        NowPlayingActionButtons(
+            state = state,
+            playbackState = playbackState,
+            playbackControls = playbackControls,
+            isLandscape = false
         )
 
         // Overlays
@@ -1049,14 +1049,6 @@ private fun NowPlayingLandscapeContent(
             }
         }
 
-        // Action Buttons (Left Pane, bottom left)
-        NowPlayingActionButtons(
-            state = state,
-            playbackState = playbackState,
-            playbackControls = playbackControls,
-            isLandscape = true
-        )
-
         // Middle Pane: Vinyl Record Pager (Floating in Middle Pane)
         NowPlayingVinylPager(
             state = state,
@@ -1072,6 +1064,14 @@ private fun NowPlayingLandscapeContent(
             screenWidth = screenWidth,
             overlayAlpha = overlayAlpha,
             onMiniPlayerPositioned = onMiniPlayerPositioned
+        )
+
+        // Action Buttons (Left Pane, bottom left)
+        NowPlayingActionButtons(
+            state = state,
+            playbackState = playbackState,
+            playbackControls = playbackControls,
+            isLandscape = true
         )
 
         // Right Pane (Rightmost pane with Dismiss Sheet Icon)
