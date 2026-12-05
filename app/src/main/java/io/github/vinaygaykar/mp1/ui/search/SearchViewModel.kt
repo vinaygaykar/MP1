@@ -1,5 +1,6 @@
 package io.github.vinaygaykar.mp1.ui.search
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -48,13 +49,23 @@ class SearchViewModel @Inject constructor(
     private val musicRepository: MusicRepository,
     private val playlistRepository: PlaylistRepository,
     private val lyricsRepository: LyricsRepository,
-    private val playback: PlaybackClient
+    private val playback: PlaybackClient,
+    savedStateHandle: SavedStateHandle
 ) : ViewModel() {
+
+    private val filterArg: String? = savedStateHandle.get<String>("filter")
+
+    private val initialFilters: Set<SearchFilterType> = when (filterArg?.uppercase()) {
+        "SONGS" -> setOf(SearchFilterType.SONGS)
+        "ALBUMS" -> setOf(SearchFilterType.ALBUMS)
+        "ARTISTS" -> setOf(SearchFilterType.ARTISTS)
+        else -> SearchFilterType.entries.toSet()
+    }
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery = _searchQuery.asStateFlow()
 
-    private val _selectedFilters = MutableStateFlow<Set<SearchFilterType>>(emptySet())
+    private val _selectedFilters = MutableStateFlow<Set<SearchFilterType>>(initialFilters)
     val selectedFilters = _selectedFilters.asStateFlow()
 
     val playlists: StateFlow<List<Playlist>> = playlistRepository.getAllPlaylists()

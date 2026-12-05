@@ -70,6 +70,7 @@ import io.github.vinaygaykar.mp1.ui.library.tabs.AlbumsTab
 import io.github.vinaygaykar.mp1.ui.library.tabs.ArtistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.SongList
+import io.github.vinaygaykar.mp1.ui.search.SearchFilterType
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -85,7 +86,7 @@ internal fun CategoryDetailScreen(
     libraryState: LibraryState,
     bottomPadding: Dp,
     detailProgress: Float,
-    onSearchClick: () -> Unit,
+    onSearchClick: (String?) -> Unit,
     onPlaySong: (Song, List<Song>) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
     onAddToQueue: (List<Song>) -> Unit,
@@ -323,7 +324,15 @@ internal fun CategoryDetailScreen(
                     },
                     actions = {
                         FilledTonalIconButton(
-                            onClick = onSearchClick,
+                            onClick = {
+                                val filter = when (libraryState.lastOpenedCategory) {
+                                    LibraryCategory.SONGS -> SearchFilterType.SONGS.name
+                                    LibraryCategory.ARTISTS -> SearchFilterType.ARTISTS.name
+                                    LibraryCategory.ALBUMS -> SearchFilterType.ALBUMS.name
+                                    else -> null
+                                }
+                                onSearchClick(filter)
+                            },
                             modifier = Modifier.padding(end = 8.dp)
                         ) {
                             Icon(

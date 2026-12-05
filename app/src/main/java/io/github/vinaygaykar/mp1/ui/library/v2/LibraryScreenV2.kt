@@ -76,7 +76,7 @@ fun LibraryScreenV2(
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
-    onSearchClick: () -> Unit = {},
+    onSearchClick: (String?) -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onOpenScanLocations: () -> Unit = {},
     onAlbumClick: (String, String?) -> Unit = { _, _ -> },
@@ -170,7 +170,7 @@ fun LibraryContentV2(
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
     onDismissImportError: () -> Unit = {},
-    onSearchClick: () -> Unit = {},
+    onSearchClick: (String?) -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onOpenScanLocations: () -> Unit = {},
     onAlbumClick: (String, String?) -> Unit = { _, _ -> },
@@ -294,7 +294,7 @@ fun LibraryContentV2(
             coroutineScope.launch {
                 libraryState.animateToCollapsed()
             }
-            onSearchClick()
+            onSearchClick(null)
         }
     }
 

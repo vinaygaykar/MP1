@@ -146,7 +146,11 @@ private val fadePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() ->
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
     object Library : Screen("library", "Library", Icons.Default.Home)
-    object Search : Screen("search", "Search", Icons.Default.Search)
+    object Search : Screen("search?filter={filter}", "Search", Icons.Default.Search) {
+        fun createRoute(filter: String? = null): String {
+            return if (!filter.isNullOrBlank()) "search?filter=$filter" else "search"
+        }
+    }
     object Settings : Screen("settings", "Settings", Icons.Default.Settings)
 }
 
@@ -272,7 +276,7 @@ fun MainScreen(
                                         bottomPadding = bottomPadding,
                                         isSplashActive = isSplashActive,
                                         isNowPlayingExpanded = expansionProgress.floatValue > 0.1f,
-                                        onSearchClick = { navController.navigate(Screen.Search.route) },
+                                        onSearchClick = { filter -> navController.navigate(Screen.Search.createRoute(filter)) },
                                         onSettingsClick = { navController.navigate(Screen.Settings.route) },
                                         onOpenScanLocations = { navController.navigate("scan_locations") },
                                         onAlbumClick = { id, artworkUri -> navController.navigate(Routes.albumDetail(id, artworkUri)) },
@@ -286,6 +290,13 @@ fun MainScreen(
                             }
                             composable(
                                 route = Screen.Search.route,
+                                arguments = listOf(
+                                    navArgument("filter") {
+                                        type = NavType.StringType
+                                        nullable = true
+                                        defaultValue = null
+                                    }
+                                ),
                                 enterTransition = {
                                     slideInHorizontally(
                                         initialOffsetX = { it },
