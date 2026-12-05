@@ -2,7 +2,6 @@
 
 package io.github.vinaygaykar.mp1.ui.artist
 
-import android.app.Activity
 import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -69,10 +68,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -96,7 +91,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -132,6 +126,7 @@ import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.components.artistSharedElement
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
@@ -268,7 +263,6 @@ fun ArtistDetailScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun ArtistDetailContent(
     uiState: ArtistDetailUiState,
@@ -420,25 +414,7 @@ fun ArtistDetailContent(
     )
     val isPlayerActive = uiState.playbackState.trackTitle.isNotEmpty()
 
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomPadding = if (isPlayerActive) 72.dp + 16.dp + navBarBottom else 16.dp + navBarBottom

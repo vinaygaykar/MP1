@@ -1,9 +1,7 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -28,24 +26,19 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -55,11 +48,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Search
@@ -77,10 +68,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,8 +88,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -118,12 +103,12 @@ import io.github.vinaygaykar.mp1.playback.LyricsUiState
 import io.github.vinaygaykar.mp1.playback.PlaybackProgressState
 import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.utils.collectArtistNames
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun LyricsScreen(
     lyricsState: LyricsUiState,
@@ -135,6 +120,14 @@ fun LyricsScreen(
     onDismiss: () -> Unit = {}
 ) {
     var isImmersiveMode by rememberSaveable { mutableStateOf(false) }
+
+    val hasLyrics = lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()
+
+    LaunchedEffect(hasLyrics) {
+        if (!hasLyrics) {
+            isImmersiveMode = false
+        }
+    }
 
     val lyrics = remember(lyricsState) {
         if (lyricsState is LyricsUiState.Success) {
@@ -155,26 +148,7 @@ fun LyricsScreen(
         )
     }
 
-    val context = LocalContext.current
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     when {
         isWideWindow -> {
@@ -282,6 +256,28 @@ private fun LyricsHeader(
 
             DismissIconButton(onDismiss = onDismiss)
         }
+    }
+}
+
+@Composable
+private fun DismissIconButton(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalIconButton(
+        onClick = onDismiss,
+        modifier = modifier.size(32.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+            contentColor = MaterialTheme.colorScheme.primary
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = "Dismiss",
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -813,79 +809,39 @@ private fun LyricsBottomBar(
     onKebabClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val configuration = LocalConfiguration.current
-    val maxBottomBarHeight = configuration.screenHeightDp.dp * 0.30f
+    val hasLyrics = lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()
 
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = maxBottomBarHeight)
-            .animateContentSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+    CollapsibleBottomBar(
+        isExpanded = isExpanded,
+        onKebabClick = onKebabClick,
+        modifier = modifier,
+        collapsedContent = {
+            LyricsSaveOfflineButton(
+                lyricsState = lyricsState,
+                onSaveLyrics = onSaveLyrics,
+                iconOnly = true
+            )
+
+            FilledTonalIconButton(
+                onClick = onSearchClick,
+                modifier = Modifier.size(48.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                )
             ) {
-                if (!isExpanded) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        LyricsSaveOfflineButton(
-                            lyricsState = lyricsState,
-                            onSaveLyrics = onSaveLyrics,
-                            iconOnly = true
-                        )
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search lyrics",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
-                        FilledTonalIconButton(
-                            onClick = onSearchClick,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondary,
-                                contentColor = MaterialTheme.colorScheme.onSecondary
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search lyrics",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = onImmersiveClick,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.OpenInFull,
-                                contentDescription = "Immersive",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                }
-
-                // Kebab / Chevron Toggle (Right Aligned)
+            if (hasLyrics) {
                 FilledTonalIconButton(
-                    onClick = onKebabClick,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .align(Alignment.CenterEnd),
+                    onClick = onImmersiveClick,
+                    modifier = Modifier.size(48.dp),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -893,87 +849,80 @@ private fun LyricsBottomBar(
                     )
                 ) {
                     Icon(
-                        imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Default.MoreHoriz,
-                        contentDescription = if (isExpanded) "Collapse Options" else "More Options",
+                        imageVector = Icons.Default.OpenInFull,
+                        contentDescription = "Immersive",
                         modifier = Modifier.size(24.dp)
                     )
                 }
             }
+        },
+        expandedContent = {
+            LyricsSaveOfflineButton(
+                lyricsState = lyricsState,
+                onSaveLyrics = {
+                    onSaveLyrics()
+                    onKebabClick()
+                },
+                iconOnly = false
+            )
 
-            if (isExpanded) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+            FilledTonalButton(
+                onClick = {
+                    onSearchClick()
+                    onKebabClick()
+                },
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Search lyrics",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (hasLyrics) {
+                FilledTonalButton(
+                    onClick = {
+                        onImmersiveClick()
+                        onKebabClick()
+                    },
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp)
-                ) {
-                    LyricsSaveOfflineButton(
-                        lyricsState = lyricsState,
-                        onSaveLyrics = {
-                            onSaveLyrics()
-                            onKebabClick()
-                        },
-                        iconOnly = false
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    FilledTonalButton(
-                        onClick = {
-                            onSearchClick()
-                            onKebabClick()
-                        },
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Search lyrics",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = {
-                            onImmersiveClick()
-                            onKebabClick()
-                        },
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.OpenInFull,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Immersive",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.OpenInFull,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Immersive",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -987,177 +936,121 @@ private fun LyricsRightPaneBar(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier
-            .fillMaxHeight()
-            .wrapContentWidth()
-            .animateContentSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .wrapContentWidth()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .windowInsetsPadding(
-                    WindowInsets.displayCutout.only(WindowInsetsSides.End)
+    val hasLyrics = lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()
+
+    CollapsibleRightPaneBar(
+        isExpanded = isExpanded,
+        onKebabClick = onKebabClick,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        collapsedContent = {
+            LyricsSaveOfflineButton(
+                lyricsState = lyricsState,
+                onSaveLyrics = onSaveLyrics,
+                iconOnly = true
+            )
+
+            FilledTonalIconButton(
+                onClick = onSearchClick,
+                modifier = Modifier.size(48.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
                 )
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            DismissIconButton(onDismiss = onDismiss)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search lyrics",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
 
-            if (!isExpanded) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.wrapContentWidth()
-                ) {
-                    LyricsSaveOfflineButton(
-                        lyricsState = lyricsState,
-                        onSaveLyrics = onSaveLyrics,
-                        iconOnly = true
+            if (hasLyrics) {
+                FilledTonalIconButton(
+                    onClick = onImmersiveClick,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    FilledTonalIconButton(
-                        onClick = onSearchClick,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = "Search lyrics",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onImmersiveClick,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.OpenInFull,
-                            contentDescription = "Immersive",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onKebabClick,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.MoreHoriz,
-                            contentDescription = "More Options",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.OpenInFull,
+                        contentDescription = "Immersive",
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
-            } else {
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
-                    modifier = Modifier.wrapContentWidth()
-                ) {
-                    LyricsSaveOfflineButton(
-                        lyricsState = lyricsState,
-                        onSaveLyrics = {
-                            onSaveLyrics()
-                            onKebabClick()
-                        },
-                        iconOnly = false
+            }
+        },
+        expandedContent = {
+            LyricsSaveOfflineButton(
+                lyricsState = lyricsState,
+                onSaveLyrics = {
+                    onSaveLyrics()
+                    onKebabClick()
+                },
+                iconOnly = false
+            )
+
+            FilledTonalButton(
+                onClick = {
+                    onSearchClick()
+                    onKebabClick()
+                },
+                modifier = Modifier
+                    .wrapContentWidth()
+                    .height(48.dp),
+                shape = RoundedCornerShape(24.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.secondary,
+                    contentColor = MaterialTheme.colorScheme.onSecondary
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = "Search lyrics",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            if (hasLyrics) {
+                FilledTonalButton(
+                    onClick = {
+                        onImmersiveClick()
+                        onKebabClick()
+                    },
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-
-                    FilledTonalButton(
-                        onClick = {
-                            onSearchClick()
-                            onKebabClick()
-                        },
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.secondary,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Search,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Search lyrics",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    FilledTonalButton(
-                        onClick = {
-                            onImmersiveClick()
-                            onKebabClick()
-                        },
-                        modifier = Modifier
-                            .wrapContentWidth()
-                            .height(48.dp),
-                        shape = RoundedCornerShape(24.dp),
-                        colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.OpenInFull,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Immersive",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onKebabClick,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                            contentDescription = "Collapse Options",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.OpenInFull,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Immersive",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -1178,28 +1071,6 @@ private fun ExitImmersiveButton(
             imageVector = Icons.Default.CloseFullscreen,
             contentDescription = "Exit Immersive",
             modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun DismissIconButton(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalIconButton(
-        onClick = onDismiss,
-        modifier = modifier.size(32.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
-            contentColor = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowDown,
-            contentDescription = "Dismiss",
-            modifier = Modifier.size(20.dp)
         )
     }
 }

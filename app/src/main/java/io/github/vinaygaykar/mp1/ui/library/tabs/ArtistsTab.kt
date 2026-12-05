@@ -2,7 +2,6 @@
 
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -38,10 +37,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -54,7 +49,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -74,6 +68,7 @@ import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.artistSharedElement
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.ui.theme.isArtistMatchingPlayingTrack
@@ -84,7 +79,6 @@ import kotlinx.coroutines.flow.map
 
 private const val EMPTY_STATE_MESSAGE = "No Artists found.\nScan a folder from Settings."
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun ArtistGrid(
     artists: List<Artist>,
@@ -116,26 +110,7 @@ fun ArtistGrid(
         return
     }
 
-    val context = LocalContext.current
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     val columns = when {
         isWideWindow -> 4

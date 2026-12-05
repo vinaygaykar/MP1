@@ -1,6 +1,5 @@
 package io.github.vinaygaykar.mp1.ui.library.v2
 
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -34,16 +33,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -52,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.domain.models.Playlist
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 /**
@@ -81,7 +75,6 @@ internal fun CategoryCardItem(
 /**
  * Level 1 Screen: Category Selection Menu.
  */
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 internal fun CategoryMenuScreen(
     uiState: LibraryUiState,
@@ -93,26 +86,7 @@ internal fun CategoryMenuScreen(
     onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     Box(
         modifier = modifier

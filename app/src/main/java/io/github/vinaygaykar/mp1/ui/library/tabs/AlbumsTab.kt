@@ -1,27 +1,20 @@
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 private const val EMPTY_STATE_MESSAGE = "No Albums found.\nScan a folder from Settings."
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun AlbumsTab(
     albums: List<Album>,
@@ -42,26 +35,7 @@ fun AlbumsTab(
         return
     }
 
-    val context = LocalContext.current
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     when {
         isWideWindow -> {

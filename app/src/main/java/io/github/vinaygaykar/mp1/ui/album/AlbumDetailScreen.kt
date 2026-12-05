@@ -1,15 +1,11 @@
 package io.github.vinaygaykar.mp1.ui.album
 
-import android.app.Activity
 import android.content.res.Configuration
 import android.net.Uri
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +27,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,28 +37,16 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -73,7 +56,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -81,12 +63,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -113,6 +90,7 @@ import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
@@ -121,6 +99,49 @@ import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import io.github.vinaygaykar.mp1.utils.splitArtistsByDelimiters
 import kotlin.math.ceil
 
+data class AlbumDetailUiState(
+    val album: Album? = null,
+    val primaryArtist: Artist? = null,
+    val songs: List<Song> = emptyList(),
+    val featuredArtists: List<Artist> = emptyList(),
+    val playbackState: PlaybackUiState = PlaybackUiState(),
+    val playlists: List<Playlist> = emptyList(),
+    val albumId: String = "",
+    val artworkUri: String? = album?.artworkUri?.toString()
+)
+
+data class AlbumDetailActions(
+    val onBack: () -> Unit = {},
+    val onArtistClick: (String, String?) -> Unit = { _, _ -> },
+    val onHideNowPlayingView: () -> Unit = {},
+    val onShowNowPlayingView: () -> Unit = {},
+    val onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
+    val onPlaySong: (Song) -> Unit = {},
+    val onPlayNext: (List<Song>) -> Unit = {},
+    val onAddSongToQueue: (Song) -> Unit = {},
+    val onAddSongsToQueue: (List<Song>) -> Unit = {},
+    val onAddSongsToPlaylist: (Long, List<Song>) -> Unit = { _, _ -> },
+    val onCreatePlaylistAndAddSongs: (String, List<Song>) -> Unit = { _, _ -> }
+)
+
+data class AlbumLayoutState(
+    val artistName: String? = null,
+    val hasArtist: Boolean = false,
+    val songsByDisc: Map<Int, List<Song>> = emptyMap(),
+    val hasMultipleDiscs: Boolean = false,
+    val selectedSongIds: Set<String> = emptySet(),
+    val isSelectionMode: Boolean = false,
+    val bottomPadding: Dp = 0.dp,
+    val statusBarTop: Dp = 0.dp
+)
+
+data class AlbumLayoutActions(
+    val onBack: () -> Unit = {},
+    val onArtistClick: (String, String?) -> Unit = { _, _ -> },
+    val onPlaySong: (Song) -> Unit = {},
+    val onToggleSongSelection: (Song) -> Unit = {},
+    val onMoreClick: (Offset, IntSize, Song) -> Unit = { _, _, _ -> }
+)
 
 @Composable
 fun AlbumDetailScreen(
@@ -140,51 +161,50 @@ fun AlbumDetailScreen(
     val playbackState by playerViewModel.playbackState.collectAsState()
     val playlists by viewModel.playlists.collectAsState()
 
+    val uiState = remember(
+        album, primaryArtist, songs, featuredArtists, playbackState, playlists, viewModel.albumId, artworkUri
+    ) {
+        AlbumDetailUiState(
+            album = album,
+            primaryArtist = primaryArtist,
+            songs = songs,
+            featuredArtists = featuredArtists,
+            playbackState = playbackState,
+            playlists = playlists,
+            albumId = viewModel.albumId,
+            artworkUri = artworkUri
+        )
+    }
+
+    val actions = remember(
+        onBack, onArtistClick, onHideNowPlayingView, onShowNowPlayingView, onMiniPlayerCollapseChange, viewModel
+    ) {
+        AlbumDetailActions(
+            onBack = onBack,
+            onArtistClick = onArtistClick,
+            onHideNowPlayingView = onHideNowPlayingView,
+            onShowNowPlayingView = onShowNowPlayingView,
+            onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
+            onPlaySong = { viewModel.playSong(it) },
+            onPlayNext = { viewModel.playNext(it) },
+            onAddSongToQueue = { viewModel.addToQueue(it) },
+            onAddSongsToQueue = { viewModel.addToQueue(it) },
+            onAddSongsToPlaylist = { playlistId, songList -> viewModel.addSongsToPlaylist(playlistId, songList) },
+            onCreatePlaylistAndAddSongs = { name, songList -> viewModel.createPlaylistAndAddSongs(name, songList) }
+        )
+    }
+
     AlbumDetailContent(
-        album = album,
-        primaryArtist = primaryArtist,
-        songs = songs,
-        featuredArtists = featuredArtists,
-        playbackState = playbackState,
-        playlists = playlists,
-        albumId = viewModel.albumId,
-        artworkUri = artworkUri,
-        onBack = onBack,
-        onArtistClick = onArtistClick,
-        onHideNowPlayingView = onHideNowPlayingView,
-        onShowNowPlayingView = onShowNowPlayingView,
-        onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
-        onPlaySong = { viewModel.playSong(it) },
-        onPlayNext = { viewModel.playNext(it) },
-        onAddSongToQueue = { viewModel.addToQueue(it) },
-        onAddSongsToQueue = { viewModel.addToQueue(it) },
-        onAddSongsToPlaylist = { playlistId, songList -> viewModel.addSongsToPlaylist(playlistId, songList) },
-        onCreatePlaylistAndAddSongs = { name, songList -> viewModel.createPlaylistAndAddSongs(name, songList) }
+        uiState = uiState,
+        actions = actions
     )
 }
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun AlbumDetailContent(
-    album: Album?,
-    primaryArtist: Artist?,
-    songs: List<Song>,
-    featuredArtists: List<Artist>,
-    playbackState: PlaybackUiState,
-    playlists: List<Playlist>,
-    albumId: String = "",
-    artworkUri: String? = album?.artworkUri?.toString(),
-    onBack: () -> Unit,
-    onArtistClick: (String, String?) -> Unit,
-    onHideNowPlayingView: () -> Unit = {},
-    onShowNowPlayingView: () -> Unit = {},
-    onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
-    onPlaySong: (Song) -> Unit = {},
-    onPlayNext: (List<Song>) -> Unit = {},
-    onAddSongToQueue: (Song) -> Unit = {},
-    onAddSongsToQueue: (List<Song>) -> Unit = {},
-    onAddSongsToPlaylist: (Long, List<Song>) -> Unit = { _, _ -> },
-    onCreatePlaylistAndAddSongs: (String, List<Song>) -> Unit = { _, _ -> },
+    uiState: AlbumDetailUiState,
+    actions: AlbumDetailActions,
+    modifier: Modifier = Modifier,
     initialSelectedSongIds: Set<String> = emptySet(),
     initialShowMultiSelectionSheet: Boolean = false
 ) {
@@ -196,7 +216,7 @@ fun AlbumDetailContent(
     var showPlaylistSelectionSheet by remember { mutableStateOf(false) }
     var showCreatePlaylistForSelectionDialog by remember { mutableStateOf(false) }
 
-    val songsMap = remember(songs) { songs.associateBy { it.id } }
+    val songsMap = remember(uiState.songs) { uiState.songs.associateBy { it.id } }
     val selectedSongsInSelectionOrder = remember(songsMap, selectedSongIds) {
         selectedSongIds.mapNotNull { songsMap[it] }
     }
@@ -221,9 +241,9 @@ fun AlbumDetailContent(
 
     LaunchedEffect(activeOverlayData != null, isActionPopupOpen) {
         if (activeOverlayData != null || isActionPopupOpen) {
-            onHideNowPlayingView()
+            actions.onHideNowPlayingView()
         } else {
-            onShowNowPlayingView()
+            actions.onShowNowPlayingView()
         }
     }
 
@@ -239,8 +259,8 @@ fun AlbumDetailContent(
     val isDark = isSystemInDarkTheme()
     var seedColor by remember { mutableStateOf<Color?>(null) }
 
-    LaunchedEffect(album?.artworkUri) {
-        seedColor = DynamicThemeHelper.extractSeedColor(context, album?.artworkUri)
+    LaunchedEffect(uiState.album?.artworkUri) {
+        seedColor = DynamicThemeHelper.extractSeedColor(context, uiState.album?.artworkUri)
     }
 
     val themeColorScheme: ColorScheme? = remember(seedColor, isDark) {
@@ -251,57 +271,39 @@ fun AlbumDetailContent(
 
     val currentColorScheme = themeColorScheme ?: MaterialTheme.colorScheme
 
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     MaterialTheme(colorScheme = currentColorScheme) {
-        val isPlayerActive = playbackState.trackTitle.isNotEmpty()
+        val isPlayerActive = uiState.playbackState.trackTitle.isNotEmpty()
 
         val lazyListState = rememberLazyListState()
 
-        val artistName = remember(album?.artist) {
-            album?.artist?.splitArtistsByDelimiters()?.joinArtistsForDisplay() ?: album?.artist
+        val artistName = remember(uiState.album?.artist) {
+            uiState.album?.artist?.splitArtistsByDelimiters()?.joinArtistsForDisplay() ?: uiState.album?.artist
         }
         val hasArtist = !artistName.isNullOrBlank() && artistName != "Unknown Artist"
 
-        val songsByDisc = remember(songs) {
-            songs.groupBy { it.discNumber ?: 1 }
+        val songsByDisc = remember(uiState.songs) {
+            uiState.songs.groupBy { it.discNumber ?: 1 }
         }
         val hasMultipleDiscs = songsByDisc.size > 1
 
-        LaunchedEffect(playbackState.trackTitle) {
-            onMiniPlayerCollapseChange(false)
+        LaunchedEffect(uiState.playbackState.trackTitle) {
+            actions.onMiniPlayerCollapseChange(false)
         }
 
-        LaunchedEffect(playbackState.isPlaying) {
-            onMiniPlayerCollapseChange(false)
+        LaunchedEffect(uiState.playbackState.isPlaying) {
+            actions.onMiniPlayerCollapseChange(false)
         }
 
-        val nestedScrollConnection = remember(onMiniPlayerCollapseChange) {
+        val nestedScrollConnection = remember(actions.onMiniPlayerCollapseChange) {
             object : NestedScrollConnection {
                 override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                     val deltaY = available.y
                     if (deltaY < -8f) {
-                        onMiniPlayerCollapseChange(true)
+                        actions.onMiniPlayerCollapseChange(true)
                     } else if (deltaY > 8f) {
-                        onMiniPlayerCollapseChange(false)
+                        actions.onMiniPlayerCollapseChange(false)
                     }
                     return Offset.Zero
                 }
@@ -309,23 +311,47 @@ fun AlbumDetailContent(
         }
 
         Box(
-            modifier = Modifier
+            modifier = modifier
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection)
         ) {
-
-            val navBarBottom =
-                WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val navBarBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val bottomPadding =
-                if (isPlayerActive) 72.dp + 16.dp + navBarBottom else 16.dp + navBarBottom
+            val bottomPadding = if (isPlayerActive) 72.dp + 16.dp + navBarBottom else 16.dp + navBarBottom
 
             if (showCreatePlaylistForSelectionDialog) {
                 CreatePlaylistDialog(
                     onDismiss = { showCreatePlaylistForSelectionDialog = false },
                     onCreate = { name ->
-                        onCreatePlaylistAndAddSongs(name, selectedSongsInSelectionOrder)
+                        actions.onCreatePlaylistAndAddSongs(name, selectedSongsInSelectionOrder)
                         selectedSongIds = emptySet()
+                    }
+                )
+            }
+
+            val layoutState = remember(
+                artistName, hasArtist, songsByDisc, hasMultipleDiscs, selectedSongIds, isSelectionMode, bottomPadding, statusBarTop
+            ) {
+                AlbumLayoutState(
+                    artistName = artistName,
+                    hasArtist = hasArtist,
+                    songsByDisc = songsByDisc,
+                    hasMultipleDiscs = hasMultipleDiscs,
+                    selectedSongIds = selectedSongIds,
+                    isSelectionMode = isSelectionMode,
+                    bottomPadding = bottomPadding,
+                    statusBarTop = statusBarTop
+                )
+            }
+
+            val layoutActions = remember(actions) {
+                AlbumLayoutActions(
+                    onBack = actions.onBack,
+                    onArtistClick = actions.onArtistClick,
+                    onPlaySong = actions.onPlaySong,
+                    onToggleSongSelection = { toggleSongSelection(it) },
+                    onMoreClick = { offset, size, song ->
+                        activeOverlayData = SongOverlayData(song, offset, size)
                     }
                 )
             }
@@ -335,163 +361,108 @@ fun AlbumDetailContent(
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background)
             ) {
-                    when {
-                        isWideWindow -> {
-                            AlbumDetailLandscapeContent(
-                                album = album,
-                                primaryArtist = primaryArtist,
-                                artistName = artistName,
-                                hasArtist = hasArtist,
-                                songs = songs,
-                                songsByDisc = songsByDisc,
-                                hasMultipleDiscs = hasMultipleDiscs,
-                                featuredArtists = featuredArtists,
-                                playbackState = playbackState,
-                                albumId = albumId,
-                                artworkUri = artworkUri,
-                                lazyListState = lazyListState,
-                                hazeState = hazeState,
-                                selectedSongIds = selectedSongIds,
-                                isSelectionMode = isSelectionMode,
-                                onBack = onBack,
-                                onArtistClick = onArtistClick,
-                                onPlaySong = onPlaySong,
-                                toggleSongSelection = ::toggleSongSelection,
-                                onMoreClick = { offset, size, song ->
-                                    activeOverlayData = SongOverlayData(song, offset, size)
-                                },
-                                bottomPadding = bottomPadding,
-                                statusBarTop = statusBarTop
-                            )
-                        }
-                        isCompactHeight -> {
-                            AlbumDetailCompactContent(
-                                album = album,
-                                primaryArtist = primaryArtist,
-                                artistName = artistName,
-                                hasArtist = hasArtist,
-                                songs = songs,
-                                songsByDisc = songsByDisc,
-                                hasMultipleDiscs = hasMultipleDiscs,
-                                featuredArtists = featuredArtists,
-                                playbackState = playbackState,
-                                albumId = albumId,
-                                artworkUri = artworkUri,
-                                lazyListState = lazyListState,
-                                hazeState = hazeState,
-                                selectedSongIds = selectedSongIds,
-                                isSelectionMode = isSelectionMode,
-                                onArtistClick = onArtistClick,
-                                onPlaySong = onPlaySong,
-                                toggleSongSelection = ::toggleSongSelection,
-                                onMoreClick = { offset, size, song ->
-                                    activeOverlayData = SongOverlayData(song, offset, size)
-                                },
-                                bottomPadding = bottomPadding,
-                                statusBarTop = statusBarTop
-                            )
-                        }
-                        else -> {
-                            AlbumDetailPortraitContent(
-                                album = album,
-                                primaryArtist = primaryArtist,
-                                artistName = artistName,
-                                hasArtist = hasArtist,
-                                songs = songs,
-                                songsByDisc = songsByDisc,
-                                hasMultipleDiscs = hasMultipleDiscs,
-                                featuredArtists = featuredArtists,
-                                playbackState = playbackState,
-                                albumId = albumId,
-                                artworkUri = artworkUri,
-                                lazyListState = lazyListState,
-                                hazeState = hazeState,
-                                selectedSongIds = selectedSongIds,
-                                isSelectionMode = isSelectionMode,
-                                onArtistClick = onArtistClick,
-                                onPlaySong = onPlaySong,
-                                toggleSongSelection = ::toggleSongSelection,
-                                onMoreClick = { offset, size, song ->
-                                    activeOverlayData = SongOverlayData(song, offset, size)
-                                },
-                                bottomPadding = bottomPadding,
-                                statusBarTop = statusBarTop
-                            )
-                        }
+                when {
+                    isWideWindow -> {
+                        AlbumDetailLandscapeContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            lazyListState = lazyListState,
+                            hazeState = hazeState
+                        )
                     }
-
-                    // Floating Back Arrow
-                    if (!isActionPopupOpen && !isWideWindow) {
-                        FilledTonalIconButton(
-                            onClick = onBack,
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .statusBarsPadding()
-                                .displayCutoutPadding()
-                                .padding(start = 16.dp, top = 8.dp)
-                                .zIndex(3f)
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back"
-                            )
-                        }
+                    isCompactHeight -> {
+                        AlbumDetailCompactContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            lazyListState = lazyListState,
+                            hazeState = hazeState
+                        )
                     }
-
-                    SongsMultiSelectOverlay(
-                        songs = selectedSongsInSelectionOrder,
-                        visible = isSelectionMode,
-                        isExpanded = isActionPopupOpen,
-                        onClick = {
-                            showMultiSelectionSheet = !showMultiSelectionSheet
-                        },
-                        onDismiss = {
-                            showMultiSelectionSheet = false
-                        },
-                        onPlayNext = { activeSongs ->
-                            if (activeSongs.isNotEmpty()) {
-                                onPlayNext(activeSongs)
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        onAddToPlaylist = { _ ->
-                            showMultiSelectionSheet = false
-                            showPlaylistSelectionSheet = true
-                        },
-                        onAddToQueue = { activeSongs ->
-                            if (activeSongs.isNotEmpty()) {
-                                onAddSongsToQueue(activeSongs)
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        hazeState = hazeState,
-                        bottomPadding = bottomPadding,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .zIndex(5f)
-                    )
-
-                    SongHeroOverlay(
-                        overlayData = activeOverlayData,
-                        hazeState = hazeState,
-                        onDismiss = { activeOverlayData = null },
-                        onPlayNext = { song -> onPlayNext(listOf(song)) },
-                        onAddToQueue = { song -> onAddSongToQueue(song) },
-                        onAddToPlaylist = { song ->
-                            selectedSongIds = setOf(song.id)
-                            showPlaylistSelectionSheet = true
-                        }
-                    )
+                    else -> {
+                        AlbumDetailPortraitContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            lazyListState = lazyListState,
+                            hazeState = hazeState
+                        )
+                    }
                 }
+
+                // Floating Back Arrow
+                if (!isActionPopupOpen && !isWideWindow) {
+                    FilledTonalIconButton(
+                        onClick = actions.onBack,
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .statusBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(start = 16.dp, top = 8.dp)
+                            .zIndex(3f)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = "Back"
+                        )
+                    }
+                }
+
+                SongsMultiSelectOverlay(
+                    songs = selectedSongsInSelectionOrder,
+                    visible = isSelectionMode,
+                    isExpanded = isActionPopupOpen,
+                    onClick = {
+                        showMultiSelectionSheet = !showMultiSelectionSheet
+                    },
+                    onDismiss = {
+                        showMultiSelectionSheet = false
+                    },
+                    onPlayNext = { activeSongs ->
+                        if (activeSongs.isNotEmpty()) {
+                            actions.onPlayNext(activeSongs)
+                            selectedSongIds = emptySet()
+                        }
+                    },
+                    onAddToPlaylist = { _ ->
+                        showMultiSelectionSheet = false
+                        showPlaylistSelectionSheet = true
+                    },
+                    onAddToQueue = { activeSongs ->
+                        if (activeSongs.isNotEmpty()) {
+                            actions.onAddSongsToQueue(activeSongs)
+                            selectedSongIds = emptySet()
+                        }
+                    },
+                    hazeState = hazeState,
+                    bottomPadding = bottomPadding,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .zIndex(5f)
+                )
+
+                SongHeroOverlay(
+                    overlayData = activeOverlayData,
+                    hazeState = hazeState,
+                    onDismiss = { activeOverlayData = null },
+                    onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
+                    onAddToQueue = { song -> actions.onAddSongToQueue(song) },
+                    onAddToPlaylist = { song ->
+                        selectedSongIds = setOf(song.id)
+                        showPlaylistSelectionSheet = true
+                    }
+                )
+            }
 
             // Playlist Selection Bottom Sheet
             if (showPlaylistSelectionSheet) {
                 PlaylistPickerBottomSheet(
-                    playlists = playlists,
+                    playlists = uiState.playlists,
                     onDismiss = { showPlaylistSelectionSheet = false },
                     onSelectPlaylist = { playlist ->
-                        onAddSongsToPlaylist(playlist.id, selectedSongsInSelectionOrder)
+                        actions.onAddSongsToPlaylist(playlist.id, selectedSongsInSelectionOrder)
                         selectedSongIds = emptySet()
                     },
                     onCreateNewPlaylist = {
@@ -506,27 +477,11 @@ fun AlbumDetailContent(
 
 @Composable
 private fun AlbumDetailPortraitContent(
-    album: Album?,
-    primaryArtist: Artist?,
-    artistName: String?,
-    hasArtist: Boolean,
-    songs: List<Song>,
-    songsByDisc: Map<Int, List<Song>>,
-    hasMultipleDiscs: Boolean,
-    featuredArtists: List<Artist>,
-    playbackState: PlaybackUiState,
-    albumId: String,
-    artworkUri: String?,
+    uiState: AlbumDetailUiState,
+    layoutState: AlbumLayoutState,
+    actions: AlbumLayoutActions,
     lazyListState: LazyListState,
-    hazeState: HazeState,
-    selectedSongIds: Set<String>,
-    isSelectionMode: Boolean,
-    onArtistClick: (String, String?) -> Unit,
-    onPlaySong: (Song) -> Unit,
-    toggleSongSelection: (Song) -> Unit,
-    onMoreClick: (Offset, IntSize, Song) -> Unit,
-    bottomPadding: Dp,
-    statusBarTop: Dp
+    hazeState: HazeState
 ) {
     LazyColumn(
         state = lazyListState,
@@ -534,8 +489,8 @@ private fun AlbumDetailPortraitContent(
             .fillMaxSize()
             .hazeSource(hazeState),
         contentPadding = PaddingValues(
-            top = statusBarTop + 52.dp,
-            bottom = bottomPadding
+            top = layoutState.statusBarTop + 52.dp,
+            bottom = layoutState.bottomPadding
         ),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -549,9 +504,9 @@ private fun AlbumDetailPortraitContent(
                 contentAlignment = Alignment.Center
             ) {
                 AlbumArtworkView(
-                    album = album,
-                    albumId = albumId,
-                    artworkUri = artworkUri,
+                    album = uiState.album,
+                    albumId = uiState.albumId,
+                    artworkUri = uiState.artworkUri,
                     modifier = Modifier
                         .fillMaxWidth(0.65f)
                         .widthIn(max = 260.dp)
@@ -569,7 +524,7 @@ private fun AlbumDetailPortraitContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AutoResizedText(
-                    text = album?.name ?: "Loading Album...",
+                    text = uiState.album?.name ?: "Loading Album...",
                     style = MaterialTheme.typography.titleLarge,
                     maxLines = 3,
                     minFontSize = 18.sp,
@@ -580,9 +535,9 @@ private fun AlbumDetailPortraitContent(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                if (artistName != null && hasArtist) {
+                if (layoutState.artistName != null && layoutState.hasArtist) {
                     Text(
-                        text = artistName,
+                        text = layoutState.artistName,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -590,7 +545,7 @@ private fun AlbumDetailPortraitContent(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { primaryArtist?.let { onArtistClick(it.id, it.imageUrl) } }
+                            .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
                             .basicMarquee()
                     )
                 }
@@ -604,8 +559,8 @@ private fun AlbumDetailPortraitContent(
         // Details summary (Year • Tracks • Duration) before song list
         item {
             AlbumDetailsSummary(
-                album = album,
-                songs = songs,
+                album = uiState.album,
+                songs = uiState.songs,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 2.dp),
                 textAlign = TextAlign.Start
@@ -614,23 +569,23 @@ private fun AlbumDetailPortraitContent(
 
         // 3. List of Songs
         albumSongsListItems(
-            songsByDisc = songsByDisc,
-            hasMultipleDiscs = hasMultipleDiscs,
-            songs = songs,
-            selectedSongIds = selectedSongIds,
-            isSelectionMode = isSelectionMode,
-            onPlaySong = onPlaySong,
-            toggleSongSelection = toggleSongSelection,
-            onMoreClick = onMoreClick
+            songsByDisc = layoutState.songsByDisc,
+            hasMultipleDiscs = layoutState.hasMultipleDiscs,
+            songs = uiState.songs,
+            selectedSongIds = layoutState.selectedSongIds,
+            isSelectionMode = layoutState.isSelectionMode,
+            onPlaySong = actions.onPlaySong,
+            toggleSongSelection = actions.onToggleSongSelection,
+            onMoreClick = actions.onMoreClick
         )
 
         // Featured Artists Section
-        if (featuredArtists.isNotEmpty()) {
+        if (uiState.featuredArtists.isNotEmpty()) {
             item {
                 FeaturedArtistsSection(
-                    featuredArtists = featuredArtists,
-                    playbackState = playbackState,
-                    onArtistClick = onArtistClick
+                    featuredArtists = uiState.featuredArtists,
+                    playbackState = uiState.playbackState,
+                    onArtistClick = actions.onArtistClick
                 )
             }
         }
@@ -639,28 +594,11 @@ private fun AlbumDetailPortraitContent(
 
 @Composable
 private fun AlbumDetailLandscapeContent(
-    album: Album?,
-    primaryArtist: Artist?,
-    artistName: String?,
-    hasArtist: Boolean,
-    songs: List<Song>,
-    songsByDisc: Map<Int, List<Song>>,
-    hasMultipleDiscs: Boolean,
-    featuredArtists: List<Artist>,
-    playbackState: PlaybackUiState,
-    albumId: String,
-    artworkUri: String?,
+    uiState: AlbumDetailUiState,
+    layoutState: AlbumLayoutState,
+    actions: AlbumLayoutActions,
     lazyListState: LazyListState,
-    hazeState: HazeState,
-    selectedSongIds: Set<String>,
-    isSelectionMode: Boolean,
-    onBack: () -> Unit,
-    onArtistClick: (String, String?) -> Unit,
-    onPlaySong: (Song) -> Unit,
-    toggleSongSelection: (Song) -> Unit,
-    onMoreClick: (Offset, IntSize, Song) -> Unit,
-    bottomPadding: Dp,
-    statusBarTop: Dp
+    hazeState: HazeState
 ) {
     Row(
         modifier = Modifier
@@ -685,7 +623,7 @@ private fun AlbumDetailLandscapeContent(
                 verticalArrangement = Arrangement.Top
             ) {
                 FilledTonalIconButton(
-                    onClick = onBack,
+                    onClick = actions.onBack,
                     modifier = Modifier.size(40.dp)
                 ) {
                     Icon(
@@ -703,8 +641,8 @@ private fun AlbumDetailLandscapeContent(
                 .weight(0.35f)
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    top = statusBarTop + 12.dp,
-                    bottom = bottomPadding,
+                    top = layoutState.statusBarTop + 12.dp,
+                    bottom = layoutState.bottomPadding,
                     start = 8.dp,
                     end = 16.dp
                 ),
@@ -713,9 +651,9 @@ private fun AlbumDetailLandscapeContent(
         ) {
             // Album Artwork
             AlbumArtworkView(
-                album = album,
-                albumId = albumId,
-                artworkUri = artworkUri,
+                album = uiState.album,
+                albumId = uiState.albumId,
+                artworkUri = uiState.artworkUri,
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 240.dp)
@@ -724,8 +662,8 @@ private fun AlbumDetailLandscapeContent(
 
             // Year & Track / Duration Summary (Single Row separated by dots)
             AlbumDetailsSummary(
-                album = album,
-                songs = songs,
+                album = uiState.album,
+                songs = uiState.songs,
                 textAlign = TextAlign.Center
             )
         }
@@ -740,8 +678,8 @@ private fun AlbumDetailLandscapeContent(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    top = statusBarTop + 12.dp,
-                    bottom = bottomPadding,
+                    top = layoutState.statusBarTop + 12.dp,
+                    bottom = layoutState.bottomPadding,
                     start = 8.dp,
                     end = 16.dp
                 ),
@@ -756,7 +694,7 @@ private fun AlbumDetailLandscapeContent(
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         AutoResizedText(
-                            text = album?.name ?: "Loading Album...",
+                            text = uiState.album?.name ?: "Loading Album...",
                             style = MaterialTheme.typography.titleLarge,
                             maxLines = 2,
                             minFontSize = 18.sp,
@@ -767,9 +705,9 @@ private fun AlbumDetailLandscapeContent(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        if (artistName != null && hasArtist) {
+                        if (layoutState.artistName != null && layoutState.hasArtist) {
                             Text(
-                                text = artistName,
+                                text = layoutState.artistName,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -777,7 +715,7 @@ private fun AlbumDetailLandscapeContent(
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clickable { primaryArtist?.let { onArtistClick(it.id, it.imageUrl) } }
+                                    .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
                                     .basicMarquee()
                             )
                         }
@@ -786,23 +724,23 @@ private fun AlbumDetailLandscapeContent(
 
                 // Songs List
                 albumSongsListItems(
-                    songsByDisc = songsByDisc,
-                    hasMultipleDiscs = hasMultipleDiscs,
-                    songs = songs,
-                    selectedSongIds = selectedSongIds,
-                    isSelectionMode = isSelectionMode,
-                    onPlaySong = onPlaySong,
-                    toggleSongSelection = toggleSongSelection,
-                    onMoreClick = onMoreClick
+                    songsByDisc = layoutState.songsByDisc,
+                    hasMultipleDiscs = layoutState.hasMultipleDiscs,
+                    songs = uiState.songs,
+                    selectedSongIds = layoutState.selectedSongIds,
+                    isSelectionMode = layoutState.isSelectionMode,
+                    onPlaySong = actions.onPlaySong,
+                    toggleSongSelection = actions.onToggleSongSelection,
+                    onMoreClick = actions.onMoreClick
                 )
 
                 // Featured Artists Section all the way at the end
-                if (featuredArtists.isNotEmpty()) {
+                if (uiState.featuredArtists.isNotEmpty()) {
                     item(key = "featured_artists_section_last") {
                         FeaturedArtistsSection(
-                            featuredArtists = featuredArtists,
-                            playbackState = playbackState,
-                            onArtistClick = onArtistClick
+                            featuredArtists = uiState.featuredArtists,
+                            playbackState = uiState.playbackState,
+                            onArtistClick = actions.onArtistClick
                         )
                     }
                 }
@@ -813,40 +751,24 @@ private fun AlbumDetailLandscapeContent(
 
 @Composable
 private fun AlbumDetailCompactContent(
-    album: Album?,
-    primaryArtist: Artist?,
-    artistName: String?,
-    hasArtist: Boolean,
-    songs: List<Song>,
-    songsByDisc: Map<Int, List<Song>>,
-    hasMultipleDiscs: Boolean,
-    featuredArtists: List<Artist>,
-    playbackState: PlaybackUiState,
-    albumId: String,
-    artworkUri: String?,
+    uiState: AlbumDetailUiState,
+    layoutState: AlbumLayoutState,
+    actions: AlbumLayoutActions,
     lazyListState: LazyListState,
-    hazeState: HazeState,
-    selectedSongIds: Set<String>,
-    isSelectionMode: Boolean,
-    onArtistClick: (String, String?) -> Unit,
-    onPlaySong: (Song) -> Unit,
-    toggleSongSelection: (Song) -> Unit,
-    onMoreClick: (Offset, IntSize, Song) -> Unit,
-    bottomPadding: Dp,
-    statusBarTop: Dp
+    hazeState: HazeState
 ) {
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
             .fillMaxSize()
             .hazeSource(hazeState),
-        contentPadding = PaddingValues(bottom = bottomPadding),
+        contentPadding = PaddingValues(bottom = layoutState.bottomPadding),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         // Compact Header with Album Artwork Background + slight transparent black overlay (Square Shaped)
         item {
-            val keyId = album?.id ?: albumId
-            val effectiveArtworkUri = album?.artworkUri?.toString() ?: artworkUri
+            val keyId = uiState.album?.id ?: uiState.albumId
+            val effectiveArtworkUri = uiState.album?.artworkUri?.toString() ?: uiState.artworkUri
             val context = LocalContext.current
             val albumPlaceholder = rememberVectorPainter(Icons.Default.Album)
 
@@ -871,7 +793,7 @@ private fun AlbumDetailCompactContent(
 
                 AsyncImage(
                     model = request,
-                    contentDescription = album?.name ?: "Album Artwork",
+                    contentDescription = uiState.album?.name ?: "Album Artwork",
                     error = albumPlaceholder,
                     modifier = Modifier.matchParentSize(),
                     contentScale = ContentScale.Crop
@@ -889,7 +811,7 @@ private fun AlbumDetailCompactContent(
                         .fillMaxWidth()
                         .align(Alignment.BottomStart)
                         .padding(
-                            top = statusBarTop + 16.dp,
+                            top = layoutState.statusBarTop + 16.dp,
                             bottom = 20.dp,
                             start = 16.dp,
                             end = 16.dp
@@ -897,7 +819,7 @@ private fun AlbumDetailCompactContent(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     AutoResizedText(
-                        text = album?.name ?: "Loading Album...",
+                        text = uiState.album?.name ?: "Loading Album...",
                         style = MaterialTheme.typography.titleLarge,
                         maxLines = 2,
                         minFontSize = 18.sp,
@@ -907,16 +829,16 @@ private fun AlbumDetailCompactContent(
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    if (artistName != null && hasArtist) {
+                    if (layoutState.artistName != null && layoutState.hasArtist) {
                         Text(
-                            text = artistName,
+                            text = layoutState.artistName,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .clickable { primaryArtist?.let { onArtistClick(it.id, it.imageUrl) } }
+                                .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
                                 .basicMarquee()
                         )
                     }
@@ -927,8 +849,8 @@ private fun AlbumDetailCompactContent(
         // Album detail summary outside of image, above list, left aligned
         item {
             AlbumDetailsSummary(
-                album = album,
-                songs = songs,
+                album = uiState.album,
+                songs = uiState.songs,
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 4.dp),
                 textAlign = TextAlign.Start
@@ -937,23 +859,23 @@ private fun AlbumDetailCompactContent(
 
         // Songs List starting on actual normal background
         albumSongsListItems(
-            songsByDisc = songsByDisc,
-            hasMultipleDiscs = hasMultipleDiscs,
-            songs = songs,
-            selectedSongIds = selectedSongIds,
-            isSelectionMode = isSelectionMode,
-            onPlaySong = onPlaySong,
-            toggleSongSelection = toggleSongSelection,
-            onMoreClick = onMoreClick
+            songsByDisc = layoutState.songsByDisc,
+            hasMultipleDiscs = layoutState.hasMultipleDiscs,
+            songs = uiState.songs,
+            selectedSongIds = layoutState.selectedSongIds,
+            isSelectionMode = layoutState.isSelectionMode,
+            onPlaySong = actions.onPlaySong,
+            toggleSongSelection = actions.onToggleSongSelection,
+            onMoreClick = actions.onMoreClick
         )
 
         // Featured Artists
-        if (featuredArtists.isNotEmpty()) {
+        if (uiState.featuredArtists.isNotEmpty()) {
             item {
                 FeaturedArtistsSection(
-                    featuredArtists = featuredArtists,
-                    playbackState = playbackState,
-                    onArtistClick = onArtistClick
+                    featuredArtists = uiState.featuredArtists,
+                    playbackState = uiState.playbackState,
+                    onArtistClick = actions.onArtistClick
                 )
             }
         }
@@ -1145,169 +1067,6 @@ private fun LazyListScope.albumSongsListItems(
     }
 }
 
-@Composable
-fun SongCardItem(
-    song: Song,
-    trackIndex: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    cardColor: Color = Color.Transparent,
-    isCurrentSong: Boolean = false,
-    onAddToQueue: ((Offset, IntSize) -> Unit)? = null,
-    isSelected: Boolean = false,
-    isSelectionMode: Boolean = false,
-    onLongClick: () -> Unit = {}
-) {
-    val containerColor = when {
-        isSelected -> MaterialTheme.colorScheme.secondaryContainer
-        isCurrentSong -> MaterialTheme.colorScheme.primaryContainer
-        else -> cardColor
-    }
-
-    val titleColor = when {
-        isSelected -> MaterialTheme.colorScheme.onSecondaryContainer
-        isCurrentSong -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.onSurface
-    }
-
-    val artistColor = when {
-        isSelected -> MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-        isCurrentSong -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-        else -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    val trackNumberColor = when {
-        isSelected -> MaterialTheme.colorScheme.primary
-        isCurrentSong -> MaterialTheme.colorScheme.onPrimaryContainer
-        else -> MaterialTheme.colorScheme.primary
-    }
-
-    val itemShape = when {
-        isSelected || isCurrentSong -> RoundedCornerShape(20.dp)
-        else -> RoundedCornerShape(16.dp)
-    }
-
-    var itemCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val view = LocalView.current
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (isSelected) {
-                    Modifier.border(
-                        width = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = itemShape
-                    )
-                } else Modifier
-            )
-            .clip(itemShape)
-            .combinedClickable(
-                onClick = {
-                    if (isSelectionMode) {
-                        onLongClick()
-                    } else {
-                        onClick()
-                    }
-                },
-                onLongClick = {
-                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    onLongClick()
-                }
-            ),
-        shape = itemShape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Track number container
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .onGloballyPositioned { coords ->
-                        itemCoordinates = coords
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                if (isSelected) {
-                    Icon(
-                        imageVector = Icons.Default.Check,
-                        contentDescription = "Selected",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                } else {
-                    Text(
-                        text = (song.trackNumber ?: trackIndex).toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = trackNumberColor,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Song name and artist
-            Column(modifier = Modifier.weight(1f)) {
-                val displayArtist = remember(song.artistsDisplayString, song.artist) {
-                    song.artistsDisplayString.ifBlank { song.artist.ifBlank { "Unknown Artist" } }
-                }
-
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = displayArtist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = artistColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (isSelectionMode) {
-                IconButton(onClick = onLongClick) {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Default.CheckCircle else Icons.Default.RadioButtonUnchecked,
-                        contentDescription = if (isSelected) "Selected" else "Unselected",
-                        tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else if (onAddToQueue != null) {
-                IconButton(
-                    onClick = {
-                        val offset = itemCoordinates?.positionInRoot() ?: Offset.Zero
-                        val size = itemCoordinates?.size ?: IntSize(100, 100)
-                        onAddToQueue(offset, size)
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        contentDescription = "Add to Queue",
-                        tint = if (isCurrentSong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        }
-    }
-}
-
 private fun formatAlbumTotalTime(totalDurationMs: Long): String {
     if (totalDurationMs <= 0) return ""
     val totalMinutes = ceil(totalDurationMs / 60000.0).toLong()
@@ -1470,14 +1229,18 @@ private fun AlbumDetailScreenPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             AlbumDetailContent(
-                album = samplePreviewAlbum,
-                primaryArtist = samplePreviewPrimaryArtist,
-                songs = samplePreviewSongsMultiDisc,
-                featuredArtists = samplePreviewFeaturedArtists,
-                playbackState = samplePreviewPlaybackState,
-                playlists = samplePreviewPlaylists,
-                onBack = {},
-                onArtistClick = { _, _ -> }
+                uiState = AlbumDetailUiState(
+                    album = samplePreviewAlbum,
+                    primaryArtist = samplePreviewPrimaryArtist,
+                    songs = samplePreviewSongsMultiDisc,
+                    featuredArtists = samplePreviewFeaturedArtists,
+                    playbackState = samplePreviewPlaybackState,
+                    playlists = samplePreviewPlaylists
+                ),
+                actions = AlbumDetailActions(
+                    onBack = {},
+                    onArtistClick = { _, _ -> }
+                )
             )
         }
     }

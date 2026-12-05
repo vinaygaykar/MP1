@@ -1,11 +1,9 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
-import android.app.Activity
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -33,8 +31,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,10 +42,8 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -70,10 +64,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -92,8 +82,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -110,6 +98,7 @@ import io.github.vinaygaykar.mp1.ui.components.MediaItemListItem
 import io.github.vinaygaykar.mp1.ui.components.RollingNumberText
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.SongListItemTrailingContent
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
@@ -162,7 +151,6 @@ fun QueueBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @Composable
 fun QueueBottomSheetContent(
     queueState: QueueUiState,
@@ -173,26 +161,7 @@ fun QueueBottomSheetContent(
     onDismiss: () -> Unit = {},
     initialSelectedIndices: Set<Int> = emptySet()
 ) {
-    val context = LocalContext.current
-    val activity = context as? Activity
-    val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-    val widthClass = windowSizeClass?.widthSizeClass
-    val heightClass = windowSizeClass?.heightSizeClass
-
-    val isWideWindow = if (widthClass != null) {
-        widthClass != WindowWidthSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    }
-
-    val isCompactHeight = if (heightClass != null) {
-        heightClass == WindowHeightSizeClass.Compact
-    } else {
-        val configuration = LocalConfiguration.current
-        configuration.screenHeightDp < 500
-    }
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
     when {
         isWideWindow -> {
@@ -262,27 +231,7 @@ private fun QueueHeaderTitle(
     }
 }
 
-@Composable
-private fun DismissIconButton(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalIconButton(
-        onClick = onDismiss,
-        modifier = modifier.size(32.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
-            contentColor = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowDown,
-            contentDescription = "Dismiss",
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
+
 
 @Composable
 private fun QueueBottomBar(
@@ -301,24 +250,11 @@ private fun QueueBottomBar(
     onRemoveOthersFromQueue: () -> Unit = {},
     onPlayNext: () -> Unit = {}
 ) {
-    val configuration = LocalConfiguration.current
-    val maxBottomBarHeight = configuration.screenHeightDp.dp * 0.30f
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(max = maxBottomBarHeight)
-            .animateContentSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+    CollapsibleBottomBar(
+        isExpanded = isExpanded,
+        onKebabClick = onKebabClick,
+        modifier = modifier,
+        collapsedContent = {
             if (isSelectionMode) {
                 QueueMultiSelectBottomBarContent(
                     isExpanded = isExpanded,
@@ -330,115 +266,81 @@ private fun QueueBottomBar(
                     onPlayNext = onPlayNext
                 )
             } else {
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center
+                FilledTonalIconButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
                 ) {
-                    if (!isExpanded) {
-                        // Button 1: Shuffle Toggle (Center Aligned when collapsed)
-                        FilledTonalIconButton(
-                            onClick = onShuffleToggle,
-                            enabled = isShuffleEnabled,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                                contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-
-                    // Button 2: Kebab / Chevron Toggle (Right Aligned in same position)
-                    FilledTonalIconButton(
-                        onClick = onKebabClick,
-                        modifier = Modifier
-                            .size(48.dp)
-                            .align(Alignment.CenterEnd),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowDown else Icons.Default.MoreHoriz,
-                            contentDescription = if (isExpanded) "Collapse Options" else "More Options",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        },
+        expandedContent = {
+            if (!isSelectionMode) {
+                FilledTonalButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
 
-                if (isExpanded) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp)
-                    ) {
-                        FilledTonalButton(
-                            onClick = onShuffleToggle,
-                            enabled = isShuffleEnabled,
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        FilledTonalButton(
-                            onClick = {
-                                onClearQueue()
-                                onKebabClick()
-                            },
-                            enabled = isClearEnabled,
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ClearAll,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Clear all",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
+                FilledTonalButton(
+                    onClick = {
+                        onClearQueue()
+                        onKebabClick()
+                    },
+                    enabled = isClearEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ClearAll,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Clear all",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -902,6 +804,28 @@ private fun QueueCompactHeader(
 
             Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+private fun DismissIconButton(
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalIconButton(
+        onClick = onDismiss,
+        modifier = modifier.size(32.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
+            contentColor = MaterialTheme.colorScheme.primary
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.KeyboardArrowDown,
+            contentDescription = "Dismiss",
+            modifier = Modifier.size(20.dp)
+        )
     }
 }
 
@@ -1506,32 +1430,12 @@ private fun QueueRightPaneBar(
     onRemoveOthersFromQueue: () -> Unit = {},
     onPlayNext: () -> Unit = {}
 ) {
-    val configuration = LocalConfiguration.current
-    val constantPaneWidth = configuration.screenWidthDp.dp * 0.40f
-
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        modifier = modifier
-            .fillMaxHeight()
-            .width(constantPaneWidth)
-            .animateContentSize()
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxHeight()
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .statusBarsPadding()
-                .navigationBarsPadding()
-                .windowInsetsPadding(
-                    WindowInsets.displayCutout.only(WindowInsetsSides.End)
-                )
-                .padding(vertical = 12.dp, horizontal = 16.dp),
-            horizontalAlignment = Alignment.End,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            DismissIconButton(onDismiss = onDismiss)
-
+    CollapsibleRightPaneBar(
+        isExpanded = isExpanded,
+        onKebabClick = onKebabClick,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        collapsedContent = {
             if (isSelectionMode) {
                 QueueMultiSelectRightPaneContent(
                     isExpanded = isExpanded,
@@ -1543,124 +1447,81 @@ private fun QueueRightPaneBar(
                     onPlayNext = onPlayNext
                 )
             } else {
-                if (!isExpanded) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.wrapContentWidth()
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = onShuffleToggle,
-                            enabled = isShuffleEnabled,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                                contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                FilledTonalIconButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier.size(48.dp),
+                    shape = CircleShape,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+        },
+        expandedContent = {
+            if (!isSelectionMode) {
+                FilledTonalButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
 
-                        FilledTonalIconButton(
-                            onClick = onKebabClick,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.MoreHoriz,
-                                contentDescription = "More Options",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
-                        modifier = Modifier.wrapContentWidth()
-                    ) {
-                        FilledTonalButton(
-                            onClick = onShuffleToggle,
-                            enabled = isShuffleEnabled,
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        ) {
-                            Icon(
-                                painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        FilledTonalButton(
-                            onClick = {
-                                onClearQueue()
-                                onKebabClick()
-                            },
-                            enabled = isClearEnabled,
-                            modifier = Modifier
-                                .wrapContentWidth()
-                                .height(48.dp),
-                            shape = RoundedCornerShape(24.dp),
-                            colors = ButtonDefaults.filledTonalButtonColors(
-                                containerColor = MaterialTheme.colorScheme.errorContainer,
-                                contentColor = MaterialTheme.colorScheme.onErrorContainer
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ClearAll,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "Clear all",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-
-                        FilledTonalIconButton(
-                            onClick = onKebabClick,
-                            modifier = Modifier.size(48.dp),
-                            shape = CircleShape,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
-                                contentDescription = "Collapse Options",
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
-                    }
+                FilledTonalButton(
+                    onClick = {
+                        onClearQueue()
+                        onKebabClick()
+                    },
+                    enabled = isClearEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.ClearAll,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Clear all",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }
-    }
+    )
 }
 
 @Composable

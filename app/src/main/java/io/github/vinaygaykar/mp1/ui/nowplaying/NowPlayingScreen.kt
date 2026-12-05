@@ -1,7 +1,6 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -67,10 +66,6 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
-import androidx.compose.material3.windowsizeclass.WindowHeightSizeClass
-import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
-import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -127,6 +122,7 @@ import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
 import io.github.vinaygaykar.mp1.playback.session.PlaybackSessionContract
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.library.DragValue
 import io.github.vinaygaykar.mp1.ui.library.calculateAngle
 import io.github.vinaygaykar.mp1.ui.library.formatTime
@@ -136,7 +132,6 @@ import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3WindowSizeClassApi::class)
 @SuppressLint("DiscouragedApi", "InternalInsetResource")
 @Composable
 fun NowPlayingScreen(
@@ -247,23 +242,7 @@ fun NowPlayingScreen(
         val startPadding = lerp(rawStartPadding, 0.dp, state.progress)
         val endPadding = lerp(rawEndPadding, 0.dp, state.progress)
 
-        val activity = context as? Activity
-        val windowSizeClass = activity?.let { calculateWindowSizeClass(it) }
-
-        val widthClass = windowSizeClass?.widthSizeClass
-        val heightClass = windowSizeClass?.heightSizeClass
-
-        val isWideWindow = if (widthClass != null) {
-            widthClass != WindowWidthSizeClass.Compact
-        } else {
-            screenWidth >= 600.dp
-        }
-
-        val isCompactHeight = if (heightClass != null) {
-            heightClass == WindowHeightSizeClass.Compact
-        } else {
-            screenHeight < 500.dp
-        }
+        val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
         val rightPaneWidth = if (isWideWindow) 64.dp else 0.dp
         val availableWidth = if (isWideWindow) screenWidth - rightPaneWidth else screenWidth
@@ -374,7 +353,6 @@ fun NowPlayingScreen(
                             playbackControls = playbackControls,
                             queueControls = queueControls,
                             lyricsControls = lyricsControls,
-                            visualizerState = visualizerState,
                             recordSize = recordSize,
                             artworkSize = artworkSize,
                             startPadding = startPadding,
@@ -384,10 +362,8 @@ fun NowPlayingScreen(
                             screenWidth = screenWidth,
                             peekHeight = peekHeight,
                             overlayAlpha = overlayAlpha,
-                            scrubFactor = scrubFactor,
                             controlsAlpha = controlsAlpha,
                             expandedAlpha = expandedAlpha,
-                            onAlbumClick = onAlbumClick,
                             onArtistClick = onArtistClick,
                             onMiniPlayerPositioned = onMiniPlayerPositioned
                         )
@@ -459,7 +435,6 @@ private fun NowPlayingCompactContent(
     playbackControls: PlaybackControls,
     queueControls: QueueControls,
     lyricsControls: LyricsControls,
-    visualizerState: VisualizerState,
     recordSize: Dp,
     artworkSize: Dp,
     startPadding: Dp,
@@ -469,10 +444,8 @@ private fun NowPlayingCompactContent(
     screenWidth: Dp,
     peekHeight: Dp,
     overlayAlpha: Float,
-    scrubFactor: Float,
     controlsAlpha: Float,
     expandedAlpha: Float,
-    onAlbumClick: (String) -> Unit = {},
     onMiniPlayerPositioned: ((Offset) -> Unit)?,
     onArtistClick: (String) -> Unit
 ) {
@@ -1842,8 +1815,7 @@ fun NowPlayingVinylPager(
                                     }
                                 }
                                 .scale(state.scale.value * 0.85f),
-                            isScrubbing = page == state.currentTrackPageIndex && state.isDraggingScrub,
-                            isDraggingArtwork = page == state.currentTrackPageIndex && state.isDraggingArtwork
+                            isScrubbing = page == state.currentTrackPageIndex && state.isDraggingScrub
                         )
                     }
                 }
@@ -1875,8 +1847,7 @@ fun NowPlayingVinylPager(
                             )
                         }
                         .scale(state.scale.value * 0.85f),
-                    isScrubbing = false,
-                    isDraggingArtwork = false
+                    isScrubbing = false
                 )
             }
         }
@@ -1958,7 +1929,6 @@ fun RecordSurface(
     modifier: Modifier = Modifier,
     lineColor: Color = Color.Transparent,
     isScrubbing: Boolean = false,
-    isDraggingArtwork: Boolean = false,
     isSwitchingTrack: Boolean = false,
     isPlaying: Boolean = true
 ) {

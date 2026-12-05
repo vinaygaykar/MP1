@@ -107,6 +107,7 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
 import io.github.vinaygaykar.mp1.domain.models.Song
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -135,8 +136,7 @@ fun SongsMultiSelectOverlay(
 ) {
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-    val isCompact = !isLandscape && configuration.screenHeightDp < 600
+    val (isLandscape, isCompact) = rememberWindowLayoutInfo()
 
     val displaySongs = remember(songs, isLandscape, isExpanded) {
         if (isLandscape && !isExpanded) {
