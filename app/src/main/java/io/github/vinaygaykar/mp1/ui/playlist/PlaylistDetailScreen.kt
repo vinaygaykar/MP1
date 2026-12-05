@@ -1,10 +1,6 @@
 package io.github.vinaygaykar.mp1.ui.playlist
 
-import android.os.Bundle
 import android.view.HapticFeedbackConstants
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -52,31 +48,23 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -84,9 +72,7 @@ import coil.compose.AsyncImage
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
-import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlin.math.ceil
 
 private fun getDeterministicVibrantSeedColor(title: String): Color {
@@ -149,8 +135,6 @@ fun PlaylistDetailScreen(
             } else null
         }
 
-        var miniPlayerTargetOffset by remember { mutableStateOf<Offset?>(null) }
-
         LaunchedEffect(playbackState.trackTitle) {
             onMiniPlayerCollapseChange(false)
         }
@@ -173,31 +157,10 @@ fun PlaylistDetailScreen(
             }
         }
 
-        val flyingArtworks = remember { mutableStateListOf<FlyingArtworkItem>() }
-        var rootOffsetInWindow by remember { mutableStateOf(Offset.Zero) }
-        var rootSize by remember { mutableStateOf(IntSize.Zero) }
-
-        val handleAddToQueue: (Song, Offset, IntSize) -> Unit = { song, offset, size ->
-            viewModel.addToQueue(song)
-            if (isPlayerActive) {
-                flyingArtworks.add(
-                    FlyingArtworkItem(
-                        artworkUri = song.artworkUri,
-                        startOffset = offset,
-                        startSize = size
-                    )
-                )
-            }
-        }
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection)
-                .onGloballyPositioned { coords ->
-                    rootOffsetInWindow = coords.positionInRoot()
-                    rootSize = coords.size
-                }
         ) {
             val navBarsPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val bottomPadding = if (isPlayerActive) 72.dp + navBarsPadding else navBarsPadding + 16.dp
@@ -349,7 +312,7 @@ fun PlaylistDetailScreen(
                                 song = song,
                                 isCurrentSong = isCurrentSong,
                                 onClick = { viewModel.playSong(song) },
-                                onAddToQueue = { offset, size -> handleAddToQueue(song, offset, size) }
+                                onAddToQueue = { viewModel.addToQueue(song) }
                             )
                         }
                     }
@@ -364,7 +327,7 @@ private fun PlaylistSongCardItem(
     song: Song,
     isCurrentSong: Boolean,
     onClick: () -> Unit,
-    onAddToQueue: ((Offset, IntSize) -> Unit)?,
+    onAddToQueue: (() -> Unit)?,
     modifier: Modifier = Modifier,
     cardColor: Color = Color.Transparent
 ) {
@@ -392,7 +355,6 @@ private fun PlaylistSongCardItem(
         RoundedCornerShape(16.dp)
     }
 
-    var itemCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     val view = LocalView.current
 
     Card(
@@ -416,10 +378,7 @@ private fun PlaylistSongCardItem(
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                    .onGloballyPositioned { coords ->
-                        itemCoordinates = coords
-                    },
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                 contentAlignment = Alignment.Center
             ) {
                 if (song.artworkUri != null) {
@@ -467,9 +426,7 @@ private fun PlaylistSongCardItem(
             if (onAddToQueue != null) {
                 IconButton(
                     onClick = {
-                        val offset = itemCoordinates?.positionInRoot() ?: Offset.Zero
-                        val size = itemCoordinates?.size ?: IntSize(100, 100)
-                        onAddToQueue(offset, size)
+                        onAddToQueue()
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     }
                 ) {

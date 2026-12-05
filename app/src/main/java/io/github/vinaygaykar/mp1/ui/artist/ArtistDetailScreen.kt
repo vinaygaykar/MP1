@@ -78,9 +78,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -99,8 +96,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -113,7 +108,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -132,8 +126,6 @@ import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
@@ -766,61 +758,13 @@ private fun ArtistDetailPortraitContent(
 
     val sectionFlags = rememberArtistSectionFlags(uiState, layoutState)
 
-    var miniPlayerBulgeTrigger by remember { mutableLongStateOf(0L) }
-    var miniPlayerTargetOffset by remember { mutableStateOf<Offset?>(null) }
-
     val nestedScrollConnection = rememberMiniPlayerCollapseScrollConnection(actions.onMiniPlayerCollapseChange)
-
-    val flyingArtworks = remember { mutableStateListOf<FlyingArtworkItem>() }
-    var rootOffsetInWindow by remember { mutableStateOf(Offset.Zero) }
-    var rootSize by remember { mutableStateOf(IntSize.Zero) }
-
-    val density = LocalDensity.current
 
     Box(
         modifier = modifier
             .fillMaxSize()
             .nestedScroll(nestedScrollConnection)
-            .onGloballyPositioned { coords ->
-                rootOffsetInWindow = coords.positionInRoot()
-                rootSize = coords.size
-            }
     ) {
-        val targetSizePx = with(density) { 56.dp.toPx() }
-        val peekHeightPx = with(density) { 72.dp.toPx() }
-
-        val targetX = if (rootSize.width > 0) {
-            (rootSize.width.toFloat() / 2f) - (targetSizePx / 2f)
-        } else {
-            val displayMetrics = context.resources.displayMetrics
-            (displayMetrics.widthPixels.toFloat() / 2f) - (targetSizePx / 2f)
-        }
-
-        val currentMiniPlayerTargetOffset = miniPlayerTargetOffset
-        val targetY = if (currentMiniPlayerTargetOffset != null) {
-            (currentMiniPlayerTargetOffset.y - rootOffsetInWindow.y) + (peekHeightPx / 2f) - (targetSizePx / 2f)
-        } else if (rootSize.height > 0) {
-            rootSize.height.toFloat() - (peekHeightPx / 2f) - (targetSizePx / 2f)
-        } else {
-            val displayMetrics = context.resources.displayMetrics
-            displayMetrics.heightPixels.toFloat() - (peekHeightPx / 2f) - (targetSizePx / 2f)
-        }
-
-        val targetLocalOffset = Offset(targetX, targetY)
-
-        flyingArtworks.forEach { item ->
-            key(item.id) {
-                FlyingArtworkOverlay(
-                    item = item,
-                    rootOffset = rootOffsetInWindow,
-                    targetOffsetInLocal = targetLocalOffset,
-                    onAnimationComplete = {
-                        miniPlayerBulgeTrigger = System.currentTimeMillis()
-                        flyingArtworks.remove(item)
-                    }
-                )
-            }
-        }
 
         val portraitScrollState = rememberScrollState()
 

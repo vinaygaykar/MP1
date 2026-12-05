@@ -272,10 +272,6 @@ fun MainScreen(
                                         bottomPadding = bottomPadding,
                                         isSplashActive = isSplashActive,
                                         isNowPlayingExpanded = expansionProgress.floatValue > 0.1f,
-                                        miniPlayerTargetOffset = miniPlayerTargetOffset,
-                                        onBulgeMiniPlayer = {
-                                            miniPlayerBulgeTrigger = System.currentTimeMillis()
-                                        },
                                         onSearchClick = { navController.navigate(Screen.Search.route) },
                                         onSettingsClick = { navController.navigate(Screen.Settings.route) },
                                         onOpenScanLocations = { navController.navigate("scan_locations") },

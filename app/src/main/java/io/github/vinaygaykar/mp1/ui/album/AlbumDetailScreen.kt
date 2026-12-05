@@ -5,7 +5,6 @@ import android.content.res.Configuration
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.border
@@ -69,9 +68,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -90,7 +86,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -114,8 +109,6 @@ import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.artist.CollaboratorArtistCard
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
@@ -293,9 +286,6 @@ fun AlbumDetailContent(
         }
         val hasMultipleDiscs = songsByDisc.size > 1
 
-        var miniPlayerBulgeTrigger by remember { mutableLongStateOf(0L) }
-        var miniPlayerTargetOffset by remember { mutableStateOf<Offset?>(null) }
-
         LaunchedEffect(playbackState.trackTitle) {
             onMiniPlayerCollapseChange(false)
         }
@@ -318,56 +308,11 @@ fun AlbumDetailContent(
             }
         }
 
-        val flyingArtworks = remember { mutableStateListOf<FlyingArtworkItem>() }
-        var rootOffsetInWindow by remember { mutableStateOf(Offset.Zero) }
-        var rootSize by remember { mutableStateOf(IntSize.Zero) }
-
-        val density = LocalDensity.current
-
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(nestedScrollConnection)
-                .onGloballyPositioned { coords ->
-                    rootOffsetInWindow = coords.positionInRoot()
-                    rootSize = coords.size
-                }
         ) {
-            val targetSizePx = with(density) { 56.dp.toPx() }
-            val peekHeightPx = with(density) { 72.dp.toPx() }
-
-            val targetX = if (rootSize.width > 0) {
-                (rootSize.width.toFloat() / 2f) - (targetSizePx / 2f)
-            } else {
-                val displayMetrics = context.resources.displayMetrics
-                (displayMetrics.widthPixels.toFloat() / 2f) - (targetSizePx / 2f)
-            }
-
-            val currentMiniPlayerTargetOffset = miniPlayerTargetOffset
-            val targetY = if (currentMiniPlayerTargetOffset != null) {
-                (currentMiniPlayerTargetOffset.y - rootOffsetInWindow.y) + (peekHeightPx / 2f) - (targetSizePx / 2f)
-            } else if (rootSize.height > 0) {
-                rootSize.height.toFloat() - (peekHeightPx / 2f) - (targetSizePx / 2f)
-            } else {
-                val displayMetrics = context.resources.displayMetrics
-                displayMetrics.heightPixels.toFloat() - (peekHeightPx / 2f) - (targetSizePx / 2f)
-            }
-
-            val targetLocalOffset = Offset(targetX, targetY)
-
-            flyingArtworks.forEach { item ->
-                key(item.id) {
-                    FlyingArtworkOverlay(
-                        item = item,
-                        rootOffset = rootOffsetInWindow,
-                        targetOffsetInLocal = targetLocalOffset,
-                        onAnimationComplete = {
-                            miniPlayerBulgeTrigger = System.currentTimeMillis()
-                            flyingArtworks.remove(item)
-                        }
-                    )
-                }
-            }
 
             val navBarBottom =
                 WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -866,7 +811,6 @@ private fun AlbumDetailLandscapeContent(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun AlbumDetailCompactContent(
     album: Album?,

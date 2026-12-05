@@ -39,8 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,7 +52,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
@@ -64,8 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkItem
-import io.github.vinaygaykar.mp1.ui.components.FlyingArtworkOverlay
 import io.github.vinaygaykar.mp1.ui.components.NoticeBanner
 import io.github.vinaygaykar.mp1.ui.library.DragValue
 import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
@@ -81,8 +76,6 @@ fun LibraryScreenV2(
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
-    miniPlayerTargetOffset: Offset? = null,
-    onBulgeMiniPlayer: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onOpenScanLocations: () -> Unit = {},
@@ -137,9 +130,7 @@ fun LibraryScreenV2(
             bottomPadding = bottomPadding,
             isSplashActive = isSplashActive,
             isNowPlayingExpanded = isNowPlayingExpanded,
-            miniPlayerTargetOffset = miniPlayerTargetOffset,
             onDismissImportError = { viewModel.clearImportError() },
-            onBulgeMiniPlayer = onBulgeMiniPlayer,
             onSearchClick = onSearchClick,
             onSettingsClick = onSettingsClick,
             onOpenScanLocations = onOpenScanLocations,
@@ -178,9 +169,7 @@ fun LibraryContentV2(
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
-    miniPlayerTargetOffset: Offset? = null,
     onDismissImportError: () -> Unit = {},
-    onBulgeMiniPlayer: () -> Unit = {},
     onSearchClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
     onOpenScanLocations: () -> Unit = {},
@@ -204,9 +193,7 @@ fun LibraryContentV2(
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
 
-    val flyingArtworks = remember { mutableStateListOf<FlyingArtworkItem>() }
     var rootSize by remember { mutableStateOf(IntSize.Zero) }
-    var rootOffsetInWindow by remember { mutableStateOf(Offset.Zero) }
 
     val importPlaylistLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -340,41 +327,9 @@ fun LibraryContentV2(
             .clipToBounds()
             .background(MaterialTheme.colorScheme.surface)
             .onGloballyPositioned { coords ->
-                rootOffsetInWindow = coords.positionInRoot()
                 rootSize = coords.size
             }
     ) {
-        val targetX = if (miniPlayerTargetOffset != null) {
-            miniPlayerTargetOffset.x - rootOffsetInWindow.x
-        } else {
-            rootSize.width.toFloat() - with(density) { (8.dp + 20.dp + 56.dp).toPx() }
-        }
-
-        val targetY = if (miniPlayerTargetOffset != null) {
-            miniPlayerTargetOffset.y - rootOffsetInWindow.y
-        } else if (rootSize.height > 0) {
-            rootSize.height.toFloat() - with(density) { (bottomPadding + 64.dp).toPx() }
-        } else {
-            val displayMetrics = context.resources.displayMetrics
-            displayMetrics.heightPixels.toFloat() - with(density) { (bottomPadding + 64.dp).toPx() }
-        }
-
-        val targetLocalOffset = Offset(targetX, targetY)
-
-        flyingArtworks.forEach { item ->
-            key(item.id) {
-                FlyingArtworkOverlay(
-                    item = item,
-                    rootOffset = rootOffsetInWindow,
-                    targetOffsetInLocal = targetLocalOffset,
-                    onAnimationComplete = {
-                        onBulgeMiniPlayer()
-                        flyingArtworks.remove(item)
-                    }
-                )
-            }
-        }
-
         val dragOffset = try {
             anchoredDraggableState.requireOffset()
         } catch (_: Exception) {
