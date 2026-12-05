@@ -11,9 +11,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -54,10 +56,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CloseFullscreen
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.AlertDialog
@@ -84,6 +88,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -129,6 +134,8 @@ fun LyricsScreen(
     initialShowSearchDialog: Boolean = false,
     onDismiss: () -> Unit = {}
 ) {
+    var isImmersiveMode by rememberSaveable { mutableStateOf(false) }
+
     val lyrics = remember(lyricsState) {
         if (lyricsState is LyricsUiState.Success) {
             LyricsParser.parse(lyricsState.lyrics, lyricsState.isSynced)
@@ -179,6 +186,8 @@ fun LyricsScreen(
                 actions = actions,
                 onSeek = onSeek,
                 onSearchClick = { showSearchDialog = true },
+                isImmersiveMode = isImmersiveMode,
+                onImmersiveModeChange = { isImmersiveMode = it },
                 onDismiss = onDismiss
             )
         }
@@ -191,6 +200,8 @@ fun LyricsScreen(
                 actions = actions,
                 onSeek = onSeek,
                 onSearchClick = { showSearchDialog = true },
+                isImmersiveMode = isImmersiveMode,
+                onImmersiveModeChange = { isImmersiveMode = it },
                 onDismiss = onDismiss
             )
         }
@@ -203,6 +214,8 @@ fun LyricsScreen(
                 actions = actions,
                 onSeek = onSeek,
                 onSearchClick = { showSearchDialog = true },
+                isImmersiveMode = isImmersiveMode,
+                onImmersiveModeChange = { isImmersiveMode = it },
                 onDismiss = onDismiss
             )
         }
@@ -281,6 +294,8 @@ private fun LyricsPortraitContent(
     actions: LyricsControls,
     onSeek: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    isImmersiveMode: Boolean,
+    onImmersiveModeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -288,67 +303,93 @@ private fun LyricsPortraitContent(
     var isTitleVisible by remember { mutableStateOf(true) }
     var isBottomBarVisible by remember { mutableStateOf(true) }
 
-    BackHandler(enabled = isKebabExpanded) {
-        isKebabExpanded = false
+    BackHandler(enabled = isImmersiveMode || isKebabExpanded) {
+        if (isKebabExpanded) {
+            isKebabExpanded = false
+        } else if (isImmersiveMode) {
+            onImmersiveModeChange(false)
+        }
     }
 
-    Column(
+    Box(
         modifier = modifier.fillMaxSize()
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxSize()
         ) {
-            val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val topBarPadding = topInset + 72.dp
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val topBarPadding = if (isImmersiveMode) 24.dp else topInset + 72.dp
+                val bottomPadding = if (isImmersiveMode) 24.dp else 88.dp
 
-            LyricsBodyContent(
-                lyricsState = lyricsState,
-                lyrics = lyrics,
-                progressState = progressState,
-                onSeek = onSeek,
-                onTitleVisibilityChange = { visible ->
-                    isTitleVisible = visible
-                    isBottomBarVisible = visible
-                },
-                contentPadding = PaddingValues(
-                    top = topBarPadding,
-                    bottom = 88.dp,
-                    start = 36.dp,
-                    end = 36.dp
-                ),
-                modifier = Modifier.fillMaxSize()
-            )
+                LyricsBodyContent(
+                    lyricsState = lyricsState,
+                    lyrics = lyrics,
+                    progressState = progressState,
+                    onSeek = onSeek,
+                    onTitleVisibilityChange = { visible ->
+                        if (!isImmersiveMode) {
+                            isTitleVisible = visible
+                            isBottomBarVisible = visible
+                        }
+                    },
+                    contentPadding = PaddingValues(
+                        top = topBarPadding,
+                        bottom = bottomPadding,
+                        start = 36.dp,
+                        end = 36.dp
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                )
+
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isImmersiveMode && isTitleVisible,
+                    enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
+                    exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+                ) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        LyricsHeader(
+                            playbackState = playbackState,
+                            onDismiss = onDismiss
+                        )
+                    }
+                }
+            }
 
             androidx.compose.animation.AnimatedVisibility(
-                visible = isTitleVisible,
-                enter = expandVertically(expandFrom = Alignment.Top) + fadeIn(),
-                exit = shrinkVertically(shrinkTowards = Alignment.Top) + fadeOut()
+                visible = !isImmersiveMode && (isBottomBarVisible || isKebabExpanded),
+                enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surface,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    LyricsHeader(
-                        playbackState = playbackState,
-                        onDismiss = onDismiss
-                    )
-                }
+                LyricsBottomBar(
+                    lyricsState = lyricsState,
+                    onSaveLyrics = { actions.onSaveLyrics() },
+                    isExpanded = isKebabExpanded,
+                    onSearchClick = onSearchClick,
+                    onImmersiveClick = { onImmersiveModeChange(true) },
+                    onKebabClick = { isKebabExpanded = !isKebabExpanded }
+                )
             }
         }
 
         androidx.compose.animation.AnimatedVisibility(
-            visible = isBottomBarVisible || isKebabExpanded,
-            enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
+            visible = isImmersiveMode,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(24.dp)
         ) {
-            LyricsBottomBar(
-                lyricsState = lyricsState,
-                onSaveLyrics = { actions.onSaveLyrics() },
-                isExpanded = isKebabExpanded,
-                onSearchClick = onSearchClick,
-                onKebabClick = { isKebabExpanded = !isKebabExpanded }
+            ExitImmersiveButton(
+                onClick = { onImmersiveModeChange(false) }
             )
         }
     }
@@ -363,57 +404,91 @@ private fun LyricsCompactContent(
     actions: LyricsControls,
     onSeek: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    isImmersiveMode: Boolean,
+    onImmersiveModeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isKebabExpanded by remember { mutableStateOf(false) }
     var isBottomBarVisible by remember { mutableStateOf(true) }
 
-    BackHandler(enabled = isKebabExpanded) {
-        isKebabExpanded = false
+    BackHandler(enabled = isImmersiveMode || isKebabExpanded) {
+        if (isKebabExpanded) {
+            isKebabExpanded = false
+        } else if (isImmersiveMode) {
+            onImmersiveModeChange(false)
+        }
     }
 
-    Column(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .statusBarsPadding()
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxSize()
         ) {
-            LyricsBodyContent(
-                lyricsState = lyricsState,
-                lyrics = lyrics,
-                progressState = progressState,
-                onSeek = onSeek,
-                onTitleVisibilityChange = { visible ->
-                    isBottomBarVisible = visible
-                },
-                headerContent = {
-                    LyricsHeader(
-                        playbackState = playbackState,
-                        onDismiss = onDismiss,
-                        iconOnly = true
-                    )
-                },
-                contentPadding = PaddingValues(top = 12.dp, bottom = 88.dp, start = 24.dp, end = 24.dp),
-                modifier = Modifier.fillMaxSize()
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                LyricsBodyContent(
+                    lyricsState = lyricsState,
+                    lyrics = lyrics,
+                    progressState = progressState,
+                    onSeek = onSeek,
+                    onTitleVisibilityChange = { visible ->
+                        if (!isImmersiveMode) {
+                            isBottomBarVisible = visible
+                        }
+                    },
+                    headerContent = if (!isImmersiveMode) {
+                        {
+                            LyricsHeader(
+                                playbackState = playbackState,
+                                onDismiss = onDismiss,
+                                iconOnly = true
+                            )
+                        }
+                    } else null,
+                    contentPadding = PaddingValues(
+                        top = 12.dp,
+                        bottom = if (isImmersiveMode) 24.dp else 88.dp,
+                        start = 24.dp,
+                        end = 24.dp
+                    ),
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !isImmersiveMode && (isBottomBarVisible || isKebabExpanded),
+                enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
+                exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
+            ) {
+                LyricsBottomBar(
+                    lyricsState = lyricsState,
+                    onSaveLyrics = { actions.onSaveLyrics() },
+                    isExpanded = isKebabExpanded,
+                    onSearchClick = onSearchClick,
+                    onImmersiveClick = { onImmersiveModeChange(true) },
+                    onKebabClick = { isKebabExpanded = !isKebabExpanded }
+                )
+            }
         }
 
         androidx.compose.animation.AnimatedVisibility(
-            visible = isBottomBarVisible || isKebabExpanded,
-            enter = expandVertically(expandFrom = Alignment.Bottom) + fadeIn(),
-            exit = shrinkVertically(shrinkTowards = Alignment.Bottom) + fadeOut()
+            visible = isImmersiveMode,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(24.dp)
         ) {
-            LyricsBottomBar(
-                lyricsState = lyricsState,
-                onSaveLyrics = { actions.onSaveLyrics() },
-                isExpanded = isKebabExpanded,
-                onSearchClick = onSearchClick,
-                onKebabClick = { isKebabExpanded = !isKebabExpanded }
+            ExitImmersiveButton(
+                onClick = { onImmersiveModeChange(false) }
             )
         }
     }
@@ -428,100 +503,140 @@ private fun LyricsLandscapeContent(
     actions: LyricsControls,
     onSeek: (Long) -> Unit,
     onSearchClick: () -> Unit,
+    isImmersiveMode: Boolean,
+    onImmersiveModeChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var isKebabExpanded by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = isKebabExpanded) {
-        isKebabExpanded = false
+    BackHandler(enabled = isImmersiveMode || isKebabExpanded) {
+        if (isKebabExpanded) {
+            isKebabExpanded = false
+        } else if (isImmersiveMode) {
+            onImmersiveModeChange(false)
+        }
     }
 
     Surface(
         modifier = modifier.fillMaxSize(),
         color = MaterialTheme.colorScheme.surface
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .pointerInput(Unit) {
-                    detectVerticalDragGestures { _, _ -> }
-                }
-                .displayCutoutPadding()
+        Box(
+            modifier = Modifier.fillMaxSize()
         ) {
-            // Pane 1: Left Pane (Track Info)
-            Surface(
+            Row(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(0.25f)
-                    .statusBarsPadding()
-                    .navigationBarsPadding(),
-                color = MaterialTheme.colorScheme.surface
+                    .fillMaxSize()
+                    .pointerInput(Unit) {
+                        detectVerticalDragGestures { _, _ -> }
+                    }
+                    .displayCutoutPadding()
             ) {
-                Column(
+                // Pane 1: Left Pane (Track Info)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isImmersiveMode,
+                    enter = expandHorizontally() + fadeIn(),
+                    exit = shrinkHorizontally() + fadeOut(),
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Top
+                        .fillMaxHeight()
+                        .weight(0.25f)
                 ) {
-                    AsyncImage(
-                        model = playbackState.artworkUri,
-                        contentDescription = null,
+                    Surface(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .aspectRatio(1f)
-                            .clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
+                            .fillMaxSize()
+                            .statusBarsPadding()
+                            .navigationBarsPadding(),
+                        color = MaterialTheme.colorScheme.surface
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Top
+                        ) {
+                            AsyncImage(
+                                model = playbackState.artworkUri,
+                                contentDescription = null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .aspectRatio(1f)
+                                    .clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                            Spacer(modifier = Modifier.height(16.dp))
 
-                    Text(
-                        text = playbackState.trackTitle,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
-                    )
+                            Text(
+                                text = playbackState.trackTitle,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(4.dp))
 
-                    Text(
-                        text = playbackState.album,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.secondary,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center
+                            Text(
+                                text = playbackState.album,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.secondary,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                }
+
+                // Pane 2: Center Pane (Lyrics Text)
+                LyricsBodyContent(
+                    lyricsState = lyricsState,
+                    lyrics = lyrics,
+                    progressState = progressState,
+                    onSeek = onSeek,
+                    contentPadding = PaddingValues(horizontal = 48.dp, vertical = 24.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .weight(if (isImmersiveMode) 1f else 0.75f)
+                )
+
+                // Pane 3: Right Bar (collapsible/expandable right pane)
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isImmersiveMode,
+                    enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
+                    exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
+                ) {
+                    LyricsRightPaneBar(
+                        lyricsState = lyricsState,
+                        onSaveLyrics = { actions.onSaveLyrics() },
+                        isExpanded = isKebabExpanded,
+                        onSearchClick = onSearchClick,
+                        onImmersiveClick = { onImmersiveModeChange(true) },
+                        onKebabClick = { isKebabExpanded = !isKebabExpanded },
+                        onDismiss = onDismiss
                     )
                 }
             }
 
-            // Pane 2: Center Pane (Lyrics Text)
-            LyricsBodyContent(
-                lyricsState = lyricsState,
-                lyrics = lyrics,
-                progressState = progressState,
-                onSeek = onSeek,
-                contentPadding = PaddingValues(horizontal = 48.dp, vertical = 24.dp),
+            androidx.compose.animation.AnimatedVisibility(
+                visible = isImmersiveMode,
+                enter = fadeIn(),
+                exit = fadeOut(),
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .weight(0.75f)
-            )
-
-            // Pane 3: Right Bar (collapsible/expandable right pane)
-            LyricsRightPaneBar(
-                lyricsState = lyricsState,
-                onSaveLyrics = { actions.onSaveLyrics() },
-                isExpanded = isKebabExpanded,
-                onSearchClick = onSearchClick,
-                onKebabClick = { isKebabExpanded = !isKebabExpanded },
-                onDismiss = onDismiss
-            )
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .displayCutoutPadding()
+                    .padding(24.dp)
+            ) {
+                ExitImmersiveButton(
+                    onClick = { onImmersiveModeChange(false) }
+                )
+            }
         }
     }
 }
@@ -694,6 +809,7 @@ private fun LyricsBottomBar(
     onSaveLyrics: () -> Unit,
     isExpanded: Boolean,
     onSearchClick: () -> Unit,
+    onImmersiveClick: () -> Unit,
     onKebabClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -735,13 +851,29 @@ private fun LyricsBottomBar(
                             modifier = Modifier.size(48.dp),
                             shape = CircleShape,
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary
                             )
                         ) {
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search lyrics",
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+
+                        FilledTonalIconButton(
+                            onClick = onImmersiveClick,
+                            modifier = Modifier.size(48.dp),
+                            shape = CircleShape,
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.OpenInFull,
+                                contentDescription = "Immersive",
                                 modifier = Modifier.size(24.dp)
                             )
                         }
@@ -795,8 +927,8 @@ private fun LyricsBottomBar(
                             .height(48.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
                         )
                     ) {
                         Icon(
@@ -807,6 +939,33 @@ private fun LyricsBottomBar(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Search lyrics",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            onImmersiveClick()
+                            onKebabClick()
+                        },
+                        modifier = Modifier
+                            .wrapContentWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.OpenInFull,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Immersive",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -823,6 +982,7 @@ private fun LyricsRightPaneBar(
     onSaveLyrics: () -> Unit,
     isExpanded: Boolean,
     onSearchClick: () -> Unit,
+    onImmersiveClick: () -> Unit,
     onKebabClick: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
@@ -867,13 +1027,29 @@ private fun LyricsRightPaneBar(
                         modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search lyrics",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onImmersiveClick,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.OpenInFull,
+                            contentDescription = "Immersive",
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -919,8 +1095,8 @@ private fun LyricsRightPaneBar(
                             .height(48.dp),
                         shape = RoundedCornerShape(24.dp),
                         colors = ButtonDefaults.filledTonalButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            containerColor = MaterialTheme.colorScheme.secondary,
+                            contentColor = MaterialTheme.colorScheme.onSecondary
                         )
                     ) {
                         Icon(
@@ -931,6 +1107,33 @@ private fun LyricsRightPaneBar(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = "Search lyrics",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            onImmersiveClick()
+                            onKebabClick()
+                        },
+                        modifier = Modifier
+                            .wrapContentWidth()
+                            .height(48.dp),
+                        shape = RoundedCornerShape(24.dp),
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.OpenInFull,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "Immersive",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -954,6 +1157,28 @@ private fun LyricsRightPaneBar(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ExitImmersiveButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier.size(48.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Default.CloseFullscreen,
+            contentDescription = "Exit Immersive",
+            modifier = Modifier.size(24.dp)
+        )
     }
 }
 
