@@ -2,7 +2,6 @@ package io.github.vinaygaykar.mp1.ui.album
 
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -88,11 +87,12 @@ import io.github.vinaygaykar.mp1.ui.artist.CollaboratorArtistCard
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
-import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.components.rememberMultiSelectState
+import io.github.vinaygaykar.mp1.ui.components.rememberSongHeroOverlayState
 import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
-import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
-import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectionOverlay
+import io.github.vinaygaykar.mp1.ui.library.tabs.rememberPlaylistSelectionState
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
@@ -209,49 +209,15 @@ fun AlbumDetailContent(
     initialShowMultiSelectionSheet: Boolean = false
 ) {
     val hazeState = remember { HazeState() }
-    var activeOverlayData by remember { mutableStateOf<SongOverlayData?>(null) }
-    var selectedSongIds by remember(initialSelectedSongIds) { mutableStateOf(initialSelectedSongIds) }
-    val isSelectionMode = selectedSongIds.isNotEmpty()
-    var showMultiSelectionSheet by remember(initialShowMultiSelectionSheet) { mutableStateOf(initialShowMultiSelectionSheet) }
-    var showPlaylistSelectionSheet by remember { mutableStateOf(false) }
-    var showCreatePlaylistForSelectionDialog by remember { mutableStateOf(false) }
+    val multiSelectState = rememberMultiSelectState(initialSelectedSongIds, initialShowMultiSelectionSheet)
+    val heroOverlayState = rememberSongHeroOverlayState()
+    val playlistSelectionState = rememberPlaylistSelectionState()
 
-    val songsMap = remember(uiState.songs) { uiState.songs.associateBy { it.id } }
-    val selectedSongsInSelectionOrder = remember(songsMap, selectedSongIds) {
-        selectedSongIds.mapNotNull { songsMap[it] }
-    }
-
-    val isActionPopupOpen = isSelectionMode && showMultiSelectionSheet
-
-    // Back Handler Level 1: When expanded, back press collapses the overlay back to compact mode
-    BackHandler(enabled = isActionPopupOpen) {
-        showMultiSelectionSheet = false
-    }
-
-    // Back Handler Level 2: When collapsed in selection mode, back press exits selection mode and deselects all
-    BackHandler(enabled = isSelectionMode && !showMultiSelectionSheet) {
-        selectedSongIds = emptySet()
-    }
-
-    LaunchedEffect(isSelectionMode) {
-        if (!isSelectionMode) {
-            showMultiSelectionSheet = false
-        }
-    }
-
-    LaunchedEffect(activeOverlayData != null, isActionPopupOpen) {
-        if (activeOverlayData != null || isActionPopupOpen) {
+    LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen) {
+        if (heroOverlayState.isOpen || multiSelectState.isActionPopupOpen) {
             actions.onHideNowPlayingView()
         } else {
             actions.onShowNowPlayingView()
-        }
-    }
-
-    fun toggleSongSelection(song: Song) {
-        selectedSongIds = if (selectedSongIds.contains(song.id)) {
-            selectedSongIds - song.id
-        } else {
-            selectedSongIds + song.id
         }
     }
 
@@ -319,39 +285,29 @@ fun AlbumDetailContent(
             val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val bottomPadding = if (isPlayerActive) 72.dp + 16.dp + navBarBottom else 16.dp + navBarBottom
 
-            if (showCreatePlaylistForSelectionDialog) {
-                CreatePlaylistDialog(
-                    onDismiss = { showCreatePlaylistForSelectionDialog = false },
-                    onCreate = { name ->
-                        actions.onCreatePlaylistAndAddSongs(name, selectedSongsInSelectionOrder)
-                        selectedSongIds = emptySet()
-                    }
-                )
-            }
-
             val layoutState = remember(
-                artistName, hasArtist, songsByDisc, hasMultipleDiscs, selectedSongIds, isSelectionMode, bottomPadding, statusBarTop
+                artistName, hasArtist, songsByDisc, hasMultipleDiscs, multiSelectState.selectedSongIds, multiSelectState.isSelectionMode, bottomPadding, statusBarTop
             ) {
                 AlbumLayoutState(
                     artistName = artistName,
                     hasArtist = hasArtist,
                     songsByDisc = songsByDisc,
                     hasMultipleDiscs = hasMultipleDiscs,
-                    selectedSongIds = selectedSongIds,
-                    isSelectionMode = isSelectionMode,
+                    selectedSongIds = multiSelectState.selectedSongIds,
+                    isSelectionMode = multiSelectState.isSelectionMode,
                     bottomPadding = bottomPadding,
                     statusBarTop = statusBarTop
                 )
             }
 
-            val layoutActions = remember(actions) {
+            val layoutActions = remember(actions, multiSelectState, heroOverlayState) {
                 AlbumLayoutActions(
                     onBack = actions.onBack,
                     onArtistClick = actions.onArtistClick,
                     onPlaySong = actions.onPlaySong,
-                    onToggleSongSelection = { toggleSongSelection(it) },
+                    onToggleSongSelection = { multiSelectState.toggle(it) },
                     onMoreClick = { offset, size, song ->
-                        activeOverlayData = SongOverlayData(song, offset, size)
+                        heroOverlayState.show(song, offset, size)
                     }
                 )
             }
@@ -392,7 +348,7 @@ fun AlbumDetailContent(
                 }
 
                 // Floating Back Arrow
-                if (!isActionPopupOpen && !isWideWindow) {
+                if (!multiSelectState.isActionPopupOpen && !isWideWindow) {
                     FilledTonalIconButton(
                         onClick = actions.onBack,
                         modifier = Modifier
@@ -410,33 +366,15 @@ fun AlbumDetailContent(
                 }
 
                 SongsMultiSelectOverlay(
-                    songs = selectedSongsInSelectionOrder,
-                    visible = isSelectionMode,
-                    isExpanded = isActionPopupOpen,
-                    onClick = {
-                        showMultiSelectionSheet = !showMultiSelectionSheet
-                    },
-                    onDismiss = {
-                        showMultiSelectionSheet = false
-                    },
-                    onPlayNext = { activeSongs ->
-                        if (activeSongs.isNotEmpty()) {
-                            actions.onPlayNext(activeSongs)
-                            selectedSongIds = emptySet()
-                        }
-                    },
-                    onAddToPlaylist = { _ ->
-                        showMultiSelectionSheet = false
-                        showPlaylistSelectionSheet = true
-                    },
-                    onAddToQueue = { activeSongs ->
-                        if (activeSongs.isNotEmpty()) {
-                            actions.onAddSongsToQueue(activeSongs)
-                            selectedSongIds = emptySet()
-                        }
-                    },
+                    state = multiSelectState,
+                    allSongs = uiState.songs,
                     hazeState = hazeState,
                     bottomPadding = bottomPadding,
+                    onPlayNext = actions.onPlayNext,
+                    onAddToQueue = actions.onAddSongsToQueue,
+                    onAddToPlaylist = { songs ->
+                        playlistSelectionState.openForSongs(songs)
+                    },
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.TopCenter)
@@ -444,33 +382,26 @@ fun AlbumDetailContent(
                 )
 
                 SongHeroOverlay(
-                    overlayData = activeOverlayData,
+                    state = heroOverlayState,
                     hazeState = hazeState,
-                    onDismiss = { activeOverlayData = null },
                     onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
                     onAddToQueue = { song -> actions.onAddSongToQueue(song) },
                     onAddToPlaylist = { song ->
-                        selectedSongIds = setOf(song.id)
-                        showPlaylistSelectionSheet = true
+                        playlistSelectionState.openForSongs(listOf(song))
                     }
                 )
             }
 
-            // Playlist Selection Bottom Sheet
-            if (showPlaylistSelectionSheet) {
-                PlaylistPickerBottomSheet(
-                    playlists = uiState.playlists,
-                    onDismiss = { showPlaylistSelectionSheet = false },
-                    onSelectPlaylist = { playlist ->
-                        actions.onAddSongsToPlaylist(playlist.id, selectedSongsInSelectionOrder)
-                        selectedSongIds = emptySet()
-                    },
-                    onCreateNewPlaylist = {
-                        showPlaylistSelectionSheet = false
-                        showCreatePlaylistForSelectionDialog = true
-                    }
-                )
-            }
+            // Playlist Selection Overlay (Picker Sheet + Create Dialog)
+            PlaylistSelectionOverlay(
+                state = playlistSelectionState,
+                playlists = uiState.playlists,
+                onAddSongsToPlaylist = actions.onAddSongsToPlaylist,
+                onCreatePlaylistAndAddSongs = actions.onCreatePlaylistAndAddSongs,
+                onCompleted = {
+                    multiSelectState.clear()
+                }
+            )
         }
     }
 }

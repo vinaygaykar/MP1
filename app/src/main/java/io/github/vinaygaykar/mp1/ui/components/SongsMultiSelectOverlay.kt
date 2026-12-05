@@ -115,6 +115,106 @@ import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.itemsIndexed as lazyRowItemsIndexed
 
 /**
+ * State holder for multi-select state and sheet expansion.
+ */
+class MultiSelectState(
+    initialSelectedSongIds: Set<String> = emptySet(),
+    initialShowSheet: Boolean = false
+) {
+    var selectedSongIds by mutableStateOf(initialSelectedSongIds)
+    var isSheetExpanded by mutableStateOf(initialShowSheet)
+
+    val isSelectionMode get() = selectedSongIds.isNotEmpty()
+    val isActionPopupOpen get() = isSelectionMode && isSheetExpanded
+
+    fun toggle(song: Song) {
+        selectedSongIds = if (selectedSongIds.contains(song.id)) {
+            selectedSongIds - song.id
+        } else {
+            selectedSongIds + song.id
+        }
+    }
+
+    fun clear() {
+        selectedSongIds = emptySet()
+        isSheetExpanded = false
+    }
+}
+
+@Composable
+fun rememberMultiSelectState(
+    initialSelectedSongIds: Set<String> = emptySet(),
+    initialShowSheet: Boolean = false
+): MultiSelectState {
+    return remember(initialSelectedSongIds, initialShowSheet) {
+        MultiSelectState(initialSelectedSongIds, initialShowSheet)
+    }
+}
+
+/**
+ * Stateful MultiSelectOverlay helper that handles its own two-level BackHandlers and sheet expansion.
+ */
+@Composable
+fun SongsMultiSelectOverlay(
+    state: MultiSelectState,
+    allSongs: List<Song>,
+    hazeState: HazeState,
+    bottomPadding: Dp,
+    modifier: Modifier = Modifier,
+    onPlayNext: (List<Song>) -> Unit = {},
+    onAddToQueue: (List<Song>) -> Unit = {},
+    onAddToPlaylist: (List<Song>) -> Unit = {}
+) {
+    // Back Handler Level 1: Collapse sheet when expanded
+    BackHandler(enabled = state.isActionPopupOpen) {
+        state.isSheetExpanded = false
+    }
+
+    // Back Handler Level 2: Exit selection mode when collapsed
+    BackHandler(enabled = state.isSelectionMode && !state.isSheetExpanded) {
+        state.clear()
+    }
+
+    LaunchedEffect(state.isSelectionMode) {
+        if (!state.isSelectionMode) {
+            state.isSheetExpanded = false
+        }
+    }
+
+    val songsMap = remember(allSongs) { allSongs.associateBy { it.id } }
+    val selectedSongs = remember(songsMap, state.selectedSongIds) {
+        state.selectedSongIds.mapNotNull { songsMap[it] }
+    }
+
+    SongsMultiSelectOverlay(
+        songs = selectedSongs,
+        visible = state.isSelectionMode,
+        isExpanded = state.isActionPopupOpen,
+        onClick = { state.isSheetExpanded = !state.isSheetExpanded },
+        onDismiss = { state.isSheetExpanded = false },
+        onPlayNext = { songs ->
+            if (songs.isNotEmpty()) {
+                onPlayNext(songs)
+                state.clear()
+            }
+        },
+        onAddToPlaylist = { songs ->
+            state.isSheetExpanded = false
+            onAddToPlaylist(songs)
+        },
+        onAddToQueue = { songs ->
+            if (songs.isNotEmpty()) {
+                onAddToQueue(songs)
+                state.clear()
+            }
+        },
+        hazeState = hazeState,
+        bottomPadding = bottomPadding,
+        modifier = modifier
+    )
+}
+
+/**
  * Unified multi-selection overlay component for songs category.
  * In compact mode (isExpanded = false), renders a pill-shaped floating top/side bar displaying circular artwork avatars and count.
  * In expanded mode (isExpanded = true), expands to fill the screen with a Haze backdrop blur,

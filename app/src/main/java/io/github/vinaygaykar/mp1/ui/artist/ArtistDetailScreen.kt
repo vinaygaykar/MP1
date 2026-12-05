@@ -4,7 +4,6 @@ package io.github.vinaygaykar.mp1.ui.artist
 
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -126,9 +125,11 @@ import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.components.artistSharedElement
+import io.github.vinaygaykar.mp1.ui.components.rememberMultiSelectState
+import io.github.vinaygaykar.mp1.ui.components.rememberSongHeroOverlayState
 import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
-import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
-import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectionOverlay
+import io.github.vinaygaykar.mp1.ui.library.tabs.rememberPlaylistSelectionState
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.ui.theme.isArtistMatchingPlayingTrack
@@ -272,49 +273,15 @@ fun ArtistDetailContent(
     initialShowMultiSelectionSheet: Boolean = false
 ) {
     val hazeState = remember { HazeState() }
-    var activeOverlayData by remember { mutableStateOf<SongOverlayData?>(null) }
-    var selectedSongIds by remember(initialSelectedSongIds) { mutableStateOf(initialSelectedSongIds) }
-    val isSelectionMode = selectedSongIds.isNotEmpty()
-    var showMultiSelectionSheet by remember(initialShowMultiSelectionSheet) { mutableStateOf(initialShowMultiSelectionSheet) }
-    var showPlaylistSelectionSheet by remember { mutableStateOf(false) }
-    var showCreatePlaylistForSelectionDialog by remember { mutableStateOf(false) }
+    val multiSelectState = rememberMultiSelectState(initialSelectedSongIds, initialShowMultiSelectionSheet)
+    val heroOverlayState = rememberSongHeroOverlayState()
+    val playlistSelectionState = rememberPlaylistSelectionState()
 
-    val songsMap = remember(uiState.songs) { uiState.songs.associateBy { it.id } }
-    val selectedSongsInSelectionOrder = remember(songsMap, selectedSongIds) {
-        selectedSongIds.mapNotNull { songsMap[it] }
-    }
-
-    val isActionPopupOpen = isSelectionMode && showMultiSelectionSheet
-
-    // Back Handler Level 1: When expanded, back press collapses the overlay back to compact mode
-    BackHandler(enabled = isActionPopupOpen) {
-        showMultiSelectionSheet = false
-    }
-
-    // Back Handler Level 2: When collapsed in selection mode, back press exits selection mode and deselects all
-    BackHandler(enabled = isSelectionMode && !showMultiSelectionSheet) {
-        selectedSongIds = emptySet()
-    }
-
-    LaunchedEffect(isSelectionMode) {
-        if (!isSelectionMode) {
-            showMultiSelectionSheet = false
-        }
-    }
-
-    LaunchedEffect(activeOverlayData != null, isActionPopupOpen) {
-        if (activeOverlayData != null || isActionPopupOpen) {
+    LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen) {
+        if (heroOverlayState.isOpen || multiSelectState.isActionPopupOpen) {
             actions.onHideNowPlayingView()
         } else {
             actions.onShowNowPlayingView()
-        }
-    }
-
-    fun toggleSongSelection(song: Song) {
-        selectedSongIds = if (selectedSongIds.contains(song.id)) {
-            selectedSongIds - song.id
-        } else {
-            selectedSongIds + song.id
         }
     }
 
@@ -425,139 +392,113 @@ fun ArtistDetailContent(
 
     MaterialTheme(colorScheme = currentColorScheme) {
         Box(modifier = modifier.fillMaxSize()) {
-            if (showCreatePlaylistForSelectionDialog) {
-                CreatePlaylistDialog(
-                    onDismiss = { showCreatePlaylistForSelectionDialog = false },
-                    onCreate = { name ->
-                        actions.onCreatePlaylistAndAddSongs(name, selectedSongsInSelectionOrder)
-                        selectedSongIds = emptySet()
-                    }
+
+
+            val layoutState = ArtistLayoutState(
+                sortedAlbums = sortedAlbums,
+                sortedFeaturedAlbums = sortedFeaturedAlbums,
+                discographyGroups = discographyGroups,
+                selectedSongIds = multiSelectState.selectedSongIds,
+                isSelectionMode = multiSelectState.isSelectionMode,
+                isActionPopupOpen = multiSelectState.isActionPopupOpen,
+                isContentVisible = isContentVisible,
+                isTransitionCompleted = isTransitionCompleted,
+                hasPlayedEntryAnimation = hasPlayedEntryAnimation
+            )
+
+            val layoutActions = remember(
+                actions, previewImageUrl, showSearchImageDialog, uiOrderedSongs, multiSelectState, heroOverlayState
+            ) {
+                ArtistLayoutActions(
+                    onBack = actions.onBack,
+                    onAlbumClick = actions.onAlbumClick,
+                    onArtistClick = actions.onArtistClick,
+                    onPlaySong = { song -> actions.onPlaySong(song, uiOrderedSongs) },
+                    onToggleSongSelection = { multiSelectState.toggle(it) },
+                    onActiveOverlayChange = { overlayData ->
+                        if (overlayData != null) {
+                            heroOverlayState.show(overlayData.song, overlayData.startOffset, overlayData.startSize)
+                        } else {
+                            heroOverlayState.dismiss()
+                        }
+                    },
+                    onPreviewImageUrlChange = { previewImageUrl = it },
+                    onShowSearchImageDialogChange = { showSearchImageDialog = it },
+                    onMiniPlayerCollapseChange = actions.onMiniPlayerCollapseChange,
+                    onEntryAnimationComplete = { hasPlayedEntryAnimation = true }
                 )
             }
 
-            val layoutState = ArtistLayoutState(
-                        sortedAlbums = sortedAlbums,
-                        sortedFeaturedAlbums = sortedFeaturedAlbums,
-                        discographyGroups = discographyGroups,
-                        selectedSongIds = selectedSongIds,
-                        isSelectionMode = isSelectionMode,
-                        isActionPopupOpen = isActionPopupOpen,
-                        isContentVisible = isContentVisible,
-                        isTransitionCompleted = isTransitionCompleted,
-                        hasPlayedEntryAnimation = hasPlayedEntryAnimation
-                    )
-
-                    val layoutActions = remember(
-                        actions, activeOverlayData, previewImageUrl, showSearchImageDialog, uiOrderedSongs
-                    ) {
-                        ArtistLayoutActions(
-                            onBack = actions.onBack,
-                            onAlbumClick = actions.onAlbumClick,
-                            onArtistClick = actions.onArtistClick,
-                            onPlaySong = { song -> actions.onPlaySong(song, uiOrderedSongs) },
-                            onToggleSongSelection = { toggleSongSelection(it) },
-                            onActiveOverlayChange = { activeOverlayData = it },
-                            onPreviewImageUrlChange = { previewImageUrl = it },
-                            onShowSearchImageDialogChange = { showSearchImageDialog = it },
-                            onMiniPlayerCollapseChange = actions.onMiniPlayerCollapseChange,
-                            onEntryAnimationComplete = { hasPlayedEntryAnimation = true }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background)
+            ) {
+                when {
+                    isWideWindow -> {
+                        ArtistDetailLandscapeContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            hazeState = hazeState
                         )
                     }
-
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.background)
-                    ) {
-                        when {
-                            isWideWindow -> {
-                                ArtistDetailLandscapeContent(
-                                    uiState = uiState,
-                                    layoutState = layoutState,
-                                    actions = layoutActions,
-                                    hazeState = hazeState
-                                )
-                            }
-                            isCompactHeight -> {
-                                ArtistDetailCompactContent(
-                                    uiState = uiState,
-                                    layoutState = layoutState,
-                                    actions = layoutActions,
-                                    hazeState = hazeState
-                                )
-                            }
-                            else -> {
-                                ArtistDetailPortraitContent(
-                                    uiState = uiState,
-                                    layoutState = layoutState,
-                                    actions = layoutActions,
-                                    hazeState = hazeState
-                                )
-                            }
-                        }
+                    isCompactHeight -> {
+                        ArtistDetailCompactContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            hazeState = hazeState
+                        )
                     }
+                    else -> {
+                        ArtistDetailPortraitContent(
+                            uiState = uiState,
+                            layoutState = layoutState,
+                            actions = layoutActions,
+                            hazeState = hazeState
+                        )
+                    }
+                }
 
-                    SongsMultiSelectOverlay(
-                        songs = selectedSongsInSelectionOrder,
-                        visible = isSelectionMode,
-                        isExpanded = isActionPopupOpen,
-                        onClick = {
-                            showMultiSelectionSheet = !showMultiSelectionSheet
-                        },
-                        onDismiss = {
-                            showMultiSelectionSheet = false
-                        },
-                        onPlayNext = { activeSongs ->
-                            if (activeSongs.isNotEmpty()) {
-                                actions.onPlayNext(activeSongs)
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        onAddToPlaylist = { _ ->
-                            showMultiSelectionSheet = false
-                            showPlaylistSelectionSheet = true
-                        },
-                        onAddToQueue = { activeSongs ->
-                            if (activeSongs.isNotEmpty()) {
-                                actions.onAddSongsToQueue(activeSongs)
-                                selectedSongIds = emptySet()
-                            }
-                        },
-                        hazeState = hazeState,
-                        bottomPadding = bottomPadding,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .align(Alignment.TopCenter)
-                            .zIndex(5f)
-                    )
-
-                    SongHeroOverlay(
-                        overlayData = activeOverlayData,
-                        hazeState = hazeState,
-                        onDismiss = { activeOverlayData = null },
-                        onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
-                        onAddToQueue = { song -> actions.onAddToQueue(song) },
-                        onAddToPlaylist = { song ->
-                            selectedSongIds = setOf(song.id)
-                            showPlaylistSelectionSheet = true
-                        },
-                        onAlbumClick = { actions.onAlbumClick(it, null) }
-                    )
-
-            // Playlist Selection Bottom Sheet
-            if (showPlaylistSelectionSheet) {
-                PlaylistPickerBottomSheet(
-                    playlists = uiState.playlists,
-                    onDismiss = { showPlaylistSelectionSheet = false },
-                    onSelectPlaylist = { playlist ->
-                        actions.onAddSongsToPlaylist(playlist.id, selectedSongsInSelectionOrder)
-                        selectedSongIds = emptySet()
+                SongsMultiSelectOverlay(
+                    state = multiSelectState,
+                    allSongs = uiState.songs,
+                    hazeState = hazeState,
+                    bottomPadding = bottomPadding,
+                    onPlayNext = actions.onPlayNext,
+                    onAddToQueue = actions.onAddSongsToQueue,
+                    onAddToPlaylist = { songs ->
+                        playlistSelectionState.openForSongs(songs)
                     },
-                    onCreateNewPlaylist = {
-                        showPlaylistSelectionSheet = false
-                        showCreatePlaylistForSelectionDialog = true
-                    }
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.TopCenter)
+                        .zIndex(5f)
                 )
+
+                SongHeroOverlay(
+                    state = heroOverlayState,
+                    hazeState = hazeState,
+                    onPlayNext = { song -> actions.onPlayNext(listOf(song)) },
+                    onAddToQueue = { song -> actions.onAddToQueue(song) },
+                    onAddToPlaylist = { song ->
+                        playlistSelectionState.openForSongs(listOf(song))
+                    },
+                    onAlbumClick = { actions.onAlbumClick(it, null) }
+                )
+            }
+
+            // Playlist Selection Overlay (Picker Sheet + Create Dialog)
+            PlaylistSelectionOverlay(
+                state = playlistSelectionState,
+                playlists = uiState.playlists,
+                onAddSongsToPlaylist = actions.onAddSongsToPlaylist,
+                onCreatePlaylistAndAddSongs = actions.onCreatePlaylistAndAddSongs,
+                onCompleted = {
+                    multiSelectState.clear()
+                }
+            )
             }
 
             // Full Screen Image Preview Overlay
@@ -647,7 +588,6 @@ fun ArtistDetailContent(
             }
         }
     }
-}
 
 @Composable
 private fun rememberMiniPlayerCollapseScrollConnection(

@@ -129,6 +129,56 @@ data class SongOverlayData(
 )
 
 /**
+ * State holder managing active hero overlay data.
+ */
+class SongHeroOverlayState {
+    var activeOverlayData by mutableStateOf<SongOverlayData?>(null)
+        private set
+
+    val isOpen get() = activeOverlayData != null
+
+    fun show(song: Song, startOffset: Offset, startSize: IntSize) {
+        activeOverlayData = SongOverlayData(song, startOffset, startSize)
+    }
+
+    fun dismiss() {
+        activeOverlayData = null
+    }
+}
+
+@Composable
+fun rememberSongHeroOverlayState(): SongHeroOverlayState {
+    return remember { SongHeroOverlayState() }
+}
+
+/**
+ * Stateful helper wrapper consuming SongHeroOverlayState.
+ */
+@Composable
+fun SongHeroOverlay(
+    state: SongHeroOverlayState,
+    modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
+    onPlayNext: ((Song) -> Unit)? = null,
+    onAddToQueue: ((Song) -> Unit)? = null,
+    onAddToPlaylist: ((Song) -> Unit)? = null,
+    onShowFile: ((Song) -> Unit)? = null,
+    onAlbumClick: ((String) -> Unit)? = null
+) {
+    SongHeroOverlay(
+        modifier = modifier,
+        overlayData = state.activeOverlayData,
+        hazeState = hazeState,
+        onDismiss = { state.dismiss() },
+        onPlayNext = onPlayNext,
+        onAddToQueue = onAddToQueue,
+        onAddToPlaylist = onAddToPlaylist,
+        onShowFile = onShowFile,
+        onAlbumClick = onAlbumClick
+    )
+}
+
+/**
  * Standalone hero overlay component that applies Haze backdrop blur onto an existing hazeState
  * and hosts the hero circular artwork animation overlay when a song's kebab option is triggered.
  */
