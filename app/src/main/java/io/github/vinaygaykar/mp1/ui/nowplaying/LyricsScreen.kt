@@ -319,7 +319,7 @@ private fun LyricsPortraitContent(
                     .fillMaxWidth()
             ) {
                 val topInset = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-                val topBarPadding = if (isImmersiveMode) 24.dp else topInset + 72.dp
+                val topBarPadding = if (isImmersiveMode) 32.dp else topInset + 104.dp
                 val bottomPadding = if (isImmersiveMode) 24.dp else 88.dp
 
                 LyricsBodyContent(

@@ -216,7 +216,7 @@ fun CollapsibleRightPaneBar(
                 modifier = Modifier
                     .fillMaxHeight()
                     .wrapContentWidth(),
-                horizontalAlignment = Alignment.End,
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
@@ -225,7 +225,7 @@ fun CollapsibleRightPaneBar(
                 ) {
                     Box(
                         modifier = Modifier.wrapContentWidth(),
-                        contentAlignment = Alignment.CenterEnd
+                        contentAlignment = Alignment.Center
                     ) {
                         SheetDismissIconButton(onDismiss = onDismiss)
                     }
@@ -260,7 +260,7 @@ fun CollapsibleRightPaneBar(
                     }
                 } else {
                     Column(
-                        horizontalAlignment = Alignment.End,
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.Bottom),
                         modifier = Modifier
                             .weight(1f, fill = false)
