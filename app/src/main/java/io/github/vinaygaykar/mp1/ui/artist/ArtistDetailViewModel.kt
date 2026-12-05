@@ -160,8 +160,8 @@ class ArtistDetailViewModel @Inject constructor(
         }
     }
 
-    fun playSong(song: Song) {
-        viewModelScope.launch { playback.play(songs.value, startAt = song) }
+    fun playSong(song: Song, songList: List<Song> = songs.value) {
+        viewModelScope.launch { playback.play(songList, startAt = song) }
     }
 
     fun playArtist(shuffle: Boolean = false) {

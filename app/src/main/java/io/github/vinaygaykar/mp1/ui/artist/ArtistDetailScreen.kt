@@ -159,7 +159,7 @@ data class ArtistDetailActions(
     val onHideNowPlayingView: () -> Unit = {},
     val onShowNowPlayingView: () -> Unit = {},
     val onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
-    val onPlaySong: (Song) -> Unit = {},
+    val onPlaySong: (Song, List<Song>) -> Unit = { _, _ -> },
     val onPlayNext: (List<Song>) -> Unit = {},
     val onAddToQueue: (Song) -> Unit = {},
     val onAddSongsToQueue: (List<Song>) -> Unit = {},
@@ -246,7 +246,7 @@ fun ArtistDetailScreen(
             onHideNowPlayingView = onHideNowPlayingView,
             onShowNowPlayingView = onShowNowPlayingView,
             onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
-            onPlaySong = { viewModel.playSong(it) },
+            onPlaySong = { song, songList -> viewModel.playSong(song, songList) },
             onPlayNext = { viewModel.playNext(it) },
             onAddToQueue = { viewModel.addToQueue(it) },
             onAddSongsToQueue = { viewModel.addToQueue(it) },
@@ -351,6 +351,10 @@ fun ArtistDetailContent(
             }
     }
 
+    val uiOrderedSongs = remember(discographyGroups) {
+        discographyGroups.flatMap { it.third }
+    }
+
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
 
@@ -444,13 +448,13 @@ fun ArtistDetailContent(
                     )
 
                     val layoutActions = remember(
-                        actions, activeOverlayData, previewImageUrl, showSearchImageDialog
+                        actions, activeOverlayData, previewImageUrl, showSearchImageDialog, uiOrderedSongs
                     ) {
                         ArtistLayoutActions(
                             onBack = actions.onBack,
                             onAlbumClick = actions.onAlbumClick,
                             onArtistClick = actions.onArtistClick,
-                            onPlaySong = actions.onPlaySong,
+                            onPlaySong = { song -> actions.onPlaySong(song, uiOrderedSongs) },
                             onToggleSongSelection = { toggleSongSelection(it) },
                             onActiveOverlayChange = { activeOverlayData = it },
                             onPreviewImageUrlChange = { previewImageUrl = it },
