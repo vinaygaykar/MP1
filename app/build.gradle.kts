@@ -88,6 +88,7 @@ dependencies {
     // Palette & Shapes
     implementation(libs.androidx.palette.ktx)
     implementation(libs.androidx.graphics.shapes)
+    implementation(libs.materialKolor)
 
     // Networking
     implementation(libs.retrofit)
