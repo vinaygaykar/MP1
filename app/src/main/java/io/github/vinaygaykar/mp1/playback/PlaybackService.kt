@@ -84,6 +84,39 @@ class PlaybackService : MediaSessionService() {
     /** True while the service itself flips shuffle, so the toggle handler doesn't reorder. */
     private var suppressShuffleReorder = false
 
+    private var sleepTimerJob: Job? = null
+    private var isSleepTimerActive = false
+    private var sleepTimerIsEndOfTrack = false
+    private var sleepTimerRemainingTracks = 0
+
+    private fun startSleepTimer(durationMs: Long, isEndOfTrack: Boolean, trackCount: Int) {
+        cancelSleepTimer()
+        isSleepTimerActive = true
+
+        if (isEndOfTrack || trackCount > 0) {
+            sleepTimerIsEndOfTrack = true
+            sleepTimerRemainingTracks = if (trackCount > 0) trackCount else 1
+        } else if (durationMs > 0) {
+            sleepTimerIsEndOfTrack = false
+            sleepTimerJob = serviceScope.launch {
+                delay(durationMs)
+                withContext(Dispatchers.Main) {
+                    val player = mediaSession?.player
+                    player?.pause()
+                    cancelSleepTimer()
+                }
+            }
+        }
+    }
+
+    private fun cancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        isSleepTimerActive = false
+        sleepTimerIsEndOfTrack = false
+        sleepTimerRemainingTracks = 0
+    }
+
     @Inject
     lateinit var playbackStateDao: PlaybackStateDao
 
@@ -190,6 +223,13 @@ class PlaybackService : MediaSessionService() {
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (!isRestoringState) savePlaybackState(player)
+                if (isSleepTimerActive && sleepTimerIsEndOfTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                    sleepTimerRemainingTracks--
+                    if (sleepTimerRemainingTracks <= 0) {
+                        player.pause()
+                        cancelSleepTimer()
+                    }
+                }
             }
 
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
@@ -225,6 +265,8 @@ class PlaybackService : MediaSessionService() {
                     .add(PlaybackSessionContract.PlayListCommand)
                     .add(PlaybackSessionContract.AddToQueueCommand)
                     .add(PlaybackSessionContract.PlayNextCommand)
+                    .add(PlaybackSessionContract.StartSleepTimerCommand)
+                    .add(PlaybackSessionContract.CancelSleepTimerCommand)
                     .build()
 
                 return MediaSession.ConnectionResult.accept(
@@ -270,6 +312,17 @@ class PlaybackService : MediaSessionService() {
                             epoch = queueEpoch,
                         )
                     )
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                if (customCommand == PlaybackSessionContract.StartSleepTimerCommand) {
+                    val durationMs = args.getLong(PlaybackSessionContract.EXTRA_SLEEP_TIMER_DURATION_MS, 0L)
+                    val isEndOfTrack = args.getBoolean(PlaybackSessionContract.EXTRA_SLEEP_TIMER_IS_END_OF_TRACK, false)
+                    val trackCount = args.getInt(PlaybackSessionContract.EXTRA_SLEEP_TIMER_TRACK_COUNT, 0)
+                    startSleepTimer(durationMs, isEndOfTrack, trackCount)
+                    return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+                }
+                if (customCommand == PlaybackSessionContract.CancelSleepTimerCommand) {
+                    cancelSleepTimer()
                     return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
                 }
                 return super.onCustomCommand(session, controller, customCommand, args)

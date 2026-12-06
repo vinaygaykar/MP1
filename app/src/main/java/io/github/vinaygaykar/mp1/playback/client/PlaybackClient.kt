@@ -74,6 +74,27 @@ class PlaybackClient @Inject constructor(
     suspend fun playNext(songs: List<Song>) =
         sendQueueCommand(PlaybackSessionContract.PlayNextCommand, songs)
 
+    /** Starts a sleep timer on [PlaybackService]. */
+    suspend fun startSleepTimer(durationMs: Long, isEndOfTrack: Boolean, trackCount: Int = 0) =
+        withContext(Dispatchers.Main.immediate) {
+            connection.controller().sendCustomCommand(
+                PlaybackSessionContract.StartSleepTimerCommand,
+                Bundle().apply {
+                    putLong(PlaybackSessionContract.EXTRA_SLEEP_TIMER_DURATION_MS, durationMs)
+                    putBoolean(PlaybackSessionContract.EXTRA_SLEEP_TIMER_IS_END_OF_TRACK, isEndOfTrack)
+                    putInt(PlaybackSessionContract.EXTRA_SLEEP_TIMER_TRACK_COUNT, trackCount)
+                },
+            ).await()
+        }
+
+    /** Cancels any active sleep timer on [PlaybackService]. */
+    suspend fun cancelSleepTimer() = withContext(Dispatchers.Main.immediate) {
+        connection.controller().sendCustomCommand(
+            PlaybackSessionContract.CancelSleepTimerCommand,
+            Bundle.EMPTY,
+        ).await()
+    }
+
     // The service owns the queue, so it can hold these back while a long list is still loading.
     private suspend fun sendQueueCommand(command: SessionCommand, songs: List<Song>) {
         if (songs.isEmpty()) return

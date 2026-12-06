@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -92,11 +93,16 @@ import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.vinaygaykar.mp1.R
+import io.github.vinaygaykar.mp1.playback.PlaybackControls
+import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.QueueControls
 import io.github.vinaygaykar.mp1.playback.QueueUiState
+import io.github.vinaygaykar.mp1.ui.components.CancelSleepTimerDialog
 import io.github.vinaygaykar.mp1.ui.components.MediaItemListItem
 import io.github.vinaygaykar.mp1.ui.components.RollingNumberText
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
+import io.github.vinaygaykar.mp1.ui.components.SleepTimerDialog
+import io.github.vinaygaykar.mp1.ui.components.SleepTimerOption
 import io.github.vinaygaykar.mp1.ui.components.SongListItemTrailingContent
 import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
@@ -109,6 +115,8 @@ import kotlinx.coroutines.launch
 fun QueueBottomSheet(
     queueState: QueueUiState,
     actions: QueueControls,
+    playbackState: PlaybackUiState = PlaybackUiState(),
+    playbackControls: PlaybackControls? = null,
     isShuffleOn: Boolean = false,
     onShuffleToggle: () -> Unit = {},
     onDismissRequest: () -> Unit,
@@ -123,6 +131,8 @@ fun QueueBottomSheet(
             QueueBottomSheetContent(
                 queueState = queueState,
                 actions = actions,
+                playbackState = playbackState,
+                playbackControls = playbackControls,
                 isShuffleOn = isShuffleOn,
                 onShuffleToggle = onShuffleToggle,
                 onDismiss = onDismissRequest
@@ -143,6 +153,8 @@ fun QueueBottomSheet(
             QueueBottomSheetContent(
                 queueState = queueState,
                 actions = actions,
+                playbackState = playbackState,
+                playbackControls = playbackControls,
                 isShuffleOn = isShuffleOn,
                 onShuffleToggle = onShuffleToggle,
                 onDismiss = onDismissRequest
@@ -155,6 +167,8 @@ fun QueueBottomSheet(
 fun QueueBottomSheetContent(
     queueState: QueueUiState,
     actions: QueueControls,
+    playbackState: PlaybackUiState = PlaybackUiState(),
+    playbackControls: PlaybackControls? = null,
     isShuffleOn: Boolean = false,
     onShuffleToggle: () -> Unit = {},
     modifier: Modifier = Modifier,
@@ -163,6 +177,60 @@ fun QueueBottomSheetContent(
 ) {
     val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
+    var showSleepTimerDialog by remember { mutableStateOf(false) }
+    var showCancelSleepTimerDialog by remember { mutableStateOf(false) }
+
+    val isTimerActive = playbackState.sleepTimerState.isActive
+    val activeTimerDescription = remember(playbackState.sleepTimerState) {
+        val state = playbackState.sleepTimerState
+        when {
+            state.isEndOfTrack -> if (state.remainingTracks > 1) "${state.remainingTracks} tracks remaining" else "End of current track"
+            state.remainingTimeMs > 0 -> "${(state.remainingTimeMs / 60000) + 1} mins remaining"
+            else -> "Active Timer"
+        }
+    }
+
+    val onTimerClick: () -> Unit = {
+        if (isTimerActive) {
+            showCancelSleepTimerDialog = true
+        } else {
+            showSleepTimerDialog = true
+        }
+    }
+
+    if (showSleepTimerDialog) {
+        SleepTimerDialog(
+            onDismissRequest = { showSleepTimerDialog = false },
+            onStartTimer = { option ->
+                when (option) {
+                    is SleepTimerOption.TimeBased -> {
+                        playbackControls?.onStartSleepTimer(
+                            durationMs = option.minutes * 60_000L,
+                            isEndOfTrack = false
+                        )
+                    }
+                    is SleepTimerOption.TrackBased -> {
+                        playbackControls?.onStartSleepTimer(
+                            durationMs = 0L,
+                            isEndOfTrack = true,
+                            trackCount = option.count
+                        )
+                    }
+                }
+            }
+        )
+    }
+
+    if (showCancelSleepTimerDialog) {
+        CancelSleepTimerDialog(
+            activeTimerDescription = activeTimerDescription,
+            onDismissRequest = { showCancelSleepTimerDialog = false },
+            onCancelTimer = {
+                playbackControls?.onCancelSleepTimer()
+            }
+        )
+    }
+
     when {
         isWideWindow -> {
             QueueLandscapeContent(
@@ -170,6 +238,8 @@ fun QueueBottomSheetContent(
                 actions = actions,
                 isShuffleOn = isShuffleOn,
                 onShuffleToggle = onShuffleToggle,
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 modifier = modifier,
                 onDismiss = onDismiss,
                 initialSelectedIndices = initialSelectedIndices
@@ -182,6 +252,8 @@ fun QueueBottomSheetContent(
                 actions = actions,
                 isShuffleOn = isShuffleOn,
                 onShuffleToggle = onShuffleToggle,
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 modifier = modifier,
                 onDismiss = onDismiss,
                 initialSelectedIndices = initialSelectedIndices
@@ -194,6 +266,8 @@ fun QueueBottomSheetContent(
                 actions = actions,
                 isShuffleOn = isShuffleOn,
                 onShuffleToggle = onShuffleToggle,
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 modifier = modifier,
                 onDismiss = onDismiss,
                 initialSelectedIndices = initialSelectedIndices
@@ -242,6 +316,8 @@ private fun QueueBottomBar(
     onShuffleToggle: () -> Unit,
     onClearQueue: () -> Unit,
     onKebabClick: () -> Unit,
+    onTimerClick: () -> Unit = {},
+    isTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selectedItems: List<MediaItem> = emptyList(),
@@ -266,21 +342,42 @@ private fun QueueBottomBar(
                     onPlayNext = onPlayNext
                 )
             } else {
-                FilledTonalIconButton(
-                    onClick = onShuffleToggle,
-                    enabled = isShuffleEnabled,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(
-                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                        contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                        modifier = Modifier.size(24.dp)
-                    )
+                    FilledTonalIconButton(
+                        onClick = onShuffleToggle,
+                        enabled = isShuffleEnabled,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onTimerClick,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Timer,
+                            contentDescription = "Sleep Timer",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         },
@@ -306,6 +403,33 @@ private fun QueueBottomBar(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = {
+                        onTimerClick()
+                        onKebabClick()
+                    },
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Timer,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isTimerActive) "Sleep Timer On" else "Sleep Timer",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -658,6 +782,8 @@ private fun QueueCompactContent(
     actions: QueueControls,
     isShuffleOn: Boolean = false,
     onShuffleToggle: () -> Unit = {},
+    onTimerClick: () -> Unit = {},
+    isTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
     initialSelectedIndices: Set<Int> = emptySet()
@@ -740,6 +866,8 @@ private fun QueueCompactContent(
                 onShuffleToggle = onShuffleToggle,
                 onClearQueue = { actions.clearQueue() },
                 onKebabClick = { isKebabExpanded = !isKebabExpanded },
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 isSelectionMode = isSelectionMode,
                 selectedItems = selectedItems,
                 onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
@@ -1102,6 +1230,8 @@ private fun QueuePortraitContent(
     actions: QueueControls,
     isShuffleOn: Boolean = false,
     onShuffleToggle: () -> Unit = {},
+    onTimerClick: () -> Unit = {},
+    isTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
     initialSelectedIndices: Set<Int> = emptySet()
@@ -1214,6 +1344,8 @@ private fun QueuePortraitContent(
                 onShuffleToggle = onShuffleToggle,
                 onClearQueue = { actions.clearQueue() },
                 onKebabClick = { isKebabExpanded = !isKebabExpanded },
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 isSelectionMode = isSelectionMode,
                 selectedItems = selectedItems,
                 onSelectAll = { selectedIndices = queueState.items.indices.toSet() },
@@ -1256,6 +1388,8 @@ private fun QueueLandscapeContent(
     actions: QueueControls,
     isShuffleOn: Boolean = false,
     onShuffleToggle: () -> Unit = {},
+    onTimerClick: () -> Unit = {},
+    isTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
     onDismiss: () -> Unit = {},
     initialSelectedIndices: Set<Int> = emptySet()
@@ -1375,6 +1509,8 @@ private fun QueueLandscapeContent(
                 onShuffleToggle = onShuffleToggle,
                 onClearQueue = { actions.clearQueue() },
                 onKebabClick = { isKebabExpanded = !isKebabExpanded },
+                onTimerClick = onTimerClick,
+                isTimerActive = isTimerActive,
                 onDismiss = onDismiss,
                 isSelectionMode = isSelectionMode,
                 selectedItems = selectedItems,
@@ -1422,6 +1558,8 @@ private fun QueueRightPaneBar(
     onClearQueue: () -> Unit,
     onKebabClick: () -> Unit,
     onDismiss: () -> Unit,
+    onTimerClick: () -> Unit = {},
+    isTimerActive: Boolean = false,
     modifier: Modifier = Modifier,
     isSelectionMode: Boolean = false,
     selectedItems: List<MediaItem> = emptyList(),
@@ -1447,21 +1585,42 @@ private fun QueueRightPaneBar(
                     onPlayNext = onPlayNext
                 )
             } else {
-                FilledTonalIconButton(
-                    onClick = onShuffleToggle,
-                    enabled = isShuffleEnabled,
-                    modifier = Modifier.size(48.dp),
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Icon(
-                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                        contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                        modifier = Modifier.size(24.dp)
-                    )
+                    FilledTonalIconButton(
+                        onClick = onShuffleToggle,
+                        enabled = isShuffleEnabled,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onTimerClick,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Timer,
+                            contentDescription = "Sleep Timer",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
             }
         },
@@ -1487,6 +1646,33 @@ private fun QueueRightPaneBar(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = {
+                        onTimerClick()
+                        onKebabClick()
+                    },
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Timer,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isTimerActive) "Sleep Timer On" else "Sleep Timer",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )

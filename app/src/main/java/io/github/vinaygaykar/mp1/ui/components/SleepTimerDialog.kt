@@ -13,7 +13,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,6 +39,7 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -116,7 +116,7 @@ fun SleepTimerDialogContent(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Top Bar: Title & Navigation Back / Close Cross Button
+        // Top Bar: Title & Back Navigation
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -145,14 +145,7 @@ fun SleepTimerDialogContent(
                 textAlign = TextAlign.Center,
             )
 
-            // Cross button to cancel process
-            IconButton(onClick = onDismissRequest) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Cancel process",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+            Spacer(modifier = Modifier.size(48.dp))
         }
 
         // 2-Step Page Indicator
@@ -240,6 +233,7 @@ fun SleepTimerDialogContent(
                         selectedType = type
                         currentPage = 2
                     },
+                    onDismissRequest = onDismissRequest,
                 )
                 else -> if (selectedType == SleepTimerType.TIME) {
                     PageTwoTimeSelection(
@@ -249,6 +243,7 @@ fun SleepTimerDialogContent(
                             onStartTimer(SleepTimerOption.TimeBased(selectedMinutes))
                             onDismissRequest()
                         },
+                        onDismissRequest = onDismissRequest,
                     )
                 } else {
                     PageTwoTrackSelection(
@@ -258,6 +253,7 @@ fun SleepTimerDialogContent(
                             onStartTimer(SleepTimerOption.TrackBased(selectedTracks))
                             onDismissRequest()
                         },
+                        onDismissRequest = onDismissRequest,
                     )
                 }
             }
@@ -272,6 +268,7 @@ fun SleepTimerDialogContent(
 private fun PageOneTypeSelection(
     selectedType: SleepTimerType,
     onSelectType: (SleepTimerType) -> Unit,
+    onDismissRequest: () -> Unit,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -300,6 +297,16 @@ private fun PageOneTypeSelection(
             isSelected = selectedType == SleepTimerType.TRACK,
             onClick = { onSelectType(SleepTimerType.TRACK) },
         )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        OutlinedButton(
+            onClick = onDismissRequest,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text("Cancel")
+        }
     }
 }
 
@@ -378,12 +385,12 @@ private fun TimerTypeCard(
 // -----------------------------------------------------------------------------
 // PAGE 2: Time Duration Selection
 // -----------------------------------------------------------------------------
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PageTwoTimeSelection(
     minutes: Int,
     onMinutesChange: (Int) -> Unit,
     onDone: () -> Unit,
+    onDismissRequest: () -> Unit,
 ) {
     val presets = listOf(15, 30, 45, 60, 90, 120)
 
@@ -478,18 +485,28 @@ private fun PageTwoTimeSelection(
             Spacer(modifier = Modifier.width(8.dp))
             Text("DONE", fontWeight = FontWeight.Bold)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = onDismissRequest,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text("Cancel")
+        }
     }
 }
 
 // -----------------------------------------------------------------------------
 // PAGE 2 (Alt): Track Count Selection
 // -----------------------------------------------------------------------------
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun PageTwoTrackSelection(
     tracks: Int,
     onTracksChange: (Int) -> Unit,
     onDone: () -> Unit,
+    onDismissRequest: () -> Unit,
 ) {
     val presets = listOf(1, 2, 3, 5, 10, 15)
 
@@ -584,6 +601,16 @@ private fun PageTwoTrackSelection(
             Spacer(modifier = Modifier.width(8.dp))
             Text("DONE", fontWeight = FontWeight.Bold)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = onDismissRequest,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text("Cancel")
+        }
     }
 }
 
@@ -631,21 +658,6 @@ fun CancelSleepTimerDialogContent(
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // Top Bar: Cross button to cancel / close dialog
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End,
-        ) {
-            IconButton(onClick = onDismissRequest) {
-                Icon(
-                    imageVector = Icons.Rounded.Close,
-                    contentDescription = "Cancel process",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-
         Box(
             modifier = Modifier
                 .size(56.dp)
@@ -698,6 +710,16 @@ fun CancelSleepTimerDialogContent(
             Spacer(modifier = Modifier.width(8.dp))
             Text("Cancel Sleep Timer", fontWeight = FontWeight.Bold)
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        OutlinedButton(
+            onClick = onDismissRequest,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+        ) {
+            Text("Cancel")
+        }
     }
 }
 
@@ -727,6 +749,7 @@ fun SleepTimerDialogPageTwoTimePreview() {
                     minutes = 30,
                     onMinutesChange = {},
                     onDone = {},
+                    onDismissRequest = {},
                 )
             }
         }
@@ -743,6 +766,7 @@ fun SleepTimerDialogPageTwoTrackPreview() {
                     tracks = 3,
                     onTracksChange = {},
                     onDone = {},
+                    onDismissRequest = {},
                 )
             }
         }

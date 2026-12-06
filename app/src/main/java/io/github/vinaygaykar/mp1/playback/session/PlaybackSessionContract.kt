@@ -14,6 +14,9 @@ object PlaybackSessionContract {
     /** Adds the songs in [EXTRA_SONG_IDS], in order, right after the current song (starts playing if the queue is empty). */
     val PlayNextCommand = SessionCommand("ACTION_PLAY_NEXT", Bundle.EMPTY)
 
+    val StartSleepTimerCommand = SessionCommand("ACTION_START_SLEEP_TIMER", Bundle.EMPTY)
+    val CancelSleepTimerCommand = SessionCommand("ACTION_CANCEL_SLEEP_TIMER", Bundle.EMPTY)
+
     const val EXTRA_SONG_IDS = "song_ids"
     const val EXTRA_START_INDEX = "start_index"
     const val EXTRA_ALBUM_ID = "album_id"
@@ -26,4 +29,9 @@ object PlaybackSessionContract {
     const val SHUFFLE_KEEP = -1
     const val SHUFFLE_OFF = 0
     const val SHUFFLE_ON = 1
+
+    /** Sleep Timer extras */
+    const val EXTRA_SLEEP_TIMER_DURATION_MS = "sleep_timer_duration_ms"
+    const val EXTRA_SLEEP_TIMER_IS_END_OF_TRACK = "sleep_timer_is_end_of_track"
+    const val EXTRA_SLEEP_TIMER_TRACK_COUNT = "sleep_timer_track_count"
 }

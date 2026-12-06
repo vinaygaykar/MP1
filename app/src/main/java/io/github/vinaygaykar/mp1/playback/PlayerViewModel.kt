@@ -20,6 +20,7 @@ import io.github.vinaygaykar.mp1.domain.repository.LyricsNetworkException
 import io.github.vinaygaykar.mp1.domain.repository.LyricsNotFoundException
 import io.github.vinaygaykar.mp1.domain.repository.LyricsRepository
 import io.github.vinaygaykar.mp1.domain.repository.MusicRepository
+import io.github.vinaygaykar.mp1.playback.client.PlaybackClient
 import io.github.vinaygaykar.mp1.playback.client.PlaybackConnection
 import io.github.vinaygaykar.mp1.playback.session.PlaybackSessionContract
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
@@ -50,7 +51,8 @@ class PlayerViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val audioVisualizerRepository: AudioVisualizerRepository,
     private val queueManager: QueueManager,
-    private val playbackConnection: PlaybackConnection
+    private val playbackConnection: PlaybackConnection,
+    private val playbackClient: PlaybackClient,
 ) : ViewModel(), PlaybackControls, QueueControls, LyricsControls {
 
     private var controller: MediaController? = null
@@ -73,6 +75,7 @@ class PlayerViewModel @Inject constructor(
     val visualizerState: StateFlow<VisualizerState> = _visualizerState.asStateFlow()
 
     private var positionUpdateJob: Job? = null
+    private var sleepTimerJob: Job? = null
     private var currentArtworkJob: Job? = null
     private var visualizerJob: Job? = null
     private var activeVisualizerSongId: String? = null
@@ -102,6 +105,19 @@ class PlayerViewModel @Inject constructor(
             playerListener = object : Player.Listener {
                 override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                     updateState()
+                    if (_playbackState.value.sleepTimerState.isEndOfTrack && _playbackState.value.sleepTimerState.isActive) {
+                        val currentRemaining = _playbackState.value.sleepTimerState.remainingTracks
+                        val newRemaining = currentRemaining - 1
+                        if (newRemaining <= 0) {
+                            _playbackState.update { it.copy(sleepTimerState = SleepTimerState()) }
+                        } else {
+                            _playbackState.update {
+                                it.copy(
+                                    sleepTimerState = it.sleepTimerState.copy(remainingTracks = newRemaining)
+                                )
+                            }
+                        }
+                    }
                 }
 
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -486,6 +502,57 @@ class PlayerViewModel @Inject constructor(
     override fun onRepeatToggle() {
         controller?.let {
             it.repeatMode = (it.repeatMode + 1) % 3
+        }
+    }
+
+    override fun onStartSleepTimer(durationMs: Long, isEndOfTrack: Boolean, trackCount: Int) {
+        sleepTimerJob?.cancel()
+        viewModelScope.launch {
+            playbackClient.startSleepTimer(durationMs, isEndOfTrack, trackCount)
+        }
+
+        if (isEndOfTrack || trackCount > 0) {
+            val count = if (trackCount > 0) trackCount else 1
+            _playbackState.update {
+                it.copy(
+                    sleepTimerState = SleepTimerState(
+                        isEndOfTrack = true,
+                        remainingTracks = count,
+                        isActive = true,
+                    )
+                )
+            }
+        } else if (durationMs > 0) {
+            val endTime = System.currentTimeMillis() + durationMs
+            sleepTimerJob = viewModelScope.launch {
+                while (true) {
+                    val remaining = endTime - System.currentTimeMillis()
+                    if (remaining <= 0) {
+                        _playbackState.update { it.copy(sleepTimerState = SleepTimerState()) }
+                        break
+                    }
+                    _playbackState.update {
+                        it.copy(
+                            sleepTimerState = SleepTimerState(
+                                remainingTimeMs = remaining,
+                                isActive = true,
+                            )
+                        )
+                    }
+                    delay(1000L)
+                }
+            }
+        }
+    }
+
+    override fun onCancelSleepTimer() {
+        sleepTimerJob?.cancel()
+        sleepTimerJob = null
+        viewModelScope.launch {
+            playbackClient.cancelSleepTimer()
+        }
+        _playbackState.update {
+            it.copy(sleepTimerState = SleepTimerState())
         }
     }
 

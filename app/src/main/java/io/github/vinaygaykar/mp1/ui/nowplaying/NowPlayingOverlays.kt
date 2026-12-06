@@ -110,6 +110,8 @@ fun NowPlayingOverlays(
             QueueBottomSheetContent(
                 queueState = queueState,
                 actions = queueControls,
+                playbackState = playbackState,
+                playbackControls = playbackControls,
                 isShuffleOn = playbackState.isShuffleOn,
                 onShuffleToggle = { playbackControls.onShuffleToggle() },
                 onDismiss = {

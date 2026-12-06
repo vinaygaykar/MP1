@@ -6,6 +6,14 @@ import androidx.compose.ui.graphics.Color
 import io.github.vinaygaykar.mp1.domain.models.PlaybackWaveType
 
 @Immutable
+data class SleepTimerState(
+    val remainingTimeMs: Long = 0L,
+    val isEndOfTrack: Boolean = false,
+    val remainingTracks: Int = 0,
+    val isActive: Boolean = false,
+)
+
+@Immutable
 data class PlaybackUiState(
     val trackTitle: String = "",
     val artist: String = "",
@@ -20,6 +28,7 @@ data class PlaybackUiState(
     val hasPrevious: Boolean = false,
     val isScanInProgress: Boolean = false,
     val playbackWave: PlaybackWaveType = PlaybackWaveType.ENERGY,
+    val sleepTimerState: SleepTimerState = SleepTimerState(),
 )
 
 @Immutable
@@ -39,4 +48,6 @@ interface PlaybackControls {
     fun onShuffleToggle()
     fun onRepeatToggle()
     fun onUpdateVisualizerVisibility(isPlayerVisible: Boolean) {}
+    fun onStartSleepTimer(durationMs: Long, isEndOfTrack: Boolean, trackCount: Int = 0) {}
+    fun onCancelSleepTimer() {}
 }
