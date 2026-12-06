@@ -236,7 +236,10 @@ fun NowPlayingScreen(
 
         val horizontalPadding = lerp(20.dp, 0.dp, state.progress)
 
-        val rawStartPadding = lerp(screenWidth - 92.dp, 20.dp, state.effectiveExpandProgress)
+        val collapsedPillWidth = minOf(screenWidth, screenHeight)
+        val collapsedStartPadding = screenWidth - collapsedPillWidth + 20.dp
+
+        val rawStartPadding = lerp(screenWidth - 92.dp, collapsedStartPadding, state.effectiveExpandProgress)
         val rawEndPadding = 20.dp
 
         val startPadding = lerp(rawStartPadding, 0.dp, state.progress)
@@ -263,7 +266,7 @@ fun NowPlayingScreen(
             isWideWindow -> leftPaneWidth + (leftPaneWidth - targetRecordSize) / 2
             else -> (screenWidth - targetRecordSize) / 2 - horizontalPadding
         }
-        val recordX = lerp(screenWidth - recordSize - 8.dp - horizontalPadding, targetRecordX, state.progress)
+        val recordX = lerp(screenWidth - recordSize - 8.dp - endPadding, targetRecordX, state.progress)
 
         val targetRecordY = when {
             isWideWindow -> (screenHeight - targetRecordSize) / 2
