@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
+import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 
@@ -69,15 +71,21 @@ import kotlin.math.abs
 fun AlbumGridPunk2(
     albums: List<Album>,
     onAlbumClick: (Album) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(0.dp),
-    detailProgress: Float = 1f,
-    categoryKey: Any? = null,
-    isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    contentPadding: PaddingValues = PaddingValues(0.dp)
 ) {
     if (albums.isEmpty()) return
 
     val lazyListState = rememberLazyListState()
+
+    var lastClickedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(lastClickedIndex) {
+        val targetIndex = lastClickedIndex
+        if (targetIndex != null && targetIndex in albums.indices) {
+            lazyListState.scrollToItem(targetIndex)
+            lastClickedIndex = null
+        }
+    }
 
     var isScrollbarInteracting by remember { mutableStateOf(false) }
     var isVelocityFastScrolling by remember { mutableStateOf(false) }
@@ -253,7 +261,10 @@ fun AlbumGridPunk2(
                     isTargeted = isTargeted,
                     itemHeight = currentItemHeight,
                     fastScrollProgress = fastScrollProgress,
-                    onClick = { onAlbumClick(album) }
+                    onClick = {
+                        lastClickedIndex = index
+                        onAlbumClick(album)
+                    }
                 )
             }
         }
@@ -337,7 +348,9 @@ fun AlbumRowItem2(
                 model = request,
                 contentDescription = album.name,
                 error = albumPlaceholder,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .albumSharedElement(key = "album_art_${album.id}"),
                 contentScale = ContentScale.Crop
             )
 
@@ -349,6 +362,7 @@ fun AlbumRowItem2(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .padding(12.dp)
+                            .zIndex(2f)
                             .graphicsLayer { alpha = overlayAlpha }
                             .clip(RectangleShape)
                             .background(Color.Black.copy(alpha = 0.82f))
@@ -367,6 +381,7 @@ fun AlbumRowItem2(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
+                            .zIndex(2f)
                             .graphicsLayer { alpha = overlayAlpha }
                             .background(Color.Black.copy(alpha = 0.38f))
                             .padding(horizontal = 16.dp, vertical = 8.dp),

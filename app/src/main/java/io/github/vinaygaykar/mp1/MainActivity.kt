@@ -248,7 +248,7 @@ fun MainScreen(
                             composable(
                                 route = Screen.Library.route,
                                 exitTransition = {
-                                    if (targetState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (targetState.destination.route == Routes.ARTIST_DETAIL || targetState.destination.route == Routes.ALBUM_DETAIL) {
                                         ExitTransition.KeepUntilTransitionsFinished
                                     } else {
                                         slideOutHorizontally(
@@ -258,7 +258,7 @@ fun MainScreen(
                                     }
                                 },
                                 popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (initialState.destination.route == Routes.ARTIST_DETAIL || initialState.destination.route == Routes.ALBUM_DETAIL) {
                                         EnterTransition.None
                                     } else {
                                         slideInHorizontally(
@@ -304,7 +304,7 @@ fun MainScreen(
                                     ) + fadeIn(tween(350))
                                 },
                                 exitTransition = {
-                                    if (targetState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (targetState.destination.route == Routes.ARTIST_DETAIL || targetState.destination.route == Routes.ALBUM_DETAIL) {
                                         fadeOut(tween(350))
                                     } else {
                                         slideOutHorizontally(
@@ -314,7 +314,7 @@ fun MainScreen(
                                     }
                                 },
                                 popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ARTIST_DETAIL) {
+                                    if (initialState.destination.route == Routes.ARTIST_DETAIL || initialState.destination.route == Routes.ALBUM_DETAIL) {
                                         fadeIn(tween(350))
                                     } else {
                                         slideInHorizontally(
@@ -353,10 +353,10 @@ fun MainScreen(
                                         defaultValue = null
                                     }
                                 ),
-                                enterTransition = { EnterTransition.None },
-                                exitTransition = { ExitTransition.None },
-                                popEnterTransition = { EnterTransition.None },
-                                popExitTransition = { ExitTransition.None }
+                                enterTransition = fadeEnter,
+                                exitTransition = fadeExit,
+                                popEnterTransition = fadePopEnter,
+                                popExitTransition = fadePopExit
                             ) {
                                 CompositionLocalProvider(
                                     LocalAnimatedVisibilityScope provides this@composable
