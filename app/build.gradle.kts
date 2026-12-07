@@ -10,7 +10,7 @@ group = "io.github.vinaygaykar"
 
 android {
     namespace = "io.github.vinaygaykar.mp1"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "io.github.vinaygaykar.mp1"

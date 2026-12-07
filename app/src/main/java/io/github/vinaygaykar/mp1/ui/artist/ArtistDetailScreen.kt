@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalSharedTransitionApi::class)
+@file:OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 
 package io.github.vinaygaykar.mp1.ui.artist
 
@@ -60,6 +60,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +68,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.carousel.CarouselDefaults
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,6 +87,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -138,6 +143,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
 private const val MAX_STAGGER_DELAY_MS = 300
+private val ALBUM_CAROUSEL_ITEM_SIZE = 160.dp
 
 data class ArtistDetailUiState(
     val artist: Artist? = null,
@@ -1148,6 +1154,7 @@ private fun AlbumsSection(
     modifier: Modifier = Modifier
 ) {
     if (albums.isEmpty()) return
+    val carouselState = rememberCarouselState { albums.size }
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1163,17 +1170,28 @@ private fun AlbumsSection(
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
         )
-        LazyRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        HorizontalMultiBrowseCarousel(
+            state = carouselState,
+            preferredItemWidth = ALBUM_CAROUSEL_ITEM_SIZE,
+            itemSpacing = 8.dp,
+            minSmallItemWidth = 40.dp,
+            maxSmallItemWidth = 56.dp,
             contentPadding = PaddingValues(horizontal = 16.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            items(albums, key = { it.id }) { album ->
-                ArtistAlbumCard(
-                    album = album,
-                    onClick = { onAlbumClick(album.id, album.artworkUri?.toString()) }
-                )
-            }
+            flingBehavior = CarouselDefaults.multiBrowseFlingBehavior(state = carouselState),
+            modifier = Modifier
+                .fillMaxWidth()
+                // height == preferredItemWidth => large item is 1:1,
+                // small items become vertical rectangles
+                .height(ALBUM_CAROUSEL_ITEM_SIZE)
+        ) { index ->
+            val album = albums[index]
+            AlbumCarouselItem(
+                album = album,
+                onClick = { onAlbumClick(album.id, album.artworkUri?.toString()) },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .maskClip(RectangleShape)
+            )
         }
     }
 }
@@ -1539,6 +1557,59 @@ fun ArtistAlbumCard(
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Start,
                 modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+@Composable
+private fun AlbumCarouselItem(
+    album: Album,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val albumPlaceholder = rememberVectorPainter(Icons.Default.Album)
+    val artworkUriString = album.artworkUri?.toString()
+    val request = remember(artworkUriString, album.id) {
+        ImageRequest.Builder(context)
+            .data(artworkUriString)
+            .apply {
+                if (album.id.isNotEmpty()) {
+                    memoryCacheKey("album_art_${album.id}")
+                    placeholderMemoryCacheKey("album_art_${album.id}")
+                }
+            }
+            .size(400, 400)
+            .crossfade(false)
+            .build()
+    }
+    val yearString = album.year?.takeIf { it > 0 }?.toString()
+
+    Box(
+        modifier = modifier
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.BottomStart
+    ) {
+        AsyncImage(
+            model = request,
+            contentDescription = album.name,
+            error = albumPlaceholder,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        if (yearString != null) {
+            Text(
+                text = yearString,
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier
+                    .padding(8.dp)
+                    .background(Color.Black.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
     }
