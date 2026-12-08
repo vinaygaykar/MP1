@@ -54,6 +54,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -156,7 +157,8 @@ data class AlbumLayoutActions(
     val onArtistClick: (String, String?) -> Unit = { _, _ -> },
     val onPlaySong: (Song) -> Unit = {},
     val onToggleSongSelection: (Song) -> Unit = {},
-    val onMoreClick: (Offset, IntSize, Song) -> Unit = { _, _, _ -> }
+    val onMoreClick: (Offset, IntSize, Song) -> Unit = { _, _, _ -> },
+    val onEntryAnimationComplete: () -> Unit = {}
 )
 
 @Composable
@@ -246,9 +248,8 @@ fun AlbumDetailContent(
         isTransitionCompleted = true
     }
 
-    LaunchedEffect(isTransitionCompleted) {
-        if (isTransitionCompleted && !hasPlayedEntryAnimation) {
-            delay(400L)
+    DisposableEffect(Unit) {
+        onDispose {
             hasPlayedEntryAnimation = true
         }
     }
@@ -350,7 +351,8 @@ fun AlbumDetailContent(
                     onToggleSongSelection = { multiSelectState.toggle(it) },
                     onMoreClick = { offset, size, song ->
                         heroOverlayState.show(song, offset, size)
-                    }
+                    },
+                    onEntryAnimationComplete = { hasPlayedEntryAnimation = true }
                 )
             }
 
@@ -456,6 +458,8 @@ private fun AlbumDetailPortraitContent(
     lazyListState: LazyListState,
     hazeState: HazeState
 ) {
+    val showContent = layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted
+
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -468,7 +472,7 @@ private fun AlbumDetailPortraitContent(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // 1. Album Artwork
+        // 1. Album Artwork (Static / Shared Element)
         item {
             Box(
                 modifier = Modifier
@@ -488,14 +492,14 @@ private fun AlbumDetailPortraitContent(
             }
         }
 
-        // 2. Album Name and Artist
+        // 2. Album Name and Artist (Slides in as before)
         item {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 2.dp)
                     .staggeredSlideIn(
-                        visible = layoutState.isTransitionCompleted,
+                        visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
                         initialOffsetYPx = -80f,
                         skipAnimation = layoutState.hasPlayedEntryAnimation
                     ),
@@ -534,7 +538,7 @@ private fun AlbumDetailPortraitContent(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        // Details summary (Year • Tracks • Duration) before song list
+        // Details summary (Year • Tracks • Duration) - Slides up together with list
         item {
             AlbumDetailsSummary(
                 album = uiState.album,
@@ -542,17 +546,18 @@ private fun AlbumDetailPortraitContent(
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 2.dp)
                     .staggeredSlideIn(
-                        visible = layoutState.isTransitionCompleted,
-                        delayMs = 40,
-                        initialOffsetYPx = -80f,
-                        skipAnimation = layoutState.hasPlayedEntryAnimation
+                        visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                        delayMs = 0,
+                        initialOffsetYPx = 90f,
+                        skipAnimation = layoutState.hasPlayedEntryAnimation,
+                        onComplete = actions.onEntryAnimationComplete
                     ),
                 textAlign = TextAlign.Start
             )
         }
 
-        // 3. List of Songs
-        if (layoutState.isTransitionCompleted) {
+        // 3. List of Songs - Slides up together
+        if (showContent) {
             albumSongsListItems(
                 songsByDisc = layoutState.songsByDisc,
                 hasMultipleDiscs = layoutState.hasMultipleDiscs,
@@ -567,17 +572,17 @@ private fun AlbumDetailPortraitContent(
             )
         }
 
-        // Featured Artists Section
-        if (layoutState.isTransitionCompleted && uiState.featuredArtists.isNotEmpty()) {
-            val featuredDelayMs = (uiState.songs.size * 35).coerceIn(100, 320)
+        // Featured Artists Section - Slides up together
+        if (showContent && uiState.featuredArtists.isNotEmpty()) {
             item {
                 FeaturedArtistsSection(
                     featuredArtists = uiState.featuredArtists,
                     playbackState = uiState.playbackState,
                     onArtistClick = actions.onArtistClick,
                     modifier = Modifier.staggeredSlideIn(
-                        visible = layoutState.isTransitionCompleted,
-                        delayMs = featuredDelayMs,
+                        visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                        delayMs = 0,
+                        initialOffsetYPx = 90f,
                         skipAnimation = layoutState.hasPlayedEntryAnimation
                     )
                 )
@@ -660,10 +665,11 @@ private fun AlbumDetailLandscapeContent(
                 songs = uiState.songs,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.staggeredSlideIn(
-                    visible = layoutState.isTransitionCompleted,
-                    delayMs = 40,
-                    initialOffsetYPx = -80f,
-                    skipAnimation = layoutState.hasPlayedEntryAnimation
+                    visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                    delayMs = 0,
+                    initialOffsetYPx = 90f,
+                    skipAnimation = layoutState.hasPlayedEntryAnimation,
+                    onComplete = actions.onEntryAnimationComplete
                 )
             )
         }
@@ -674,6 +680,8 @@ private fun AlbumDetailLandscapeContent(
                 .fillMaxHeight()
                 .weight(0.65f)
         ) {
+            val showContent = layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted
+
             LazyColumn(
                 state = lazyListState,
                 modifier = Modifier.fillMaxSize(),
@@ -692,7 +700,7 @@ private fun AlbumDetailLandscapeContent(
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
                             .staggeredSlideIn(
-                                visible = layoutState.isTransitionCompleted,
+                                visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
                                 initialOffsetYPx = -80f,
                                 skipAnimation = layoutState.hasPlayedEntryAnimation
                             ),
@@ -728,7 +736,7 @@ private fun AlbumDetailLandscapeContent(
                 }
 
                 // Songs List
-                if (layoutState.isTransitionCompleted) {
+                if (showContent) {
                     albumSongsListItems(
                         songsByDisc = layoutState.songsByDisc,
                         hasMultipleDiscs = layoutState.hasMultipleDiscs,
@@ -744,16 +752,16 @@ private fun AlbumDetailLandscapeContent(
                 }
 
                 // Featured Artists Section all the way at the end
-                if (layoutState.isTransitionCompleted && uiState.featuredArtists.isNotEmpty()) {
-                    val featuredDelayMs = (uiState.songs.size * 35).coerceIn(100, 320)
+                if (showContent && uiState.featuredArtists.isNotEmpty()) {
                     item(key = "featured_artists_section_last") {
                         FeaturedArtistsSection(
                             featuredArtists = uiState.featuredArtists,
                             playbackState = uiState.playbackState,
                             onArtistClick = actions.onArtistClick,
                             modifier = Modifier.staggeredSlideIn(
-                                visible = layoutState.isTransitionCompleted,
-                                delayMs = featuredDelayMs,
+                                visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                                delayMs = 0,
+                                initialOffsetYPx = 90f,
                                 skipAnimation = layoutState.hasPlayedEntryAnimation
                             )
                         )
@@ -772,6 +780,8 @@ private fun AlbumDetailCompactContent(
     lazyListState: LazyListState,
     hazeState: HazeState
 ) {
+    val showContent = layoutState.hasPlayedEntryAnimation || layoutState.isTransitionCompleted
+
     LazyColumn(
         state = lazyListState,
         modifier = Modifier
@@ -834,7 +844,7 @@ private fun AlbumDetailCompactContent(
                             end = 16.dp
                         )
                         .staggeredSlideIn(
-                            visible = layoutState.isTransitionCompleted,
+                            visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
                             initialOffsetYPx = -80f,
                             skipAnimation = layoutState.hasPlayedEntryAnimation
                         ),
@@ -876,17 +886,18 @@ private fun AlbumDetailCompactContent(
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 4.dp)
                     .staggeredSlideIn(
-                        visible = layoutState.isTransitionCompleted,
-                        delayMs = 40,
-                        initialOffsetYPx = -80f,
-                        skipAnimation = layoutState.hasPlayedEntryAnimation
+                        visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                        delayMs = 0,
+                        initialOffsetYPx = 90f,
+                        skipAnimation = layoutState.hasPlayedEntryAnimation,
+                        onComplete = actions.onEntryAnimationComplete
                     ),
                 textAlign = TextAlign.Start
             )
         }
 
         // Songs List starting on actual normal background
-        if (layoutState.isTransitionCompleted) {
+        if (showContent) {
             albumSongsListItems(
                 songsByDisc = layoutState.songsByDisc,
                 hasMultipleDiscs = layoutState.hasMultipleDiscs,
@@ -902,16 +913,16 @@ private fun AlbumDetailCompactContent(
         }
 
         // Featured Artists
-        if (layoutState.isTransitionCompleted && uiState.featuredArtists.isNotEmpty()) {
-            val featuredDelayMs = (uiState.songs.size * 35).coerceIn(100, 320)
+        if (showContent && uiState.featuredArtists.isNotEmpty()) {
             item {
                 FeaturedArtistsSection(
                     featuredArtists = uiState.featuredArtists,
                     playbackState = uiState.playbackState,
                     onArtistClick = actions.onArtistClick,
                     modifier = Modifier.staggeredSlideIn(
-                        visible = layoutState.isTransitionCompleted,
-                        delayMs = featuredDelayMs,
+                        visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
+                        delayMs = 0,
+                        initialOffsetYPx = 90f,
                         skipAnimation = layoutState.hasPlayedEntryAnimation
                     )
                 )
@@ -1046,11 +1057,11 @@ private fun LazyListScope.albumSongsListItems(
     toggleSongSelection: (Song) -> Unit,
     onMoreClick: (Offset, IntSize, Song) -> Unit
 ) {
+    val isVisible = if (hasPlayedEntryAnimation) true else isTransitionCompleted
+
     if (hasMultipleDiscs) {
-        var globalIndex = 0
         songsByDisc.forEach { (discNumber, discSongs) ->
             item(key = "disc_header_$discNumber") {
-                val delayMs = (globalIndex * 35).coerceAtMost(300)
                 Text(
                     text = "Disc $discNumber",
                     style = MaterialTheme.typography.titleMedium,
@@ -1065,15 +1076,14 @@ private fun LazyListScope.albumSongsListItems(
                             end = 16.dp
                         )
                         .staggeredSlideIn(
-                            visible = isTransitionCompleted,
-                            delayMs = delayMs,
+                            visible = isVisible,
+                            delayMs = 0,
+                            initialOffsetYPx = 90f,
                             skipAnimation = hasPlayedEntryAnimation
                         )
                 )
             }
-            globalIndex++
-            itemsIndexed(discSongs, key = { _, song -> song.id }) { index, song ->
-                val delayMs = ((globalIndex + index) * 35).coerceAtMost(300)
+            itemsIndexed(discSongs, key = { _, song -> song.id }) { _, song ->
                 val isSelected = selectedSongIds.contains(song.id)
                 SongListItem(
                     song = song,
@@ -1092,17 +1102,16 @@ private fun LazyListScope.albumSongsListItems(
                         onMoreClick(offset, size, song)
                     },
                     modifier = Modifier.staggeredSlideIn(
-                        visible = isTransitionCompleted,
-                        delayMs = delayMs,
+                        visible = isVisible,
+                        delayMs = 0,
+                        initialOffsetYPx = 90f,
                         skipAnimation = hasPlayedEntryAnimation
                     )
                 )
             }
-            globalIndex += discSongs.size
         }
     } else {
-        itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
-            val delayMs = (index * 35).coerceAtMost(300)
+        itemsIndexed(songs, key = { _, song -> song.id }) { _, song ->
             val isSelected = selectedSongIds.contains(song.id)
             SongListItem(
                 song = song,
@@ -1121,8 +1130,9 @@ private fun LazyListScope.albumSongsListItems(
                     onMoreClick(offset, size, song)
                 },
                 modifier = Modifier.staggeredSlideIn(
-                    visible = isTransitionCompleted,
-                    delayMs = delayMs,
+                    visible = isVisible,
+                    delayMs = 0,
+                    initialOffsetYPx = 90f,
                     skipAnimation = hasPlayedEntryAnimation
                 )
             )
