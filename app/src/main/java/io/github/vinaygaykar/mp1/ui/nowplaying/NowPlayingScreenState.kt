@@ -191,6 +191,13 @@ class NowPlayingScreenState(
 
     fun moveToState(targetState: DragValue) {
         scope.launch {
+            if (targetState != DragValue.EXPANDED) {
+                showLyrics = false
+                showQueue = false
+                showArtistsDialog = false
+                collapseQueue()
+                collapseLyrics()
+            }
             when (targetState) {
                 DragValue.MINI -> {
                     if (anchoredDraggableState.currentValue == DragValue.EXPANDED) {
@@ -320,10 +327,7 @@ fun rememberNowPlayingScreenState(
             ),
             decayAnimationSpec = splineBasedDecay,
             confirmValueChange = { newValue ->
-                val s = stateRef
-                if (s != null) {
-                    !((s.showLyrics || s.showQueue || s.showArtistsDialog) && newValue == DragValue.COLLAPSED)
-                } else true
+                true
             }
         )
     }
@@ -666,13 +670,15 @@ fun rememberNowPlayingScreenState(
         savedLastTrackTitle = state.lastTrackTitle
     }
 
-    val isExpanded = anchoredDraggableState.currentValue == DragValue.EXPANDED
-    LaunchedEffect(isExpanded) {
-        if (!isExpanded) {
+    val isTargetExpanded = anchoredDraggableState.targetValue == DragValue.EXPANDED
+    LaunchedEffect(isTargetExpanded) {
+        if (!isTargetExpanded) {
             state.showLyrics = false
             state.showQueue = false
+            state.showArtistsDialog = false
             savedShowLyrics = false
             savedShowQueue = false
+            savedShowArtistsDialog = false
             if (queueAnchoredDraggableState.currentValue != DragValue.COLLAPSED) {
                 queueAnchoredDraggableState.animateTo(DragValue.COLLAPSED)
             }
@@ -705,7 +711,8 @@ fun rememberNowPlayingScreenState(
             expandAnimProgress.snapTo(0f)
             textAlphaAnimProgress.snapTo(0f)
         } else if (state.lastTrackTitle != playbackState.trackTitle) {
-            if (isCollapsedOnScroll || expandAnimProgress.value < 1f || textAlphaAnimProgress.value < 1f) {
+            val isExpandedState = anchoredDraggableState.currentValue == DragValue.EXPANDED || anchoredDraggableState.targetValue == DragValue.EXPANDED
+            if (!isExpandedState && (isCollapsedOnScroll || expandAnimProgress.value < 1f || textAlphaAnimProgress.value < 1f)) {
                 state.moveToState(DragValue.COLLAPSED)
             }
         }
@@ -716,7 +723,8 @@ fun rememberNowPlayingScreenState(
     // Scroll collapse/expand animation trigger
     LaunchedEffect(isCollapsedOnScroll) {
         if (playbackState.trackTitle.isNotEmpty() && state.lastTrackTitle.isNotEmpty()) {
-            if (isCollapsedOnScroll) {
+            val isExpandedState = anchoredDraggableState.currentValue == DragValue.EXPANDED || anchoredDraggableState.targetValue == DragValue.EXPANDED
+            if (isCollapsedOnScroll && !isExpandedState) {
                 state.moveToState(DragValue.MINI)
             } else {
                 if (anchoredDraggableState.currentValue != DragValue.EXPANDED) {

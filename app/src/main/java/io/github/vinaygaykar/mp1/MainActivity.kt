@@ -211,6 +211,12 @@ fun MainScreen(
         isMiniPlayerCollapsedOnScroll = false
     }
 
+    LaunchedEffect(expansionProgress.floatValue) {
+        if (expansionProgress.floatValue > 0.1f && isMiniPlayerCollapsedOnScroll) {
+            isMiniPlayerCollapsedOnScroll = false
+        }
+    }
+
     LaunchedEffect(playbackState.isPlaying) {
         if (isMiniPlayerCollapsedOnScroll) {
             isMiniPlayerCollapsedOnScroll = false
