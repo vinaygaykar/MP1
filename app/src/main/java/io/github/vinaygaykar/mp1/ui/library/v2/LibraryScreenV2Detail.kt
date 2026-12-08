@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -59,6 +60,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Song
@@ -163,9 +167,27 @@ internal fun CategoryDetailScreen(
 
     // Single owner of Now Playing visibility for the Library screen.
     // Hidden when the Menu page is showing OR when an overlay/popup is open on the Detail page.
-    // Keyed on all inputs so it also re-evaluates correctly after a configuration change.
+    // Re-evaluates on lifecycle ON_RESUME so returning to the screen re-asserts visibility.
     val isMenuVisible = detailProgress < 0.5f
     val shouldHideNowPlaying = isMenuVisible || activeOverlayData != null || isActionPopupOpen
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, shouldHideNowPlaying) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                if (shouldHideNowPlaying) {
+                    onHideNowPlayingView()
+                } else {
+                    onShowNowPlayingView()
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
     LaunchedEffect(shouldHideNowPlaying) {
         if (shouldHideNowPlaying) {
             onHideNowPlayingView()
