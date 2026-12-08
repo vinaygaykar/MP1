@@ -54,7 +54,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -168,7 +167,7 @@ internal fun CategoryDetailScreen(
     // Single owner of Now Playing visibility for the Library screen.
     // Hidden when the Menu page is showing OR when an overlay/popup is open on the Detail page.
     // Re-evaluates on lifecycle ON_RESUME so returning to the screen re-asserts visibility.
-    val isMenuVisible = detailProgress < 0.5f
+    val isMenuVisible = detailProgress < 0.8f
     val shouldHideNowPlaying = isMenuVisible || activeOverlayData != null || isActionPopupOpen
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -337,8 +336,6 @@ internal fun CategoryDetailScreen(
                             Text(
                                 text = libraryState.lastOpenedCategory.title,
                                 style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -366,7 +363,7 @@ internal fun CategoryDetailScreen(
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent,
                         scrolledContainerColor = Color.Transparent,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
+                        titleContentColor = MaterialTheme.colorScheme.primary,
                         actionIconContentColor = MaterialTheme.colorScheme.onSurface
                     ),
                     windowInsets = WindowInsets(0, 0, 0, 0),
