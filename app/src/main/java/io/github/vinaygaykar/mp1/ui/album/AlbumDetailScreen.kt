@@ -503,6 +503,7 @@ private fun AlbumDetailPortraitContent(
                         initialOffsetYPx = -80f,
                         skipAnimation = layoutState.hasPlayedEntryAnimation
                     ),
+                horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 AutoResizedText(
@@ -514,6 +515,7 @@ private fun AlbumDetailPortraitContent(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
 
@@ -525,6 +527,7 @@ private fun AlbumDetailPortraitContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
@@ -663,7 +666,7 @@ private fun AlbumDetailLandscapeContent(
             AlbumDetailsSummary(
                 album = uiState.album,
                 songs = uiState.songs,
-                textAlign = TextAlign.Center,
+                textAlign = TextAlign.Start,
                 modifier = Modifier.staggeredSlideIn(
                     visible = if (layoutState.hasPlayedEntryAnimation) true else layoutState.isTransitionCompleted,
                     delayMs = 0,
@@ -704,6 +707,7 @@ private fun AlbumDetailLandscapeContent(
                                 initialOffsetYPx = -80f,
                                 skipAnimation = layoutState.hasPlayedEntryAnimation
                             ),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(2.dp)
                     ) {
                         AutoResizedText(
@@ -715,6 +719,7 @@ private fun AlbumDetailLandscapeContent(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier.fillMaxWidth()
                         )
 
@@ -726,6 +731,7 @@ private fun AlbumDetailLandscapeContent(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                textAlign = TextAlign.Center,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
@@ -836,7 +842,7 @@ private fun AlbumDetailCompactContent(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .align(Alignment.BottomStart)
+                        .align(Alignment.BottomCenter)
                         .padding(
                             top = layoutState.statusBarTop + 16.dp,
                             bottom = 20.dp,
@@ -848,6 +854,7 @@ private fun AlbumDetailCompactContent(
                             initialOffsetYPx = -80f,
                             skipAnimation = layoutState.hasPlayedEntryAnimation
                         ),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     AutoResizedText(
@@ -858,7 +865,9 @@ private fun AlbumDetailCompactContent(
                         maxFontSize = 26.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color.White,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     if (layoutState.artistName != null && layoutState.hasArtist) {
@@ -869,7 +878,9 @@ private fun AlbumDetailCompactContent(
                             color = Color.White.copy(alpha = 0.85f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
                             modifier = Modifier
+                                .fillMaxWidth()
                                 .clickable { uiState.primaryArtist?.let { actions.onArtistClick(it.id, it.imageUrl) } }
                                 .basicMarquee()
                         )
