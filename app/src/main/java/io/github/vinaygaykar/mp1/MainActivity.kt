@@ -7,16 +7,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -46,26 +38,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.navigation.NavBackStackEntry
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.vinaygaykar.mp1.navigation.albumDetailDestination
+import io.github.vinaygaykar.mp1.navigation.artistDetailDestination
+import io.github.vinaygaykar.mp1.navigation.libraryDestination
+import io.github.vinaygaykar.mp1.navigation.playlistDetailDestination
+import io.github.vinaygaykar.mp1.navigation.scanLocationsDestinations
+import io.github.vinaygaykar.mp1.navigation.searchDestination
+import io.github.vinaygaykar.mp1.navigation.settingsDestination
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
-import io.github.vinaygaykar.mp1.ui.album.AlbumDetailScreen
-import io.github.vinaygaykar.mp1.ui.artist.ArtistDetailScreen
-import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.LocalSharedTransitionScope
-import io.github.vinaygaykar.mp1.ui.library.v2.LibraryScreenV2
 import io.github.vinaygaykar.mp1.ui.nowplaying.NowPlayingScreen
 import io.github.vinaygaykar.mp1.ui.nowplaying.rememberNowPlayingVisibilityController
-import io.github.vinaygaykar.mp1.ui.playlist.PlaylistDetailScreen
-import io.github.vinaygaykar.mp1.ui.search.SearchScreen
-import io.github.vinaygaykar.mp1.ui.settings.ScanLocationScreen
-import io.github.vinaygaykar.mp1.ui.settings.SettingsScreen
 import io.github.vinaygaykar.mp1.ui.settings.SettingsViewModel
 import io.github.vinaygaykar.mp1.ui.splash.SplashComposeScreen
 import io.github.vinaygaykar.mp1.ui.splash.SplashViewModel
@@ -116,32 +103,6 @@ object Routes {
         }
     fun playlistDetail(id: Long, name: String) =
         "playlist_detail/$id?playlistName=${Uri.encode(name)}"
-}
-
-private val slideEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(tween(350))
-}
-private val slideExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    slideOutHorizontally(targetOffsetX = { -it / 3 }, animationSpec = tween(350)) + fadeOut(tween(350))
-}
-private val slidePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    slideInHorizontally(initialOffsetX = { -it / 3 }, animationSpec = tween(350)) + fadeIn(tween(350))
-}
-private val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(350)) + fadeOut(tween(350))
-}
-
-private val fadeEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(tween(350))
-}
-private val fadeExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(350))
-}
-private val fadePopEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(tween(350))
-}
-private val fadePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-    fadeOut(tween(350))
 }
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
@@ -239,9 +200,11 @@ fun MainScreen(
             modifier = Modifier.fillMaxSize(),
             contentWindowInsets = WindowInsets(0, 0, 0, 0)
         ) { innerPadding ->
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
                 SharedTransitionLayout {
                     CompositionLocalProvider(
                         LocalSharedTransitionScope provides this@SharedTransitionLayout
@@ -251,233 +214,45 @@ fun MainScreen(
                             startDestination = startDestination,
                             modifier = Modifier.fillMaxSize()
                         ) {
-                            composable(
-                                route = Screen.Library.route,
-                                exitTransition = {
-                                    if (targetState.destination.route == Routes.ARTIST_DETAIL || targetState.destination.route == Routes.ALBUM_DETAIL) {
-                                        ExitTransition.KeepUntilTransitionsFinished
-                                    } else {
-                                        slideOutHorizontally(
-                                            targetOffsetX = { -it / 3 },
-                                            animationSpec = tween(350)
-                                        ) + fadeOut(tween(350))
-                                    }
-                                },
-                                popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ARTIST_DETAIL || initialState.destination.route == Routes.ALBUM_DETAIL) {
-                                        EnterTransition.None
-                                    } else {
-                                        slideInHorizontally(
-                                            initialOffsetX = { -it / 3 },
-                                            animationSpec = tween(350)
-                                        ) + fadeIn(tween(350))
-                                    }
-                                }
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalAnimatedVisibilityScope provides this@composable
-                                ) {
-                                    val isSplashActive = (showSplash != false && !splashFinished)
-                                    LibraryScreenV2(
-                                        bottomPadding = bottomPadding,
-                                        isSplashActive = isSplashActive,
-                                        isNowPlayingExpanded = expansionProgress.floatValue > 0.1f,
-                                        onSearchClick = { filter -> navController.navigate(Screen.Search.createRoute(filter)) },
-                                        onSettingsClick = { navController.navigate(Screen.Settings.route) },
-                                        onOpenScanLocations = { navController.navigate("scan_locations") },
-                                        onAlbumClick = { id, artworkUri -> navController.navigate(Routes.albumDetail(id, artworkUri)) },
-                                        onArtistClick = { id, imageUrl -> navController.navigate(Routes.artistDetail(id, imageUrl)) },
-                                        onPlaylistClick = { id, name -> navController.navigate(Routes.playlistDetail(id, name)) },
-                                        onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it },
-                                        onHideNowPlayingView = { nowPlayingController.hide() },
-                                        onShowNowPlayingView = { nowPlayingController.show() }
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Screen.Search.route,
-                                arguments = listOf(
-                                    navArgument("filter") {
-                                        type = NavType.StringType
-                                        nullable = true
-                                        defaultValue = null
-                                    }
-                                ),
-                                enterTransition = {
-                                    slideInHorizontally(
-                                        initialOffsetX = { it },
-                                        animationSpec = tween(350)
-                                    ) + fadeIn(tween(350))
-                                },
-                                exitTransition = {
-                                    if (targetState.destination.route == Routes.ARTIST_DETAIL || targetState.destination.route == Routes.ALBUM_DETAIL) {
-                                        fadeOut(tween(350))
-                                    } else {
-                                        slideOutHorizontally(
-                                            targetOffsetX = { -it / 3 },
-                                            animationSpec = tween(350)
-                                        ) + fadeOut(tween(350))
-                                    }
-                                },
-                                popEnterTransition = {
-                                    if (initialState.destination.route == Routes.ARTIST_DETAIL || initialState.destination.route == Routes.ALBUM_DETAIL) {
-                                        fadeIn(tween(350))
-                                    } else {
-                                        slideInHorizontally(
-                                            initialOffsetX = { -it / 3 },
-                                            animationSpec = tween(350)
-                                        ) + fadeIn(tween(350))
-                                    }
-                                },
-                                popExitTransition = {
-                                    slideOutHorizontally(
-                                        targetOffsetX = { it },
-                                        animationSpec = tween(350)
-                                    ) + fadeOut(tween(350))
-                                }
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalAnimatedVisibilityScope provides this@composable
-                                ) {
-                                    SearchScreen(
-                                        bottomPadding = bottomPadding,
-                                        onBack = { navController.popBackStack() },
-                                        onAlbumClick = { navController.navigate(Routes.albumDetail(it)) },
-                                        onArtistClick = { navController.navigate(Routes.artistDetail(it)) },
-                                        onHideNowPlayingView = { nowPlayingController.hide() },
-                                        onShowNowPlayingView = { nowPlayingController.show() }
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Routes.ALBUM_DETAIL,
-                                arguments = listOf(
-                                    navArgument("albumId") { type = NavType.StringType },
-                                    navArgument("artworkUri") {
-                                        type = NavType.StringType
-                                        nullable = true
-                                        defaultValue = null
-                                    }
-                                ),
-                                enterTransition = fadeEnter,
-                                exitTransition = fadeExit,
-                                popEnterTransition = fadePopEnter,
-                                popExitTransition = fadePopExit
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalAnimatedVisibilityScope provides this@composable
-                                ) {
-                                    AlbumDetailScreen(
-                                        onBack = { navController.popBackStack() },
-                                        onArtistClick = { id, imageUrl -> navController.navigate(Routes.artistDetail(id, imageUrl)) },
-                                        onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it },
-                                        onHideNowPlayingView = { nowPlayingController.hide() },
-                                        onShowNowPlayingView = { nowPlayingController.show() }
-                                    )
-                                }
-                            }
-                            composable(
-                                route = Routes.ARTIST_DETAIL,
-                                arguments = listOf(
-                                    navArgument("artistId") { type = NavType.StringType },
-                                    navArgument("imageUrl") {
-                                        type = NavType.StringType
-                                        nullable = true
-                                        defaultValue = null
-                                    }
-                                ),
-                                enterTransition = fadeEnter,
-                                exitTransition = fadeExit,
-                                popEnterTransition = fadePopEnter,
-                                popExitTransition = fadePopExit
-                            ) {
-                                CompositionLocalProvider(
-                                    LocalAnimatedVisibilityScope provides this@composable
-                                ) {
-                                    ArtistDetailScreen(
-                                        onBack = { navController.popBackStack() },
-                                        onAlbumClick = { id, artworkUri -> navController.navigate(Routes.albumDetail(id, artworkUri)) },
-                                        onArtistClick = { id, imageUrl -> navController.navigate(Routes.artistDetail(id, imageUrl)) },
-                                        onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it },
-                                        onHideNowPlayingView = { nowPlayingController.hide() },
-                                        onShowNowPlayingView = { nowPlayingController.show() }
-                                    )
-                                }
-                            }
-                        composable(
-                            route = Routes.PLAYLIST_DETAIL,
-                            arguments = listOf(
-                                navArgument("playlistId") { type = NavType.LongType },
-                                navArgument("playlistName") {
-                                    type = NavType.StringType
-                                    defaultValue = ""
-                                }
-                            ),
-                            enterTransition = slideEnter,
-                            exitTransition = slideExit,
-                            popEnterTransition = slidePopEnter,
-                            popExitTransition = slidePopExit
-                        ) {
-                            PlaylistDetailScreen(
-                                onBack = { navController.popBackStack() },
-                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it },
-                                onHideNowPlayingView = { nowPlayingController.hide() },
-                                onShowNowPlayingView = { nowPlayingController.show() }
+                            libraryDestination(
+                                bottomPadding = { bottomPadding },
+                                isSplashActive = { showSplash != false && !splashFinished },
+                                isNowPlayingExpanded = { expansionProgress.floatValue > 0.1f },
+                                navController = navController,
+                                nowPlayingController = nowPlayingController,
+                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
                             )
-                        }
-                        composable(
-                            route = Screen.Settings.route,
-                            enterTransition = {
-                                slideInHorizontally(
-                                    initialOffsetX = { it },
-                                    animationSpec = tween(350)
-                                ) + fadeIn(tween(350))
-                            },
-                            exitTransition = {
-                                slideOutHorizontally(
-                                    targetOffsetX = { -it / 3 },
-                                    animationSpec = tween(350)
-                                ) + fadeOut(tween(350))
-                            },
-                            popEnterTransition = {
-                                slideInHorizontally(
-                                    initialOffsetX = { -it / 3 },
-                                    animationSpec = tween(350)
-                                ) + fadeIn(tween(350))
-                            },
-                            popExitTransition = {
-                                slideOutHorizontally(
-                                    targetOffsetX = { it },
-                                    animationSpec = tween(350)
-                                ) + fadeOut(tween(350))
-                            }
-                        ) {
-                            SettingsScreen(
-                                onBack = { navController.popBackStack() },
-                                onNavigateToScanLocations = { navController.navigate("scan_locations") }
+                            searchDestination(
+                                bottomPadding = { bottomPadding },
+                                navController = navController,
+                                nowPlayingController = nowPlayingController
                             )
-                        }
-                        composable("scan_locations") {
-                            ScanLocationScreen(
-                                onBack = { navController.popBackStack() },
-                                isOnboarding = false
+                            albumDetailDestination(
+                                navController = navController,
+                                nowPlayingController = nowPlayingController,
+                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
                             )
-                        }
-                        composable("onboarding_scan_locations") {
-                            ScanLocationScreen(
-                                onBack = { (context as? Activity)?.finish() },
-                                onContinueInBackground = {
-                                    navController.navigate(Screen.Library.route) {
-                                        popUpTo("onboarding_scan_locations") { inclusive = true }
-                                    }
-                                },
-                                isOnboarding = true
+                            artistDetailDestination(
+                                navController = navController,
+                                nowPlayingController = nowPlayingController,
+                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
+                            )
+                            playlistDetailDestination(
+                                navController = navController,
+                                nowPlayingController = nowPlayingController,
+                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
+                            )
+                            settingsDestination(
+                                navController = navController
+                            )
+                            scanLocationsDestinations(
+                                navController = navController,
+                                onFinishActivity = { (context as? Activity)?.finish() }
                             )
                         }
                     }
                 }
             }
-        }
         }
 
         // Now Playing Screen - Sits on top
