@@ -69,6 +69,7 @@ import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
+import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -261,7 +262,9 @@ fun AlbumGridCompact(
                             model = request,
                             contentDescription = targetAlbum.name,
                             error = albumPlaceholder,
-                            modifier = Modifier.fillMaxSize(),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .albumSharedElement(key = "album_art_${targetAlbum.id}"),
                             contentScale = ContentScale.Crop
                         )
                     }
