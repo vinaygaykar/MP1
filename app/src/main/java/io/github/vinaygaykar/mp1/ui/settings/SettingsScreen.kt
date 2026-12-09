@@ -23,11 +23,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FontDownload
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -35,11 +32,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,8 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
-import io.github.vinaygaykar.mp1.ui.theme.AppFont
-import io.github.vinaygaykar.mp1.ui.theme.CurrentTypographyFonts
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 @Composable
@@ -123,32 +113,7 @@ fun SettingsContent(
                 )
             }
 
-            // Section 2: Developer Typography Preview
-            SettingsSectionHeader(title = "TYPOGRAPHY PREVIEW")
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val fontsConfig by CurrentTypographyFonts.collectAsState()
-
-                SingleFontSelectorItem(
-                    categoryTitle = "Body",
-                    categorySubtitle = "Title & Body font",
-                    selectedFont = fontsConfig.bodyFont,
-                    availableFonts = listOf(AppFont.READEX_PRO, AppFont.RADIO_CANADA_BIG),
-                    onFontSelected = { font ->
-                        CurrentTypographyFonts.value = CurrentTypographyFonts.value.copy(
-                            titleFont = font,
-                            bodyFont = font
-                        )
-                    }
-                )
-            }
-
-            // Section 3: About
+            // Section 2: About
             SettingsSectionHeader(title = "ABOUT")
             Card(
                 colors = CardDefaults.cardColors(
@@ -288,56 +253,6 @@ private fun ExpressiveSettingsItem(
         if (trailingContent != null) {
             Spacer(modifier = Modifier.width(12.dp))
             trailingContent()
-        }
-    }
-}
-
-@Composable
-private fun SingleFontSelectorItem(
-    categoryTitle: String,
-    categorySubtitle: String,
-    selectedFont: AppFont,
-    availableFonts: List<AppFont> = listOf(AppFont.READEX_PRO, AppFont.RADIO_CANADA_BIG),
-    onFontSelected: (AppFont) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Box {
-        ExpressiveSettingsItem(
-            title = categoryTitle,
-            subtitle = "$categorySubtitle (${selectedFont.displayName})",
-            icon = Icons.Default.FontDownload,
-            iconContainerColor = MaterialTheme.colorScheme.tertiaryContainer,
-            iconContentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-            trailingContent = {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            },
-            onClick = { expanded = true },
-        )
-
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-        ) {
-            availableFonts.forEach { font ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            text = font.displayName,
-                            fontWeight = if (font == selectedFont) FontWeight.Bold else FontWeight.Normal,
-                            color = if (font == selectedFont) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                        )
-                    },
-                    onClick = {
-                        onFontSelected(font)
-                        expanded = false
-                    },
-                )
-            }
         }
     }
 }

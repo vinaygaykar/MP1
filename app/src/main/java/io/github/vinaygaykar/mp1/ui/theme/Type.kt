@@ -7,24 +7,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
-import kotlinx.coroutines.flow.MutableStateFlow
 
-enum class AppFont(val displayName: String, val fontFamily: FontFamily) {
-    BBH_HEGARTY("BBH Hegarty", FontFamily(Font(R.font.bbh_hegarty_regular))),
-    BOLDONSE("Boldonse", FontFamily(Font(R.font.boldonse_regular))),
-    RADIO_CANADA_BIG("Radio Canada Big", FontFamily(Font(R.font.radio_canada_big_variable))),
-    READEX_PRO("Readex Pro", FontFamily(Font(R.font.readex_pro_variable)))
-}
-
-data class TypographyFontConfig(
-    val displayFont: AppFont = AppFont.BBH_HEGARTY,
-    val headlineFont: AppFont = AppFont.BOLDONSE,
-    val titleFont: AppFont = AppFont.RADIO_CANADA_BIG,
-    val bodyFont: AppFont = AppFont.RADIO_CANADA_BIG
-)
-
-// Global state flow for developer previewing font changes at runtime across 4 typography categories
-val CurrentTypographyFonts = MutableStateFlow(TypographyFontConfig())
+val BbhHegartyFontFamily = FontFamily(Font(R.font.bbh_hegarty_regular))
+val BoldonseFontFamily = FontFamily(Font(R.font.boldonse_regular))
+val RadioCanadaBigFontFamily = FontFamily(Font(R.font.radio_canada_big_variable))
 
 fun getTypographyForFonts(
     displayFont: FontFamily,
@@ -151,9 +137,8 @@ val PreviewTypography = getTypographyForFont(FontFamily.Default)
 // Set up Material 3 typography styles using default fonts:
 // Display: BBH Hegarty, Headline: Boldonse, Title & Body: Radio Canada Big
 val Typography = getTypographyForFonts(
-    displayFont = AppFont.BBH_HEGARTY.fontFamily,
-    headlineFont = AppFont.BOLDONSE.fontFamily,
-    titleFont = AppFont.RADIO_CANADA_BIG.fontFamily,
-    bodyFont = AppFont.RADIO_CANADA_BIG.fontFamily
+    displayFont = BbhHegartyFontFamily,
+    headlineFont = BoldonseFontFamily,
+    titleFont = RadioCanadaBigFontFamily,
+    bodyFont = RadioCanadaBigFontFamily
 )
-
