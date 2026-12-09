@@ -114,7 +114,7 @@ fun ArtistGrid(
 
     val columns = when {
         isWideWindow -> 4
-        isCompactHeight -> 1
+        isCompactHeight -> 2
         else -> 2
     }
 
@@ -316,6 +316,7 @@ fun ArtistGridItem(
                             placeholderMemoryCacheKey(displayImageUrl)
                         }
                     }
+                    .size(300, 300)
                     .crossfade(false)
                     .build()
             }
