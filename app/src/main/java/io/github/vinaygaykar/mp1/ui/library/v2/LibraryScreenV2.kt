@@ -402,13 +402,10 @@ fun LibraryContentV2(
             ) {
                 // LEVEL 1: Category Menu Screen
                 CategoryMenuScreen(
-                    uiState = uiState,
-                    displayFolder = displayFolder,
                     detailProgress = detailProgress,
                     screenWidthPx = screenWidthPx,
                     onOpenCategory = { openCategory(it) },
-                    onSettingsClick = onSettingsClick,
-                    onOpenScanLocations = onOpenScanLocations
+                    onSettingsClick = onSettingsClick
                 )
 
                 // LEVEL 2: Detail List Screen

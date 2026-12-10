@@ -91,9 +91,9 @@ private fun AlbumsTabCompact(
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false
 ) {
-    AlbumGridClean(
+    AlbumGridCompact(
         albums = albums,
-        onAlbumClick = { album, _, _ -> onAlbumClick(album) },
+        onAlbumClick = onAlbumClick,
         contentPadding = contentPadding,
         detailProgress = detailProgress,
         categoryKey = categoryKey,

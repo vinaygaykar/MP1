@@ -190,6 +190,7 @@ fun AlbumCleanCard(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .albumSharedElement(key = "album_art_${album.id}")
             .background(backgroundColor)
             .onGloballyPositioned { coords ->
                 itemCoordinates = coords
@@ -220,9 +221,7 @@ fun AlbumCleanCard(
             model = request,
             contentDescription = album.name,
             error = albumPlaceholder,
-            modifier = Modifier
-                .fillMaxSize()
-                .albumSharedElement(key = "album_art_${album.id}"),
+            modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
     }

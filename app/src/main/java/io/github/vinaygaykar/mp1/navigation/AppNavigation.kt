@@ -42,8 +42,12 @@ private val slidePopExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -
     slideOutHorizontally(targetOffsetX = { it }, animationSpec = tween(350)) + fadeOut(tween(350))
 }
 
-private val fadeEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-    fadeIn(tween(350))
+private val sharedElementEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
+    if (initialState.destination.route == Screen.Library.route) {
+        fadeIn(animationSpec = tween(durationMillis = 200, delayMillis = 150))
+    } else {
+        fadeIn(tween(350))
+    }
 }
 private val fadeExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
     fadeOut(tween(350))
@@ -194,7 +198,7 @@ fun NavGraphBuilder.albumDetailDestination(
                 defaultValue = null
             }
         ),
-        enterTransition = fadeEnter,
+        enterTransition = sharedElementEnter,
         exitTransition = fadeExit,
         popEnterTransition = fadePopEnter,
         popExitTransition = sharedElementPopExit
@@ -229,7 +233,7 @@ fun NavGraphBuilder.artistDetailDestination(
                 defaultValue = null
             }
         ),
-        enterTransition = fadeEnter,
+        enterTransition = sharedElementEnter,
         exitTransition = fadeExit,
         popEnterTransition = fadePopEnter,
         popExitTransition = sharedElementPopExit

@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -45,6 +45,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -74,13 +75,13 @@ import kotlinx.coroutines.launch
 import kotlin.math.abs
 
 /**
- * AlbumGridCompact renders a vertical list of album titles with typographic focus on the centered album.
+ * AlbumGridCompact renders a vertical list of album titles overlaid on top of selected album artwork.
  *
- * 1. Shows only a list of album titles. The selected album is determined by vertical scroll centering.
- * 2. Non-selected titles fill available width in 1 line. Selected title occupies 60% width up to 3 lines.
- * 3. Selected title has bright font, non-selected titles are muted.
- * 4. Selected album artwork floats on the center-right, occupying 40% of parent width, placed below non-selected titles.
- * 5. Artwork maintains a 1:1 aspect ratio.
+ * 1. List is on a higher z-index (10f) than the background artwork image (1f).
+ * 2. Image is always 1:1, sharp-cornered (RectangleShape), with max dimension equal to min(parent_width, parent_height).
+ * 3. List titles span full width without dimension capping.
+ * 4. List is top-left aligned.
+ * 5. Image is bottom-right aligned.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -151,11 +152,95 @@ fun AlbumGridCompact(
         modifier = modifier.fillMaxSize()
     ) {
         val context = LocalContext.current
-        val halfHeight = this@BoxWithConstraints.maxHeight / 2
-        val topPadding = (halfHeight - 20.dp).coerceAtLeast(0.dp)
-        val bottomPadding = (halfHeight - 20.dp + contentPadding.calculateBottomPadding()).coerceAtLeast(0.dp)
+        val imageSize = minOf(this@BoxWithConstraints.maxWidth, this@BoxWithConstraints.maxHeight)
+        val topPadding = 20.dp + contentPadding.calculateTopPadding()
+        val bottomPadding = 20.dp + contentPadding.calculateBottomPadding()
 
-        // 1. Titles LazyColumn
+        // 1. Bottom-right aligned Album Artwork (1:1 aspect ratio, sharp corners, lower z-index)
+        selectedAlbum?.let { album ->
+            AnimatedContent(
+                targetState = album,
+                transitionSpec = {
+                    fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200))
+                },
+                label = "AlbumArtCompactCrossfade",
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(imageSize)
+                    .zIndex(1f)
+            ) { targetAlbum ->
+                Card(
+                    modifier = Modifier
+                        .albumSharedElement(key = "album_art_${targetAlbum.id}")
+                        .fillMaxSize()
+                        .padding(24.dp)
+                        .clip(RectangleShape)
+                        .semantics {
+                            role = Role.Button
+                            onClick(label = "View album details") {
+                                onAlbumClick(targetAlbum)
+                                true
+                            }
+                        }
+                        .pointerInput(targetAlbum, lazyListState) {
+                            detectTapOrScroll(
+                                onTap = { onAlbumClick(targetAlbum) },
+                                onScrollDelta = { delta ->
+                                    lazyListState.dispatchRawDelta(delta)
+                                },
+                                onFling = { velocity ->
+                                    coroutineScope.launch {
+                                        lazyListState.scroll {
+                                            with(snapFlingBehavior) {
+                                                performFling(velocity)
+                                            }
+                                        }
+                                    }
+                                }
+                            )
+                        },
+                    shape = RectangleShape,
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color.Transparent
+                    )
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        val artworkUriString = targetAlbum.artworkUri?.toString()
+                        val albumPlaceholder = rememberVectorPainter(Icons.Default.Album)
+                        val request = remember(artworkUriString, targetAlbum.id) {
+                            ImageRequest.Builder(context)
+                                .data(artworkUriString)
+                                .apply {
+                                    if (targetAlbum.id.isNotEmpty()) {
+                                        memoryCacheKey("album_art_${targetAlbum.id}")
+                                        placeholderMemoryCacheKey("album_art_${targetAlbum.id}")
+                                    }
+                                }
+                                .crossfade(false)
+                                .build()
+                        }
+                        AsyncImage(
+                            model = request,
+                            contentDescription = targetAlbum.name,
+                            error = albumPlaceholder,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.5f))
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Top-left aligned full-width Titles LazyColumn (higher z-index)
         LazyColumn(
             state = lazyListState,
             flingBehavior = snapFlingBehavior,
@@ -189,89 +274,6 @@ fun AlbumGridCompact(
             }
         }
 
-        // 2. Floating Album Art (32% width, 1:1 ratio, floating center-right under non-selected text)
-        selectedAlbum?.let { album ->
-            AnimatedContent(
-                targetState = album,
-                transitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith fadeOut(animationSpec = tween(200))
-                },
-                label = "AlbumArtCompactCrossfade",
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 40.dp + cutoutEnd)
-                    .fillMaxWidth(0.32f)
-                    .aspectRatio(1f)
-                    .zIndex(1f)
-            ) { targetAlbum ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RectangleShape)
-                        .semantics {
-                            role = Role.Button
-                            onClick(label = "View album details") {
-                                onAlbumClick(targetAlbum)
-                                true
-                            }
-                        }
-                        .pointerInput(targetAlbum, lazyListState) {
-                            detectTapOrScroll(
-                                onTap = { onAlbumClick(targetAlbum) },
-                                onScrollDelta = { delta ->
-                                    lazyListState.dispatchRawDelta(delta)
-                                },
-                                onFling = { velocity ->
-                                    coroutineScope.launch {
-                                        lazyListState.scroll {
-                                            with(snapFlingBehavior) {
-                                                performFling(velocity)
-                                            }
-                                        }
-                                    }
-                                }
-                            )
-                        },
-                    shape = RectangleShape,
-                    elevation = CardDefaults.cardElevation(defaultElevation = 12.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant
-                    )
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        val artworkUriString = targetAlbum.artworkUri?.toString()
-                        val albumPlaceholder = rememberVectorPainter(Icons.Default.Album)
-                        val request = remember(artworkUriString, targetAlbum.id) {
-                            ImageRequest.Builder(context)
-                                .data(artworkUriString)
-                                .apply {
-                                    if (targetAlbum.id.isNotEmpty()) {
-                                        memoryCacheKey("album_art_${targetAlbum.id}")
-                                        placeholderMemoryCacheKey("album_art_${targetAlbum.id}")
-                                    }
-                                }
-                                .crossfade(false)
-                                .build()
-                        }
-                        AsyncImage(
-                            model = request,
-                            contentDescription = targetAlbum.name,
-                            error = albumPlaceholder,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .albumSharedElement(key = "album_art_${targetAlbum.id}"),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-            }
-        }
-
         // 3. Scrollbar overlay
         SimpleScrollBar(
             modifier = Modifier
@@ -289,8 +291,7 @@ fun AlbumGridCompact(
 
 /**
  * Album title text row for Compact view.
- * - Non-selected: 100% width, 1 line, muted font.
- * - Selected: 54% width (leaving space before artwork), up to 3 lines, bright font.
+ * Full width layout (no capping on dimensions).
  */
 @Composable
 fun CompactAlbumTitleItem(
@@ -301,15 +302,7 @@ fun CompactAlbumTitleItem(
 ) {
     Box(
         modifier = modifier
-            .then(
-                if (isSelected) {
-                    Modifier
-                        .fillMaxWidth(0.54f)
-                        .padding(end = 8.dp)
-                } else {
-                    Modifier.fillMaxWidth()
-                }
-            )
+            .fillMaxWidth()
             .clickable { onClick() }
             .padding(vertical = 4.dp)
     ) {
@@ -331,53 +324,57 @@ fun CompactAlbumTitleItem(
     }
 }
 
-@Preview(showBackground = true, heightDp = 700)
+@Preview(name = "Portrait", showBackground = true, widthDp = 360, heightDp = 740)
 @Composable
-fun AlbumGridCompactPreview() {
+fun AlbumGridCompactPortraitPreview() {
     MaterialTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
-            val sampleAlbums = listOf(
-                Album("1", "Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit", "Artist 1", 2024, null, 12),
-                Album("2", "Sed Do Eiusmod Tempor Incididunt Ut Labore Et Dolore Magna Aliqua", "Artist 2", 2024, null, 10),
-                Album("3", "Ut Enim Ad Minim Veniam Quis Nostrud Exercitation Ullamco Laboris Nisi Ut Aliquip Ex Ea Commodo Consequat", "Artist 3", 2024, null, 8),
-                Album("4", "Duis Aute Irure Dolor In Reprehenderit In Voluptate Velit Esse Cillum Dolore Eu Fugiat Nulla Pariatur", "Artist 4", 2024, null, 15),
-                Album("5", "Excepteur Sint Occaecat Cupidatat Non Proident Sunt In Culpa Qui Officia Deserunt Mollit Anim Id Est Laborum", "Artist 5", 2023, null, 11),
-                Album("6", "Curabitur Pretium Tincidunt Lacus Nulla Gravida Orci A Odio Nullam Varius", "Artist 6", 2023, null, 9),
-                Album("7", "Fusce Feugiat Malesuada Odio Morbi Nunc Odio Gravida At Cursus Nec Luctus A Lorem", "Artist 7", 2023, null, 14),
-                Album("8", "Maecenas Tristique Orci Ac Sem Duis Ultricies Pharetra Magna Donec Accumsan Malesuada Orci", "Artist 8", 2022, null, 10),
-                Album("9", "Donec Sit Amet Eros Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit", "Artist 9", 2022, null, 7)
-            )
-
             AlbumGridCompact(
-                albums = sampleAlbums,
+                albums = samplePreviewAlbums,
                 onAlbumClick = {}
             )
         }
     }
 }
 
-@Preview(showBackground = true)
+@Preview(name = "Landscape", showBackground = true, widthDp = 740, heightDp = 360)
 @Composable
-fun CompactAlbumTitleItemPreview() {
+fun AlbumGridCompactLandscapePreview() {
     MaterialTheme {
-        Surface {
-            Box(modifier = Modifier.padding(16.dp)) {
-                CompactAlbumTitleItem(
-                    album = Album(
-                        "1",
-                        "Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit Sed Do Eiusmod Tempor Incididunt Ut Labore Et Dolore Magna Aliqua",
-                        "Artist",
-                        2024,
-                        null,
-                        10
-                    ),
-                    isSelected = true,
-                    onClick = {}
-                )
-            }
+        Surface(modifier = Modifier.fillMaxSize()) {
+            AlbumGridCompact(
+                albums = samplePreviewAlbums,
+                onAlbumClick = {}
+            )
         }
     }
 }
+
+@Preview(name = "Compact", showBackground = true, widthDp = 300, heightDp = 300)
+@Composable
+fun AlbumGridCompactCompactPreview() {
+    MaterialTheme {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            AlbumGridCompact(
+                albums = samplePreviewAlbums,
+                onAlbumClick = {}
+            )
+        }
+    }
+}
+
+
+private val samplePreviewAlbums = listOf(
+    Album("1", "Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit", "Artist 1", 2024, null, 12),
+    Album("2", "Sed Do Eiusmod Tempor Incididunt Ut Labore Et Dolore Magna Aliqua", "Artist 2", 2024, null, 10),
+    Album("3", "Ut Enim Ad Minim Veniam Quis Nostrud Exercitation Ullamco Laboris Nisi Ut Aliquip Ex Ea Commodo Consequat", "Artist 3", 2024, null, 8),
+    Album("4", "Duis Aute Irure Dolor In Reprehenderit In Voluptate Velit Esse Cillum Dolore Eu Fugiat Nulla Pariatur", "Artist 4", 2024, null, 15),
+    Album("5", "Excepteur Sint Occaecat Cupidatat Non Proident Sunt In Culpa Qui Officia Deserunt Mollit Anim Id Est Laborum", "Artist 5", 2023, null, 11),
+    Album("6", "Curabitur Pretium Tincidunt Lacus Nulla Gravida Orci A Odio Nullam Varius", "Artist 6", 2023, null, 9),
+    Album("7", "Fusce Feugiat Malesuada Odio Morbi Nunc Odio Gravida At Cursus Nec Luctus A Lorem", "Artist 7", 2023, null, 14),
+    Album("8", "Maecenas Tristique Orci Ac Sem Duis Ultricies Pharetra Magna Donec Accumsan Malesuada Orci", "Artist 8", 2022, null, 10),
+    Album("9", "Donec Sit Amet Eros Lorem Ipsum Dolor Sit Amet Consectetur Adipiscing Elit", "Artist 9", 2022, null, 7)
+)
 
 private suspend fun PointerInputScope.detectTapOrScroll(
     onTap: () -> Unit,
@@ -426,4 +423,3 @@ private suspend fun PointerInputScope.detectTapOrScroll(
         }
     }
 }
-

@@ -1,13 +1,18 @@
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.ScrollableDefaults
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -62,6 +67,7 @@ import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import io.github.vinaygaykar.mp1.domain.models.Album
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import kotlinx.coroutines.delay
@@ -75,9 +81,11 @@ fun AlbumGridPunk2(
 ) {
     if (albums.isEmpty()) return
 
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val lazyListState = rememberLazyListState()
 
     var lastClickedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
+    var selectedIndexForExit by rememberSaveable { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(lastClickedIndex) {
         val targetIndex = lastClickedIndex
@@ -234,6 +242,51 @@ fun AlbumGridPunk2(
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 val isTargeted = index == centerIndex
 
+                val targetIndex = selectedIndexForExit ?: centerIndex
+
+                val itemExitTransition = remember(index, targetIndex) {
+                    if (index < targetIndex) {
+                        slideOutVertically(
+                            targetOffsetY = { -it * 10 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        )
+                    } else if (index > targetIndex) {
+                        slideOutVertically(
+                            targetOffsetY = { it * 10 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        )
+                    } else {
+                        ExitTransition.None
+                    }
+                }
+
+                val itemEnterTransition = remember(index, targetIndex) {
+                    if (index < targetIndex) {
+                        slideInVertically(
+                            initialOffsetY = { -it * 10 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        )
+                    } else if (index > targetIndex) {
+                        slideInVertically(
+                            initialOffsetY = { it * 10 },
+                            animationSpec = tween(durationMillis = 350, easing = FastOutSlowInEasing)
+                        )
+                    } else {
+                        EnterTransition.None
+                    }
+                }
+
+                val animateModifier = if (animatedVisibilityScope != null) {
+                    with(animatedVisibilityScope) {
+                        Modifier
+                            .zIndex(if (index == targetIndex) 10f else 0f)
+                            .animateEnterExit(
+                                exit = itemExitTransition,
+                                enter = itemEnterTransition
+                            )
+                    }
+                } else Modifier
+
                 val normalItemHeight by remember {
                     derivedStateOf {
                         val layoutInfo = lazyListState.layoutInfo
@@ -261,8 +314,10 @@ fun AlbumGridPunk2(
                     isTargeted = isTargeted,
                     itemHeight = currentItemHeight,
                     fastScrollProgress = fastScrollProgress,
+                    modifier = animateModifier,
                     onClick = {
                         lastClickedIndex = index
+                        selectedIndexForExit = index
                         onAlbumClick(album)
                     }
                 )
@@ -304,6 +359,7 @@ fun AlbumRowItem2(
 
     Card(
         modifier = modifier
+            .albumSharedElement(key = "album_art_${album.id}")
             .fillMaxWidth(cardWidthFraction)
             .height(itemHeight)
             .graphicsLayer {
@@ -313,20 +369,22 @@ fun AlbumRowItem2(
                 clip = false
             }
             .clip(cardShape)
-            .clickable { onClick() },
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onClick() },
         shape = cardShape,
         border = null,
         elevation = CardDefaults.cardElevation(
             defaultElevation = shadowElev
         ),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = Color.Transparent
         )
     ) {
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .fillMaxSize(),
             contentAlignment = Alignment.Center
         ) {
             val context = LocalContext.current
@@ -348,9 +406,7 @@ fun AlbumRowItem2(
                 model = request,
                 contentDescription = album.name,
                 error = albumPlaceholder,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .albumSharedElement(key = "album_art_${album.id}"),
+                modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
 
