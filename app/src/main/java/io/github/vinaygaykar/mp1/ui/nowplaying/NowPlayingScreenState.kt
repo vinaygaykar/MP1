@@ -86,10 +86,14 @@ class NowPlayingScreenState(
     val rippleProgress: Animatable<Float, AnimationVector1D>,
     val scale: Animatable<Float, AnimationVector1D>,
     val initialExpanded: Boolean,
-    val peekHeightPx: Float,
-    val screenHeightPx: Float,
-    val totalBottomGapPx: Float
+    peekHeightPx: Float,
+    screenHeightPx: Float,
+    totalBottomGapPx: Float
 ) {
+    var peekHeightPx by mutableFloatStateOf(peekHeightPx)
+    var screenHeightPx by mutableFloatStateOf(screenHeightPx)
+    var totalBottomGapPx by mutableFloatStateOf(totalBottomGapPx)
+
     val totalRange: Float
         get() = screenHeightPx - peekHeightPx - totalBottomGapPx
 
@@ -668,6 +672,9 @@ fun rememberNowPlayingScreenState(
         savedShowQueue = state.showQueue
         savedShowArtistsDialog = state.showArtistsDialog
         savedLastTrackTitle = state.lastTrackTitle
+        state.peekHeightPx = peekHeightPx
+        state.screenHeightPx = screenHeightPx
+        state.totalBottomGapPx = totalBottomGapPx
     }
 
     val isTargetExpanded = anchoredDraggableState.targetValue == DragValue.EXPANDED
