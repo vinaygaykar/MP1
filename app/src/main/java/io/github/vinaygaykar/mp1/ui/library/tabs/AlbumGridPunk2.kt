@@ -77,7 +77,11 @@ import kotlin.math.abs
 fun AlbumGridPunk2(
     albums: List<Album>,
     onAlbumClick: (Album) -> Unit,
-    contentPadding: PaddingValues = PaddingValues(0.dp)
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+    detailProgress: Float = 1f,
+    categoryKey: Any? = null,
+    isSplashActive: Boolean = false,
+    isCategoryEntranceComplete: Boolean = true
 ) {
     if (albums.isEmpty()) return
 
@@ -100,7 +104,8 @@ fun AlbumGridPunk2(
     var isScreenTouched by remember { mutableStateOf(false) }
     var lastFastScrollTime by remember { mutableLongStateOf(0L) }
 
-    val isFastModeActive = isScrollbarInteracting || isVelocityFastScrolling
+    val isEntranceFastMode = !isCategoryEntranceComplete
+    val isFastModeActive = isScrollbarInteracting || isVelocityFastScrolling || isEntranceFastMode
 
     val minFlingVelocityPxPerSec = with(LocalDensity.current) { 600.dp.toPx() }
     val minSwipeDistancePx = with(LocalDensity.current) { 100.dp.toPx() }
@@ -213,6 +218,9 @@ fun AlbumGridPunk2(
             }
             .nestedScroll(nestedScrollConnection)
     ) {
+        val maxHeightPx = with(LocalDensity.current) { maxHeight.toPx() }
+        val entranceTranslationY = (1f - detailProgress.coerceIn(0f, 1f)) * maxHeightPx
+
         val targetedHeight = this@BoxWithConstraints.maxWidth * 0.90f
         val nonTargetedHeight = this@BoxWithConstraints.maxHeight * 0.072f
         val normalVerticalPadding = ((this@BoxWithConstraints.maxHeight - targetedHeight) / 2).coerceAtLeast(0.dp)
@@ -236,11 +244,16 @@ fun AlbumGridPunk2(
                 end = lerp(0.dp, 16.dp, fastScrollProgress)
             ),
             verticalArrangement = Arrangement.spacedBy(currentSpacing),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    translationY = entranceTranslationY
+                    clip = false
+                },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
-                val isTargeted = index == centerIndex
+                val isTargeted = if (fastScrollProgress > 0.01f) false else index == centerIndex
 
                 val targetIndex = selectedIndexForExit ?: centerIndex
 
@@ -276,10 +289,16 @@ fun AlbumGridPunk2(
                     }
                 }
 
+                val itemZIndex = if (selectedIndexForExit != null) {
+                    if (index == selectedIndexForExit) 10f else 0f
+                } else {
+                    if (index == centerIndex) 10f * (1f - fastScrollProgress) else 0f
+                }
+
                 val animateModifier = if (animatedVisibilityScope != null) {
                     with(animatedVisibilityScope) {
                         Modifier
-                            .zIndex(if (index == targetIndex) 10f else 0f)
+                            .zIndex(itemZIndex)
                             .animateEnterExit(
                                 exit = itemExitTransition,
                                 enter = itemEnterTransition
@@ -471,7 +490,6 @@ fun AlbumRowItem2(
                         .padding(8.dp)
                         .graphicsLayer { alpha = fastScrollProgress }
                         .clip(RectangleShape)
-//                        .background(Color.Black.copy(alpha = 0.85f))
                         .padding(horizontal = 10.dp, vertical = 6.dp)
                 ) {
                     Text(

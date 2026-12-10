@@ -62,7 +62,11 @@ fun AlbumsTab(
             AlbumsTabPortrait(
                 albums = albums,
                 onAlbumClick = onAlbumClick,
-                contentPadding = contentPadding
+                contentPadding = contentPadding,
+                detailProgress = detailProgress,
+                categoryKey = categoryKey,
+                isSplashActive = isSplashActive,
+                isCategoryEntranceComplete = isCategoryEntranceComplete
             )
         }
     }
@@ -72,12 +76,20 @@ fun AlbumsTab(
 private fun AlbumsTabPortrait(
     albums: List<Album>,
     onAlbumClick: (Album) -> Unit,
-    contentPadding: PaddingValues = PaddingValues()
+    contentPadding: PaddingValues = PaddingValues(),
+    detailProgress: Float = 1f,
+    categoryKey: Any? = null,
+    isSplashActive: Boolean = false,
+    isCategoryEntranceComplete: Boolean = false
 ) {
     AlbumGridPunk2(
         albums = albums,
         onAlbumClick = onAlbumClick,
-        contentPadding = contentPadding
+        contentPadding = contentPadding,
+        detailProgress = detailProgress,
+        categoryKey = categoryKey,
+        isSplashActive = isSplashActive,
+        isCategoryEntranceComplete = isCategoryEntranceComplete
     )
 }
 
