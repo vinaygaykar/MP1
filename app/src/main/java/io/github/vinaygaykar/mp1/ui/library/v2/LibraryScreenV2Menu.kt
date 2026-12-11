@@ -15,12 +15,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,12 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.vinaygaykar.mp1.R
-import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
@@ -55,19 +52,20 @@ import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 internal fun CategoryCardItem(
     title: String,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    horizontalPadding: Dp = 4.dp
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
+            .padding(vertical = 12.dp, horizontal = horizontalPadding),
         contentAlignment = Alignment.CenterStart
     ) {
         Text(
             text = title,
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.primary
         )
     }
 }
@@ -77,13 +75,10 @@ internal fun CategoryCardItem(
  */
 @Composable
 internal fun CategoryMenuScreen(
-    uiState: LibraryUiState,
-    displayFolder: String?,
     detailProgress: Float,
     screenWidthPx: Float,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
@@ -98,29 +93,20 @@ internal fun CategoryMenuScreen(
         when {
             isWideWindow -> {
                 CategoryMenuLandscapeContent(
-                    uiState = uiState,
-                    displayFolder = displayFolder,
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick,
-                    onOpenScanLocations = onOpenScanLocations
+                    onSettingsClick = onSettingsClick
                 )
             }
             isCompactHeight -> {
                 CategoryMenuCompactContent(
-                    uiState = uiState,
-                    displayFolder = displayFolder,
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick,
-                    onOpenScanLocations = onOpenScanLocations
+                    onSettingsClick = onSettingsClick
                 )
             }
             else -> {
                 CategoryMenuPortraitContent(
-                    uiState = uiState,
-                    displayFolder = displayFolder,
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick,
-                    onOpenScanLocations = onOpenScanLocations
+                    onSettingsClick = onSettingsClick
                 )
             }
         }
@@ -129,11 +115,8 @@ internal fun CategoryMenuScreen(
 
 @Composable
 private fun CategoryMenuCompactContent(
-    uiState: LibraryUiState,
-    displayFolder: String?,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -181,7 +164,7 @@ private fun CategoryMenuCompactContent(
                             Icon(
                                 imageVector = Icons.Default.Search,
                                 contentDescription = "Search",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -195,7 +178,7 @@ private fun CategoryMenuCompactContent(
                             Icon(
                                 imageVector = Icons.Default.Settings,
                                 contentDescription = "Settings",
-                                tint = MaterialTheme.colorScheme.onSurface
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -230,18 +213,14 @@ private fun CategoryMenuCompactContent(
             )
         }
 
-        Spacer(modifier = Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
 @Composable
 private fun CategoryMenuPortraitContent(
-    uiState: LibraryUiState,
-    displayFolder: String?,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -255,6 +234,8 @@ private fun CategoryMenuPortraitContent(
         verticalArrangement = Arrangement.SpaceBetween
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
+            val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
+
             // Hero Header Space containing MP.1 Title + App Icon aligned to top
             BoxWithConstraints(
                 modifier = Modifier
@@ -274,10 +255,9 @@ private fun CategoryMenuPortraitContent(
                         text = "MP.1",
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontSize = fontSize,
-                            fontWeight = FontWeight.ExtraBold,
                             platformStyle = PlatformTextStyle(includeFontPadding = false)
                         ),
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = titleColor,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -294,13 +274,14 @@ private fun CategoryMenuPortraitContent(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .padding(vertical = 4.dp)
         ) {
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
                     .padding(bottom = 8.dp)
             ) {
                 Surface(
@@ -313,7 +294,7 @@ private fun CategoryMenuPortraitContent(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -327,7 +308,7 @@ private fun CategoryMenuPortraitContent(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -335,28 +316,32 @@ private fun CategoryMenuPortraitContent(
 
             CategoryCardItem(
                 title = LibraryCategory.PLAYLISTS.title,
-                onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) }
+                onClick = { onOpenCategory(LibraryCategory.PLAYLISTS) },
+                horizontalPadding = 20.dp
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             CategoryCardItem(
                 title = LibraryCategory.SONGS.title,
-                onClick = { onOpenCategory(LibraryCategory.SONGS) }
+                onClick = { onOpenCategory(LibraryCategory.SONGS) },
+                horizontalPadding = 20.dp
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             CategoryCardItem(
                 title = LibraryCategory.ALBUMS.title,
-                onClick = { onOpenCategory(LibraryCategory.ALBUMS) }
+                onClick = { onOpenCategory(LibraryCategory.ALBUMS) },
+                horizontalPadding = 20.dp
             )
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 
             CategoryCardItem(
                 title = LibraryCategory.ARTISTS.title,
-                onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
+                onClick = { onOpenCategory(LibraryCategory.ARTISTS) },
+                horizontalPadding = 20.dp
             )
         }
     }
@@ -364,11 +349,8 @@ private fun CategoryMenuPortraitContent(
 
 @Composable
 private fun CategoryMenuLandscapeContent(
-    uiState: LibraryUiState,
-    displayFolder: String?,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
-    onOpenScanLocations: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -378,6 +360,8 @@ private fun CategoryMenuLandscapeContent(
             .fillMaxSize()
             .displayCutoutPadding()
     ) {
+        val titleColor = MaterialTheme.colorScheme.onSurfaceVariant
+
         // 1st Pane: MP.1 Title on left, Logo on right occupying complete width of parent
         Column(
             modifier = Modifier
@@ -406,10 +390,9 @@ private fun CategoryMenuLandscapeContent(
                             text = "MP.1",
                             style = MaterialTheme.typography.displayLarge.copy(
                                 fontSize = fontSize,
-                                fontWeight = FontWeight.ExtraBold,
                                 platformStyle = PlatformTextStyle(includeFontPadding = false)
                             ),
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = titleColor,
                             maxLines = 1,
                             softWrap = false
                         )
@@ -438,7 +421,7 @@ private fun CategoryMenuLandscapeContent(
                         Icon(
                             imageVector = Icons.Default.Search,
                             contentDescription = "Search",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -452,7 +435,7 @@ private fun CategoryMenuLandscapeContent(
                         Icon(
                             imageVector = Icons.Default.Settings,
                             contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onSurface
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -464,7 +447,7 @@ private fun CategoryMenuLandscapeContent(
             modifier = Modifier
                 .fillMaxHeight()
                 .weight(1f)
-                .padding(start = 12.dp, end = 12.dp, bottom = 24.dp)
+                .padding(start = 12.dp, end = 12.dp)
                 .verticalScroll(scrollState),
             verticalArrangement = Arrangement.Bottom
         ) {
@@ -546,16 +529,10 @@ private fun CategoryMenuScreenPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             CategoryMenuScreen(
-                uiState = LibraryUiState(
-                    playlists = listOf(Playlist(id = 1L, name = "Favorites", songCount = 12)),
-                    isScanning = false
-                ),
-                displayFolder = null,
                 detailProgress = 0f,
                 screenWidthPx = 1080f,
                 onOpenCategory = {},
-                onSettingsClick = {},
-                onOpenScanLocations = {}
+                onSettingsClick = {}
             )
         }
     }
