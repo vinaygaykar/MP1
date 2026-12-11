@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -86,6 +87,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -614,7 +616,6 @@ private fun SongDetailPortraitContent(
             .then(scrollModifier)
             .statusBarsPadding()
             .displayCutoutPadding()
-            .padding(horizontal = 24.dp)
             .padding(top = 64.dp)
             .navigationBarsPadding()
             .padding(bottom = 24.dp)
@@ -629,8 +630,11 @@ private fun SongDetailPortraitContent(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
+                .padding(horizontal = 24.dp)
         } else {
-            Modifier.fillMaxWidth()
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
         }
 
         Column(
@@ -720,10 +724,8 @@ private fun SongDetailPortraitContent(
                 onShowFile = onShowFile,
                 onDismiss = dismissWithAnimation,
                 buttonHeight = 52.dp,
-                spacing = 12.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
                     .graphicsLayer {
                         alpha = buttonsAlpha
                         translationY = with(density) { (30.dp * expandProgress).toPx() }
@@ -893,8 +895,7 @@ private fun SongDetailLandscapeContent(
                     onAddToPlaylist = onAddToPlaylist,
                     onShowFile = onShowFile,
                     onDismiss = dismissWithAnimation,
-                    buttonHeight = 48.dp,
-                    spacing = 8.dp
+                    buttonHeight = 48.dp
                 )
 
                 // Navigation bar bottom spacer
@@ -1051,14 +1052,8 @@ private fun SongDetailCompactContent(
                         onShowFile = onShowFile,
                         onDismiss = dismissWithAnimation,
                         buttonHeight = 44.dp,
-                        spacing = 8.dp,
-                        playNextColor = Color(0xFF90CAF9),
-                        addToQueueColor = Color(0xFFA5D6A7),
-                        addToPlaylistColor = Color(0xFFCE93D8),
-                        showFileColor = Color.White,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp)
                             .graphicsLayer {
                                 alpha = buttonsAlpha
                                 translationY = with(density) { (20.dp * expandProgress).toPx() }
@@ -1416,7 +1411,7 @@ private fun SongMetadataChips(
         // Audio Track Time
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceVariant,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ) {
             Row(
@@ -1440,8 +1435,8 @@ private fun SongMetadataChips(
         // File Type (MP3, FLAC, WAV, etc.)
         Surface(
             shape = RoundedCornerShape(14.dp),
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -1456,7 +1451,7 @@ private fun SongMetadataChips(
                 Text(
                     text = fileExtension,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Medium
                 )
             }
         }
@@ -1465,8 +1460,8 @@ private fun SongMetadataChips(
         if (hasOfflineLyrics) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer,
-                contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -1499,11 +1494,11 @@ private fun SongActionButtons(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     buttonHeight: Dp = 52.dp,
-    spacing: Dp = 12.dp,
-    playNextColor: Color = MaterialTheme.colorScheme.primary,
+    spacing: Dp = 2.dp,
+    playNextColor: Color = MaterialTheme.colorScheme.secondary,
     addToQueueColor: Color = MaterialTheme.colorScheme.secondary,
-    addToPlaylistColor: Color = MaterialTheme.colorScheme.tertiary,
-    showFileColor: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    addToPlaylistColor: Color = MaterialTheme.colorScheme.secondary,
+    showFileColor: Color = MaterialTheme.colorScheme.secondary
 ) {
     val context = LocalContext.current
     Column(
@@ -1520,7 +1515,8 @@ private fun SongActionButtons(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(buttonHeight),
-            shape = RoundedCornerShape(buttonHeight / 2),
+            shape = RectangleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             colors = ButtonDefaults.textButtonColors(
                 contentColor = playNextColor
             )
@@ -1547,7 +1543,8 @@ private fun SongActionButtons(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(buttonHeight),
-            shape = RoundedCornerShape(buttonHeight / 2),
+            shape = RectangleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             colors = ButtonDefaults.textButtonColors(
                 contentColor = addToQueueColor
             )
@@ -1574,7 +1571,8 @@ private fun SongActionButtons(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(buttonHeight),
-            shape = RoundedCornerShape(buttonHeight / 2),
+            shape = RectangleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             colors = ButtonDefaults.textButtonColors(
                 contentColor = addToPlaylistColor
             )
@@ -1605,7 +1603,8 @@ private fun SongActionButtons(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(buttonHeight),
-            shape = RoundedCornerShape(buttonHeight / 2),
+            shape = RectangleShape,
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
             colors = ButtonDefaults.textButtonColors(
                 contentColor = showFileColor
             )
