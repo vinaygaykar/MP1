@@ -75,6 +75,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -83,13 +84,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -98,6 +103,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
@@ -113,6 +120,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.itemsIndexed as lazyRowItemsIndexed
+
+private val LocalOverlayCoordinates = staticCompositionLocalOf<LayoutCoordinates?> { null }
+private val LocalItemPositionsMap = staticCompositionLocalOf<MutableMap<String, Offset>?> { null }
+private val LocalIsCoalescing = staticCompositionLocalOf<Boolean> { false }
 
 /**
  * State holder for multi-select state and sheet expansion.
@@ -344,11 +355,27 @@ fun SongsMultiSelectOverlay(
         }
     }
 
-    LaunchedEffect(songs, isExpanded) {
+    var isCoalescing by remember { mutableStateOf(false) }
+    val coalesceAnim = remember { Animatable(0f) }
+    val fadeAnim = remember { Animatable(0f) }
+
+    val itemPositionsMap = remember { mutableMapOf<String, Offset>() }
+    var overlayCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    var gridCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+
+    val onGridPositioned: (LayoutCoordinates) -> Unit = { coords ->
+        gridCoordinates = coords
+    }
+
+    LaunchedEffect(songs, isExpanded, visible) {
         if (!isExpanded) {
             deselectedSongIds.clear()
             highlightedSongTitle = null
             titleClearJob?.cancel()
+            if (!isCoalescing) {
+                coalesceAnim.snapTo(0f)
+                fadeAnim.snapTo(0f)
+            }
         }
     }
 
@@ -364,6 +391,42 @@ fun SongsMultiSelectOverlay(
         } else {
             deselectedSongIds.add(song.id)
         }
+    }
+
+    val runCoalesceAnimationAndAction: (List<Song>, (List<Song>) -> Unit) -> Unit = { targetSongs, action ->
+        if (!isCoalescing && targetSongs.isNotEmpty()) {
+            coroutineScope.launch {
+                isCoalescing = true
+                coalesceAnim.snapTo(0f)
+                fadeAnim.snapTo(0f)
+
+                coalesceAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
+                )
+
+                delay(50)
+
+                fadeAnim.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(durationMillis = 250, easing = FastOutSlowInEasing)
+                )
+
+                action(targetSongs)
+                onDismiss()
+                isCoalescing = false
+                coalesceAnim.snapTo(0f)
+                fadeAnim.snapTo(0f)
+            }
+        }
+    }
+
+    val handlePlayNext: (List<Song>) -> Unit = { targetSongs ->
+        runCoalesceAnimationAndAction(targetSongs, onPlayNext)
+    }
+
+    val handleAddToQueue: (List<Song>) -> Unit = { targetSongs ->
+        runCoalesceAnimationAndAction(targetSongs, onAddToQueue)
     }
 
     var collapsedWidthPx by remember { mutableStateOf(0) }
@@ -409,7 +472,7 @@ fun SongsMultiSelectOverlay(
     val transformOrigin = TransformOrigin(pivotX, pivotY)
 
     if (isExpanded) {
-        BackHandler {
+        BackHandler(enabled = !isCoalescing) {
             onDismiss()
         }
     }
@@ -480,6 +543,9 @@ fun SongsMultiSelectOverlay(
 
             Box(
                 modifier = containerModifier
+                    .onGloballyPositioned { coordinates ->
+                        overlayCoordinates = coordinates
+                    }
                     .clip(overlayShape)
                     .border(
                         width = borderWidth,
@@ -490,7 +556,7 @@ fun SongsMultiSelectOverlay(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
                         onClick = {
-                            if (!isExpanded) {
+                            if (!isExpanded && !isCoalescing) {
                                 onClick?.invoke()
                             }
                         }
@@ -517,88 +583,112 @@ fun SongsMultiSelectOverlay(
                         }
                     )
             ) {
-                // Header (Collapsed Preview)
-                if (headerAlpha > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .graphicsLayer {
-                                alpha = headerAlpha
-                                translationY = headerOffsetY.toPx()
-                            }
-                            .onGloballyPositioned { coordinates ->
-                                if (!isExpanded && coordinates.size.width > 0 && coordinates.size.height > 0) {
-                                    collapsedWidthPx = coordinates.size.width
-                                    collapsedHeightPx = coordinates.size.height
+                CompositionLocalProvider(
+                    LocalOverlayCoordinates provides overlayCoordinates,
+                    LocalItemPositionsMap provides itemPositionsMap,
+                    LocalIsCoalescing provides isCoalescing
+                ) {
+                    // Header (Collapsed Preview)
+                    if (headerAlpha > 0f && !isCoalescing) {
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer {
+                                    alpha = headerAlpha
+                                    translationY = headerOffsetY.toPx()
                                 }
-                            }
-                    ) {
-                        CollapsedMultiSelectHeader(
-                            songs = songs,
-                            displaySongs = displaySongs,
-                            avatarSize = avatarSize,
-                            overlapOffset = overlapOffset,
-                            isCompact = isCompact,
-                            isLandscape = isLandscape
-                        )
-                    }
-                }
-
-                // Expanded View Content
-                if (expandedAlpha > 0f) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                alpha = expandedAlpha
-                                translationY = expandedOffsetY.toPx()
-                            }
-                    ) {
-                        if (isLandscape) {
-                            SongsMultiSelectOverlayLandscape(
+                                .onGloballyPositioned { coordinates ->
+                                    if (!isExpanded && coordinates.size.width > 0 && coordinates.size.height > 0) {
+                                        collapsedWidthPx = coordinates.size.width
+                                        collapsedHeightPx = coordinates.size.height
+                                    }
+                                }
+                        ) {
+                            CollapsedMultiSelectHeader(
                                 songs = songs,
-                                activeSongs = activeSongs,
-                                deselectedSongIds = deselectedSongIds,
-                                revealedIndexLimit = revealedIndexLimit,
-                                highlightedSongTitle = highlightedSongTitle,
-                                bottomPadding = bottomPadding,
-                                onToggleDeselect = onToggleDeselect,
-                                onShowSongTitle = showSongTitleWithTimeout,
-                                onPlayNext = onPlayNext,
-                                onAddToPlaylist = onAddToPlaylist,
-                                onAddToQueue = onAddToQueue,
-                                onDismiss = onDismiss
-                            )
-                        } else if (isCompact) {
-                            SongsMultiSelectOverlayCompact(
-                                songs = songs,
-                                activeSongs = activeSongs,
-                                deselectedSongIds = deselectedSongIds,
-                                revealedIndexLimit = revealedIndexLimit,
-                                highlightedSongTitle = highlightedSongTitle,
-                                bottomPadding = bottomPadding,
-                                onToggleDeselect = onToggleDeselect,
-                                onShowSongTitle = showSongTitleWithTimeout,
-                                onPlayNext = onPlayNext,
-                                onAddToPlaylist = onAddToPlaylist,
-                                onAddToQueue = onAddToQueue,
-                                onDismiss = onDismiss
-                            )
-                        } else {
-                            SongsMultiSelectOverlayPortrait(
-                                songs = songs,
-                                activeSongs = activeSongs,
-                                deselectedSongIds = deselectedSongIds,
-                                revealedIndexLimit = revealedIndexLimit,
-                                highlightedSongTitle = highlightedSongTitle,
-                                bottomPadding = bottomPadding,
-                                onToggleDeselect = onToggleDeselect,
-                                onShowSongTitle = showSongTitleWithTimeout,
-                                onPlayNext = onPlayNext,
-                                onAddToPlaylist = onAddToPlaylist,
-                                onAddToQueue = onAddToQueue,
-                                onDismiss = onDismiss
+                                displaySongs = displaySongs,
+                                avatarSize = avatarSize,
+                                overlapOffset = overlapOffset,
+                                isCompact = isCompact,
+                                isLandscape = isLandscape
                             )
                         }
+                    }
+
+                    // Expanded View Content
+                    if (expandedAlpha > 0f) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    alpha = expandedAlpha
+                                    translationY = expandedOffsetY.toPx()
+                                }
+                        ) {
+                            if (isLandscape) {
+                                SongsMultiSelectOverlayLandscape(
+                                    songs = songs,
+                                    activeSongs = activeSongs,
+                                    deselectedSongIds = deselectedSongIds,
+                                    revealedIndexLimit = revealedIndexLimit,
+                                    highlightedSongTitle = highlightedSongTitle,
+                                    bottomPadding = bottomPadding,
+                                    onGridPositioned = onGridPositioned,
+                                    onToggleDeselect = onToggleDeselect,
+                                    onShowSongTitle = showSongTitleWithTimeout,
+                                    onPlayNext = handlePlayNext,
+                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToQueue = handleAddToQueue,
+                                    onDismiss = onDismiss
+                                )
+                            } else if (isCompact) {
+                                SongsMultiSelectOverlayCompact(
+                                    songs = songs,
+                                    activeSongs = activeSongs,
+                                    deselectedSongIds = deselectedSongIds,
+                                    revealedIndexLimit = revealedIndexLimit,
+                                    highlightedSongTitle = highlightedSongTitle,
+                                    bottomPadding = bottomPadding,
+                                    onGridPositioned = onGridPositioned,
+                                    onToggleDeselect = onToggleDeselect,
+                                    onShowSongTitle = showSongTitleWithTimeout,
+                                    onPlayNext = handlePlayNext,
+                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToQueue = handleAddToQueue,
+                                    onDismiss = onDismiss
+                                )
+                            } else {
+                                SongsMultiSelectOverlayPortrait(
+                                    songs = songs,
+                                    activeSongs = activeSongs,
+                                    deselectedSongIds = deselectedSongIds,
+                                    revealedIndexLimit = revealedIndexLimit,
+                                    highlightedSongTitle = highlightedSongTitle,
+                                    bottomPadding = bottomPadding,
+                                    onGridPositioned = onGridPositioned,
+                                    onToggleDeselect = onToggleDeselect,
+                                    onShowSongTitle = showSongTitleWithTimeout,
+                                    onPlayNext = handlePlayNext,
+                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToQueue = handleAddToQueue,
+                                    onDismiss = onDismiss
+                                )
+                            }
+                        }
+                    }
+
+                    // Coalescing Queue Overlay
+                    if (isCoalescing) {
+                        CoalescingQueueOverlay(
+                            activeSongs = activeSongs,
+                            itemPositionsMap = itemPositionsMap,
+                            coalesceProgress = coalesceAnim.value,
+                            fadeProgress = fadeAnim.value,
+                            isLandscape = isLandscape,
+                            isCompact = isCompact,
+                            overlaySizePx = overlayCoordinates?.size ?: IntSize.Zero,
+                            gridCoordinates = gridCoordinates,
+                            overlayCoordinates = overlayCoordinates
+                        )
                     }
                 }
             }
@@ -982,7 +1072,6 @@ private fun ActionButtonsGroup(
                         indication = null
                     ) {
                         onPlayNext(activeSongs)
-                        onDismiss()
                     }
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -1013,7 +1102,6 @@ private fun ActionButtonsGroup(
                         indication = null
                     ) {
                         onAddToQueue(activeSongs)
-                        onDismiss()
                     }
                     .padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -1068,6 +1156,144 @@ private fun ActionButtonsGroup(
 }
 
 /**
+ * Overlay layer displaying the coalescing animation when "Add to queue" is clicked.
+ * Items slide across from their grid cells to form a 3-disc preview stack in the center,
+ * then fade out before completing the action.
+ */
+@Composable
+private fun CoalescingQueueOverlay(
+    activeSongs: List<Song>,
+    itemPositionsMap: Map<String, Offset>,
+    coalesceProgress: Float,
+    fadeProgress: Float,
+    isLandscape: Boolean,
+    isCompact: Boolean,
+    overlaySizePx: IntSize,
+    gridCoordinates: LayoutCoordinates?,
+    overlayCoordinates: LayoutCoordinates?,
+    modifier: Modifier = Modifier
+) {
+    if (overlaySizePx.width <= 0 || overlaySizePx.height <= 0 || activeSongs.isEmpty()) return
+
+    val density = LocalDensity.current
+    val avatarSizeDp = if (isCompact) 44.dp else 56.dp
+    val avatarSizePx = with(density) { avatarSizeDp.toPx() }
+    val overlapOffsetDp = if (isCompact) 24.dp else 32.dp
+    val overlapOffsetPx = with(density) { overlapOffsetDp.toPx() }
+
+    val gridCenter = if (gridCoordinates != null && gridCoordinates.isAttached && overlayCoordinates != null && overlayCoordinates.isAttached) {
+        val gridBounds = gridCoordinates.boundsInWindow()
+        val overlayTopLeft = overlayCoordinates.boundsInWindow().topLeft
+        gridBounds.center - overlayTopLeft
+    } else {
+        Offset(overlaySizePx.width / 2f, overlaySizePx.height / 2f)
+    }
+
+    val maxPreviewDiscs = if (isLandscape) 2 else 3
+    val numPreviewDiscs = activeSongs.size.coerceAtMost(maxPreviewDiscs)
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                alpha = (1f - fadeProgress).coerceIn(0f, 1f)
+                scaleX = 1f - 0.12f * fadeProgress
+                scaleY = 1f - 0.12f * fadeProgress
+                translationY = with(density) { (24.dp * fadeProgress).toPx() }
+            }
+    ) {
+        activeSongs.forEachIndexed { index, song ->
+            key(song.id) {
+                val targetCenter = if (!isLandscape) {
+                    val totalWidth = avatarSizePx + (numPreviewDiscs - 1) * overlapOffsetPx
+                    val startX = gridCenter.x - (totalWidth / 2f) + (avatarSizePx / 2f)
+                    val discIndex = index.coerceAtMost(numPreviewDiscs - 1)
+                    Offset(startX + discIndex * overlapOffsetPx, gridCenter.y)
+                } else {
+                    val totalHeight = avatarSizePx + (numPreviewDiscs - 1) * overlapOffsetPx
+                    val startY = gridCenter.y - (totalHeight / 2f) + (avatarSizePx / 2f)
+                    val discIndex = index.coerceAtMost(numPreviewDiscs - 1)
+                    Offset(gridCenter.x, startY + discIndex * overlapOffsetPx)
+                }
+
+                val defaultStart = Offset(
+                    gridCenter.x,
+                    gridCenter.y + avatarSizePx
+                )
+                val startCenter = itemPositionsMap[song.id] ?: defaultStart
+
+                val currentCenterX = lerpFloat(startCenter.x, targetCenter.x, FastOutSlowInEasing.transform(coalesceProgress))
+                val currentCenterY = lerpFloat(startCenter.y, targetCenter.y, FastOutSlowInEasing.transform(coalesceProgress))
+
+                val isPreviewDisc = index < numPreviewDiscs
+                val currentScale = if (isPreviewDisc) {
+                    lerpFloat(1f, 1.05f, FastOutSlowInEasing.transform(coalesceProgress))
+                } else {
+                    lerpFloat(1f, 0.2f, FastOutSlowInEasing.transform(coalesceProgress))
+                }
+
+                val currentAlpha = if (isPreviewDisc) {
+                    1f
+                } else {
+                    lerpFloat(1f, 0f, FastOutSlowInEasing.transform(coalesceProgress))
+                }
+
+                val discZIndex = (activeSongs.size - index).toFloat()
+
+                if (currentAlpha > 0f) {
+                    Box(
+                        modifier = Modifier
+                            .offset {
+                                IntOffset(
+                                    (currentCenterX - avatarSizePx / 2f).toInt(),
+                                    (currentCenterY - avatarSizePx / 2f).toInt()
+                                )
+                            }
+                            .graphicsLayer {
+                                scaleX = currentScale
+                                scaleY = currentScale
+                                alpha = currentAlpha
+                            }
+                            .size(avatarSizeDp)
+                            .zIndex(discZIndex)
+                            .border(
+                                width = if (isCompact) 2.dp else 2.5.dp,
+                                color = MaterialTheme.colorScheme.surface,
+                                shape = CircleShape
+                            )
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (song.artworkUri != null) {
+                            val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                            AsyncImage(
+                                model = ImageRequest.Builder(LocalContext.current)
+                                    .data(song.artworkUri)
+                                    .crossfade(true)
+                                    .build(),
+                                contentDescription = null,
+                                error = musicPlaceholder,
+                                placeholder = musicPlaceholder,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(if (isCompact) 11.dp else 14.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Single grid item representing a selected song artwork avatar in the expanded grid.
  * Animates in as index < revealedIndexLimit.
  * Slides vertically (offsetY) for Portrait/Compact, or horizontally (offsetX) for Landscape orientation.
@@ -1111,11 +1337,30 @@ private fun StaggeredGridArtworkAvatar(
     val offsetX = if (animateHorizontal) offsetVal else 0.dp
     val offsetY = if (animateHorizontal) 0.dp else offsetVal
 
+    val parentCoords = LocalOverlayCoordinates.current
+    val itemPositionsMap = LocalItemPositionsMap.current
+    val isCoalescing = LocalIsCoalescing.current
+
+    val itemAlpha = if (!shouldShow || isCoalescing) {
+        0f
+    } else if (isDeselected) {
+        0.35f
+    } else {
+        alpha
+    }
+
     Box(
         modifier = modifier
+            .onGloballyPositioned { coords ->
+                if (parentCoords != null && parentCoords.isAttached && coords.isAttached && itemPositionsMap != null) {
+                    val itemCenter = coords.boundsInWindow().center
+                    val parentTopLeft = parentCoords.boundsInWindow().topLeft
+                    itemPositionsMap[song.id] = itemCenter - parentTopLeft
+                }
+            }
             .offset(x = offsetX, y = offsetY)
             .graphicsLayer {
-                this.alpha = alpha
+                this.alpha = itemAlpha
             }
             .size(54.dp)
             .aspectRatio(1f)
@@ -1178,6 +1423,7 @@ private fun SongsMultiSelectOverlayPortrait(
     revealedIndexLimit: Int,
     highlightedSongTitle: String?,
     bottomPadding: Dp,
+    onGridPositioned: (LayoutCoordinates) -> Unit = {},
     onToggleDeselect: (Song) -> Unit,
     onShowSongTitle: (String) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
@@ -1189,6 +1435,7 @@ private fun SongsMultiSelectOverlayPortrait(
     val scrollState = rememberScrollState()
     val actualRows = songs.size.coerceAtMost(5)
     val gridHeight = (54.dp * actualRows) + (10.dp * (actualRows - 1).coerceAtLeast(0))
+    val isCoalescing = LocalIsCoalescing.current
 
     Box(
         modifier = modifier.fillMaxSize()
@@ -1210,58 +1457,66 @@ private fun SongsMultiSelectOverlayPortrait(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (songs.size <= 5) {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gridHeight),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        16.dp,
-                        Alignment.CenterHorizontally
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    lazyRowItemsIndexed(
-                        items = songs,
-                        key = { index, song -> "${song.id}_$index" }
-                    ) { index, song ->
-                        val isDeselected = song.id in deselectedSongIds
-                        StaggeredGridArtworkAvatar(
-                            song = song,
-                            index = index,
-                            isRevealed = index < revealedIndexLimit,
-                            isDeselected = isDeselected,
-                            animateHorizontal = false,
-                            onClick = { onToggleDeselect(song) },
-                            onLongClick = { onShowSongTitle(song.title) }
-                        )
+            Box(
+                modifier = Modifier
+                    .onGloballyPositioned { onGridPositioned(it) }
+                    .graphicsLayer {
+                        alpha = if (isCoalescing) 0f else 1f
                     }
-                }
-            } else {
-                LazyHorizontalGrid(
-                    rows = GridCells.Fixed(5),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gridHeight),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    itemsIndexed(
-                        items = songs,
-                        key = { index, song -> "${song.id}_$index" }
-                    ) { index, song ->
-                        val isDeselected = song.id in deselectedSongIds
-                        StaggeredGridArtworkAvatar(
-                            song = song,
-                            index = index,
-                            isRevealed = index < revealedIndexLimit,
-                            isDeselected = isDeselected,
-                            animateHorizontal = false,
-                            onClick = { onToggleDeselect(song) },
-                            onLongClick = { onShowSongTitle(song.title) }
-                        )
+            ) {
+                if (songs.size <= 5) {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(gridHeight),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            16.dp,
+                            Alignment.CenterHorizontally
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        lazyRowItemsIndexed(
+                            items = songs,
+                            key = { index, song -> "${song.id}_$index" }
+                        ) { index, song ->
+                            val isDeselected = song.id in deselectedSongIds
+                            StaggeredGridArtworkAvatar(
+                                song = song,
+                                index = index,
+                                isRevealed = index < revealedIndexLimit,
+                                isDeselected = isDeselected,
+                                animateHorizontal = false,
+                                onClick = { onToggleDeselect(song) },
+                                onLongClick = { onShowSongTitle(song.title) }
+                            )
+                        }
+                    }
+                } else {
+                    LazyHorizontalGrid(
+                        rows = GridCells.Fixed(5),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(gridHeight),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        itemsIndexed(
+                            items = songs,
+                            key = { index, song -> "${song.id}_$index" }
+                        ) { index, song ->
+                            val isDeselected = song.id in deselectedSongIds
+                            StaggeredGridArtworkAvatar(
+                                song = song,
+                                index = index,
+                                isRevealed = index < revealedIndexLimit,
+                                isDeselected = isDeselected,
+                                animateHorizontal = false,
+                                onClick = { onToggleDeselect(song) },
+                                onLongClick = { onShowSongTitle(song.title) }
+                            )
+                        }
                     }
                 }
             }
@@ -1310,6 +1565,7 @@ private fun SongsMultiSelectOverlayCompact(
     revealedIndexLimit: Int,
     highlightedSongTitle: String?,
     bottomPadding: Dp,
+    onGridPositioned: (LayoutCoordinates) -> Unit = {},
     onToggleDeselect: (Song) -> Unit,
     onShowSongTitle: (String) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
@@ -1321,6 +1577,7 @@ private fun SongsMultiSelectOverlayCompact(
     val scrollState = rememberScrollState()
     val actualRows = songs.size.coerceAtMost(3)
     val gridHeight = (54.dp * actualRows) + (10.dp * (actualRows - 1).coerceAtLeast(0))
+    val isCoalescing = LocalIsCoalescing.current
 
     Box(
         modifier = modifier.fillMaxSize()
@@ -1342,58 +1599,66 @@ private fun SongsMultiSelectOverlayCompact(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            if (songs.size <= 3) {
-                LazyRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gridHeight),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(
-                        16.dp,
-                        Alignment.CenterHorizontally
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    lazyRowItemsIndexed(
-                        items = songs,
-                        key = { index, song -> "${song.id}_$index" }
-                    ) { index, song ->
-                        val isDeselected = song.id in deselectedSongIds
-                        StaggeredGridArtworkAvatar(
-                            song = song,
-                            index = index,
-                            isRevealed = index < revealedIndexLimit,
-                            isDeselected = isDeselected,
-                            animateHorizontal = false,
-                            onClick = { onToggleDeselect(song) },
-                            onLongClick = { onShowSongTitle(song.title) }
-                        )
+            Box(
+                modifier = Modifier
+                    .onGloballyPositioned { onGridPositioned(it) }
+                    .graphicsLayer {
+                        alpha = if (isCoalescing) 0f else 1f
                     }
-                }
-            } else {
-                LazyHorizontalGrid(
-                    rows = GridCells.Fixed(3),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(gridHeight),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    itemsIndexed(
-                        items = songs,
-                        key = { index, song -> "${song.id}_$index" }
-                    ) { index, song ->
-                        val isDeselected = song.id in deselectedSongIds
-                        StaggeredGridArtworkAvatar(
-                            song = song,
-                            index = index,
-                            isRevealed = index < revealedIndexLimit,
-                            isDeselected = isDeselected,
-                            animateHorizontal = false,
-                            onClick = { onToggleDeselect(song) },
-                            onLongClick = { onShowSongTitle(song.title) }
-                        )
+            ) {
+                if (songs.size <= 3) {
+                    LazyRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(gridHeight),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(
+                            16.dp,
+                            Alignment.CenterHorizontally
+                        ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        lazyRowItemsIndexed(
+                            items = songs,
+                            key = { index, song -> "${song.id}_$index" }
+                        ) { index, song ->
+                            val isDeselected = song.id in deselectedSongIds
+                            StaggeredGridArtworkAvatar(
+                                song = song,
+                                index = index,
+                                isRevealed = index < revealedIndexLimit,
+                                isDeselected = isDeselected,
+                                animateHorizontal = false,
+                                onClick = { onToggleDeselect(song) },
+                                onLongClick = { onShowSongTitle(song.title) }
+                            )
+                        }
+                    }
+                } else {
+                    LazyHorizontalGrid(
+                        rows = GridCells.Fixed(3),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(gridHeight),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        itemsIndexed(
+                            items = songs,
+                            key = { index, song -> "${song.id}_$index" }
+                        ) { index, song ->
+                            val isDeselected = song.id in deselectedSongIds
+                            StaggeredGridArtworkAvatar(
+                                song = song,
+                                index = index,
+                                isRevealed = index < revealedIndexLimit,
+                                isDeselected = isDeselected,
+                                animateHorizontal = false,
+                                onClick = { onToggleDeselect(song) },
+                                onLongClick = { onShowSongTitle(song.title) }
+                            )
+                        }
                     }
                 }
             }
@@ -1442,6 +1707,7 @@ private fun SongsMultiSelectOverlayLandscape(
     revealedIndexLimit: Int,
     highlightedSongTitle: String?,
     bottomPadding: Dp,
+    onGridPositioned: (LayoutCoordinates) -> Unit = {},
     onToggleDeselect: (Song) -> Unit,
     onShowSongTitle: (String) -> Unit,
     onPlayNext: (List<Song>) -> Unit,
@@ -1450,6 +1716,8 @@ private fun SongsMultiSelectOverlayLandscape(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val isCoalescing = LocalIsCoalescing.current
+
     Box(
         modifier = modifier.fillMaxSize()
     ) {
@@ -1462,6 +1730,10 @@ private fun SongsMultiSelectOverlayLandscape(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
+                    .onGloballyPositioned { onGridPositioned(it) }
+                    .graphicsLayer {
+                        alpha = if (isCoalescing) 0f else 1f
+                    }
             ) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(5),
