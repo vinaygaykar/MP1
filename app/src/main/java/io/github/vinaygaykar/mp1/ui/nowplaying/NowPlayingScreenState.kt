@@ -193,6 +193,8 @@ class NowPlayingScreenState(
     var showQueue by mutableStateOf(false)
     var showArtistsDialog by mutableStateOf(false)
 
+    var queueOverlayAlpha by mutableFloatStateOf(0f)
+
     fun moveToState(targetState: DragValue) {
         scope.launch {
             if (targetState != DragValue.EXPANDED) {

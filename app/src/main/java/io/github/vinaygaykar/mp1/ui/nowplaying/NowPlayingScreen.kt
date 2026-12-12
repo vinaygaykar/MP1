@@ -1639,6 +1639,9 @@ fun NowPlayingVinylPager(
                     y = with(state.density) { offsetY.toPx() }.roundToInt()
                 )
             }
+            .graphicsLayer {
+                alpha = (1f - state.queueOverlayAlpha).coerceIn(0f, 1f)
+            }
             .onGloballyPositioned { coords ->
                 onMiniPlayerPositioned?.invoke(coords.positionInRoot())
             }
