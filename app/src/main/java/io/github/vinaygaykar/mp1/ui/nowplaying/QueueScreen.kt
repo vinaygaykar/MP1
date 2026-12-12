@@ -45,7 +45,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.SelectAll
@@ -333,7 +332,7 @@ private fun QueueBottomBar(
         collapsedContent = {
             if (isSelectionMode) {
                 QueueMultiSelectBottomBarContent(
-                    isExpanded = isExpanded,
+                    isExpanded = false,
                     selectedItems = selectedItems,
                     onKebabClick = onKebabClick,
                     onSelectAll = onSelectAll,
@@ -382,7 +381,17 @@ private fun QueueBottomBar(
             }
         },
         expandedContent = {
-            if (!isSelectionMode) {
+            if (isSelectionMode) {
+                QueueMultiSelectBottomBarContent(
+                    isExpanded = true,
+                    selectedItems = selectedItems,
+                    onKebabClick = onKebabClick,
+                    onSelectAll = onSelectAll,
+                    onRemoveFromQueue = onRemoveFromQueue,
+                    onRemoveOthersFromQueue = onRemoveOthersFromQueue,
+                    onPlayNext = onPlayNext
+                )
+            } else {
                 FilledTonalButton(
                     onClick = onShuffleToggle,
                     enabled = isShuffleEnabled,
@@ -496,52 +505,55 @@ private fun SelectedCountLabel(
 }
 
 @Composable
+private fun SelectAllButton(
+    onSelectAll: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalIconButton(
+        onClick = onSelectAll,
+        modifier = modifier.size(48.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Default.SelectAll,
+            contentDescription = "Select All",
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
+@Composable
 private fun SelectAllAndKebabButtons(
     onSelectAll: () -> Unit,
     onKebabClick: () -> Unit,
-    isExpanded: Boolean = false,
-    isRightPane: Boolean = false
+    isExpanded: Boolean = false
 ) {
-    val collapseIcon = if (isRightPane) {
-        Icons.AutoMirrored.Rounded.KeyboardArrowRight
-    } else {
-        Icons.Rounded.KeyboardArrowDown
-    }
-
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        FilledTonalIconButton(
-            onClick = onSelectAll,
-            modifier = Modifier.size(48.dp),
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        ) {
-            Icon(
-                imageVector = Icons.Default.SelectAll,
-                contentDescription = "Select All",
-                modifier = Modifier.size(24.dp)
-            )
-        }
+        SelectAllButton(onSelectAll = onSelectAll)
 
-        FilledTonalIconButton(
-            onClick = onKebabClick,
-            modifier = Modifier.size(48.dp),
-            shape = CircleShape,
-            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        ) {
-            Icon(
-                imageVector = if (isExpanded) collapseIcon else Icons.Default.MoreHoriz,
-                contentDescription = if (isExpanded) "Collapse Options" else "More Options",
-                modifier = Modifier.size(24.dp)
-            )
+        if (!isExpanded) {
+            FilledTonalIconButton(
+                onClick = onKebabClick,
+                modifier = Modifier.size(48.dp),
+                shape = CircleShape,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MoreHoriz,
+                    contentDescription = "More Options",
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
 }
@@ -757,11 +769,13 @@ private fun QueueMultiSelectBottomBarContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 SelectedCountLabel(count = selectedItems.size, showSubtext = true)
-                SelectAllAndKebabButtons(
-                    onSelectAll = onSelectAll,
-                    onKebabClick = onKebabClick,
-                    isExpanded = true
-                )
+                Box(modifier = Modifier.padding(end = 56.dp)) {
+                    SelectAllAndKebabButtons(
+                        onSelectAll = onSelectAll,
+                        onKebabClick = onKebabClick,
+                        isExpanded = true
+                    )
+                }
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -1576,7 +1590,7 @@ private fun QueueRightPaneBar(
         collapsedContent = {
             if (isSelectionMode) {
                 QueueMultiSelectRightPaneContent(
-                    isExpanded = isExpanded,
+                    isExpanded = false,
                     selectedItems = selectedItems,
                     onKebabClick = onKebabClick,
                     onSelectAll = onSelectAll,
@@ -1625,7 +1639,17 @@ private fun QueueRightPaneBar(
             }
         },
         expandedContent = {
-            if (!isSelectionMode) {
+            if (isSelectionMode) {
+                QueueMultiSelectRightPaneContent(
+                    isExpanded = true,
+                    selectedItems = selectedItems,
+                    onKebabClick = onKebabClick,
+                    onSelectAll = onSelectAll,
+                    onRemoveFromQueue = onRemoveFromQueue,
+                    onRemoveOthersFromQueue = onRemoveOthersFromQueue,
+                    onPlayNext = onPlayNext
+                )
+            } else {
                 FilledTonalButton(
                     onClick = onShuffleToggle,
                     enabled = isShuffleEnabled,
@@ -1754,12 +1778,13 @@ private fun QueueMultiSelectRightPaneContent(
                 isRowLayout = false
             )
 
-            SelectAllAndKebabButtons(
-                onSelectAll = onSelectAll,
-                onKebabClick = onKebabClick,
-                isExpanded = true,
-                isRightPane = true
-            )
+            Box(modifier = Modifier.padding(bottom = 44.dp)) {
+                SelectAllAndKebabButtons(
+                    onSelectAll = onSelectAll,
+                    onKebabClick = onKebabClick,
+                    isExpanded = true
+                )
+            }
         }
     }
 }

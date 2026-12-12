@@ -79,7 +79,11 @@ fun CollapsibleBottomBar(
     expandedContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
     val configuration = LocalConfiguration.current
-    val maxBottomBarHeight = configuration.screenHeightDp.dp * 0.30f
+    val maxBottomBarHeight = if (isExpanded) {
+        configuration.screenHeightDp.dp * 0.50f
+    } else {
+        configuration.screenHeightDp.dp * 0.30f
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.surface,
@@ -164,7 +168,7 @@ fun CollapsibleBottomBar(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(top = 12.dp, end = 16.dp)
-                        .size(36.dp)
+                        .size(48.dp)
                         .zIndex(10f),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
@@ -175,7 +179,7 @@ fun CollapsibleBottomBar(
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
                         contentDescription = "Collapse Options",
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                 }
             }
@@ -274,7 +278,7 @@ fun CollapsibleRightPaneBar(
                     // Floating / Fixed Chevron Right Button (Only shown when expanded)
                     FilledTonalIconButton(
                         onClick = onKebabClick,
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -284,7 +288,7 @@ fun CollapsibleRightPaneBar(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = "Collapse Options",
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(24.dp)
                         )
                     }
                 }
