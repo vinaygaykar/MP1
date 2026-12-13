@@ -456,7 +456,6 @@ private fun NowPlayingCompactContent(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .displayCutoutPadding()
             .pointerInput(state.progress, state.showQueue, state.showLyrics, state.showArtistsDialog, state.totalRange) {
                 if (state.progress > 0.8f && !state.showQueue && !state.showLyrics && !state.showArtistsDialog) {
                     detectVerticalDragGestures(
@@ -498,6 +497,7 @@ private fun NowPlayingCompactContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
+                    .displayCutoutPadding()
                     .padding(top = 12.dp)
                     .alpha(expandedAlpha),
                 horizontalAlignment = Alignment.CenterHorizontally
