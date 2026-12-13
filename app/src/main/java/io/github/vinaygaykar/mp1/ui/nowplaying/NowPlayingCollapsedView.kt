@@ -50,7 +50,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -80,6 +82,7 @@ import io.github.vinaygaykar.mp1.playback.PlaybackControls
 import io.github.vinaygaykar.mp1.playback.PlaybackProgressState
 import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.QueueUiState
+import io.github.vinaygaykar.mp1.ui.components.RollingNumberText
 import io.github.vinaygaykar.mp1.ui.library.DragValue
 import io.github.vinaygaykar.mp1.utils.collectArtistNames
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
@@ -97,7 +100,9 @@ data class QueueChangeEvent(
     val count: Int,
     val addedItems: List<MediaItem>,
     val oldPreviewItems: List<MediaItem>,
-    val newPreviewItems: List<MediaItem>
+    val newPreviewItems: List<MediaItem>,
+    val oldQueueSize: Int,
+    val newQueueSize: Int
 )
 
 private fun buildQueuePreviewItems(
@@ -142,14 +147,14 @@ private fun detectQueueAddition(
     if (isPlayNext) {
         val addedItems = newState.items.subList(targetPlayNextIndex, targetPlayNextIndex + count)
         val (oldPreview, newPreview) = buildQueuePreviewItems(oldState, addedItems, QueueAddType.PLAY_NEXT)
-        return QueueChangeEvent(QueueAddType.PLAY_NEXT, count, addedItems, oldPreview, newPreview)
+        return QueueChangeEvent(QueueAddType.PLAY_NEXT, count, addedItems, oldPreview, newPreview, oldSize, newSize)
     }
 
     val isAddToEnd = newState.items.take(oldSize) == oldState.items
     if (isAddToEnd) {
         val addedItems = newState.items.subList(oldSize, newSize)
         val (oldPreview, newPreview) = buildQueuePreviewItems(oldState, addedItems, QueueAddType.ADD_TO_END)
-        return QueueChangeEvent(QueueAddType.ADD_TO_END, count, addedItems, oldPreview, newPreview)
+        return QueueChangeEvent(QueueAddType.ADD_TO_END, count, addedItems, oldPreview, newPreview, oldSize, newSize)
     }
 
     return null
@@ -555,7 +560,8 @@ fun NowPlayingCollapsedView(
                 ) {
                     QueueJoiningArtworkPreview(
                         event = currentOverlayEvent,
-                        animProgress = animProgress.value
+                        animProgress = animProgress.value,
+                        overlayBgColor = overlayBgColor
                     )
                 }
             }
@@ -567,6 +573,7 @@ fun NowPlayingCollapsedView(
 private fun QueueJoiningArtworkPreview(
     event: QueueChangeEvent,
     animProgress: Float,
+    overlayBgColor: Color,
     avatarSize: Dp = 48.dp,
     overlapOffset: Dp = 30.dp,
     modifier: Modifier = Modifier
@@ -730,54 +737,100 @@ private fun QueueJoiningArtworkPreview(
         }
     }
 
+    val currentQueueCount = if (animProgress >= 0.60f) event.newQueueSize else event.oldQueueSize
+
     Box(
-        modifier = modifier
-            .fillMaxSize()
-            .then(paddingModifier),
-        contentAlignment = alignment
+        modifier = modifier.fillMaxSize()
     ) {
-        renderList.forEach { avatar ->
+        // Preview Stack
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(paddingModifier),
+            contentAlignment = alignment
+        ) {
+            renderList.forEach { avatar ->
+                Box(
+                    modifier = Modifier
+                        .graphicsLayer {
+                            translationX = avatar.currentOffsetX
+                            scaleX = avatar.currentScale
+                            scaleY = avatar.currentScale
+                            alpha = avatar.currentAlpha
+                        }
+                        .size(avatarSize)
+                        .zIndex(avatar.zIndexVal)
+                        .border(
+                            width = 1.dp,
+                            color = Color.White.copy(alpha = avatar.currentAlpha),
+                            shape = CircleShape
+                        )
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    val artworkUri = avatar.mediaItem.mediaMetadata.artworkUri
+                    if (artworkUri != null) {
+                        val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                        AsyncImage(
+                            model = ImageRequest.Builder(context)
+                                .data(artworkUri)
+                                .crossfade(true)
+                                .build(),
+                            contentDescription = null,
+                            error = musicPlaceholder,
+                            placeholder = musicPlaceholder,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+            }
+        }
+
+        // Rolling Queue Size Counter
+        val numberAlignment = if (isAddToEnd) Alignment.CenterStart else Alignment.CenterEnd
+        val numberPadding = if (isAddToEnd) Modifier.padding(start = 8.dp) else Modifier.padding(end = 8.dp)
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(numberPadding),
+            contentAlignment = numberAlignment
+        ) {
             Box(
                 modifier = Modifier
-                    .graphicsLayer {
-                        translationX = avatar.currentOffsetX
-                        scaleX = avatar.currentScale
-                        scaleY = avatar.currentScale
-                        alpha = avatar.currentAlpha
+                    .zIndex(200f)
+                    .drawBehind {
+                        val radius = maxOf(size.width, size.height) / 1.2f
+                        drawRect(
+                            brush = Brush.radialGradient(
+                                colorStops = arrayOf(
+                                    0.0f to overlayBgColor,
+                                    0.4f to overlayBgColor,
+                                    1.0f to overlayBgColor.copy(alpha = 0f)
+                                ),
+                                center = center,
+                                radius = radius
+                            )
+                        )
                     }
-                    .size(avatarSize)
-                    .zIndex(avatar.zIndexVal)
-                    .border(
-                        width = 1.dp,
-                        color = Color.White.copy(alpha = avatar.currentAlpha),
-                        shape = CircleShape
-                    )
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    .padding(horizontal = 24.dp, vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
-                val artworkUri = avatar.mediaItem.mediaMetadata.artworkUri
-                if (artworkUri != null) {
-                    val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
-                    AsyncImage(
-                        model = ImageRequest.Builder(context)
-                            .data(artworkUri)
-                            .crossfade(true)
-                            .build(),
-                        contentDescription = null,
-                        error = musicPlaceholder,
-                        placeholder = musicPlaceholder,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                RollingNumberText(
+                    count = currentQueueCount,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
