@@ -1,4 +1,4 @@
-# MP.1 🎵
+# MP.1
 
 <p align="center">
   <strong>A modern, open-source Android music player built with Jetpack Compose & Media3</strong><br>
@@ -22,10 +22,10 @@
 
 ## ✨ Features
 
-- 🎵 **Offline-First Playback**: Enjoy seamless, high-fidelity playback of your local music library anytime without requiring internet access.
-- 📜 **Queue & Playlist Management**: Easily create custom playlists and manage your queue with drag-and-drop reordering, shuffle, and repeat modes.
-- 🎤 **Synced & Static Lyrics**: Auto-fetch or search synchronized LRC and static lyrics via integrated LRCLIB support with real-time scrolling text.
-- ⏱️ **Custom Sleep Timer**: Set flexible playback timers to automatically pause audio when you drift off to sleep.
+- **Offline-First Playback**: Enjoy seamless, high-fidelity playback of your local music library anytime without requiring internet access.
+- **Queue & Playlist Management**: Easily create custom playlists and manage your queue with drag-and-drop reordering, shuffle, and repeat modes.
+- **Synced & Static Lyrics**: Auto-fetch or search synchronized LRC and static lyrics via integrated LRCLIB support with real-time scrolling text.
+- **Custom Sleep Timer**: Set flexible playback timers to automatically pause audio when you drift off to sleep.
 
 ---
 
