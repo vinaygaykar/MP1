@@ -188,7 +188,6 @@ fun NowPlayingCollapsedView(
 
     val isOverlayActiveState = state?.let {
         it.anchoredDraggableState.targetValue != DragValue.EXPANDED &&
-                it.anchoredDraggableState.targetValue != DragValue.MINI &&
                 !isExpandedState
     } ?: true
 
@@ -207,24 +206,18 @@ fun NowPlayingCollapsedView(
 
     LaunchedEffect(isOverlayActiveState, state?.anchoredDraggableState?.targetValue) {
         val target = state?.anchoredDraggableState?.targetValue
-        if (!isOverlayActiveState || target == DragValue.MINI || target == DragValue.EXPANDED) {
+        if (!isOverlayActiveState || target == DragValue.EXPANDED) {
             queueOverlayAlpha.snapTo(0f)
             animProgress.snapTo(0f)
             queueOverlayEvent = null
         }
     }
 
-    LaunchedEffect(queueState, isOverlayActiveState) {
+    LaunchedEffect(queueState, isExpandedState) {
         val event = detectQueueAddition(previousQueueState, queueState)
-        if (event != null && isOverlayActiveState) {
+        if (event != null && !isExpandedState) {
             // Force MINI state to COLLAPSED state before playing the animation
-            state?.let { s ->
-                if (s.anchoredDraggableState.currentValue == DragValue.MINI ||
-                    s.anchoredDraggableState.targetValue == DragValue.MINI
-                ) {
-                    s.moveToState(DragValue.COLLAPSED)
-                }
-            }
+            state?.moveToState(DragValue.COLLAPSED)
 
             queueOverlayEvent = event
             queueOverlayAlpha.snapTo(1f) // Instant popup without fade in
