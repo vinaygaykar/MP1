@@ -1,12 +1,7 @@
 package io.github.vinaygaykar.mp1.ui.playlist
 
-import android.view.HapticFeedbackConstants
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
+import android.content.res.Configuration
+import android.net.Uri
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,63 +11,64 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
-import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
+import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
+import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
+import io.github.vinaygaykar.mp1.ui.components.SongListItem
+import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.components.rememberMultiSelectState
+import io.github.vinaygaykar.mp1.ui.components.rememberSongHeroOverlayState
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectionOverlay
+import io.github.vinaygaykar.mp1.ui.library.tabs.rememberPlaylistSelectionState
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
+import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlin.math.ceil
 
 private fun getDeterministicVibrantSeedColor(title: String): Color {
@@ -96,13 +92,55 @@ fun PlaylistDetailScreen(
 ) {
     val playlist by viewModel.playlist.collectAsState()
     val songs by viewModel.songs.collectAsState()
+    val playlists by viewModel.playlists.collectAsState()
     val playbackState by playerViewModel.playbackState.collectAsState()
-    val queueState by playerViewModel.queueState.collectAsState()
-
-    val isDark = isSystemInDarkTheme()
 
     val playlistTitle = playlist?.name ?: viewModel.initialPlaylistName
     val displayPlaylistTitle = if (playlistTitle.isBlank()) "Playlist" else playlistTitle
+
+    PlaylistDetailContent(
+        playlistName = displayPlaylistTitle,
+        songs = songs,
+        playlists = playlists,
+        playbackState = playbackState,
+        onBack = onBack,
+        onShufflePlay = { viewModel.playPlaylist(shuffle = true) },
+        onSongClick = { song -> viewModel.playSong(song) },
+        onPlayNext = { songList -> viewModel.playNext(songList) },
+        onAddToQueue = { song -> viewModel.addToQueue(song) },
+        onAddSongsToQueue = { songList -> viewModel.addToQueue(songList) },
+        onAddSongsToPlaylist = { playlistId, songList -> viewModel.addSongsToPlaylist(playlistId, songList) },
+        onCreatePlaylistAndAddSongs = { name, songList -> viewModel.createPlaylistAndAddSongs(name, songList) },
+        onHideNowPlayingView = onHideNowPlayingView,
+        onShowNowPlayingView = onShowNowPlayingView,
+        onMiniPlayerCollapseChange = onMiniPlayerCollapseChange
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaylistDetailContent(
+    playlistName: String,
+    songs: List<Song>,
+    playlists: List<Playlist> = emptyList(),
+    playbackState: PlaybackUiState,
+    onBack: () -> Unit,
+    onShufflePlay: () -> Unit,
+    onSongClick: (Song) -> Unit,
+    onPlayNext: (List<Song>) -> Unit = {},
+    onAddToQueue: (Song) -> Unit = {},
+    onAddSongsToQueue: (List<Song>) -> Unit = {},
+    onAddSongsToPlaylist: (Long, List<Song>) -> Unit = { _, _ -> },
+    onCreatePlaylistAndAddSongs: (String, List<Song>) -> Unit = { _, _ -> },
+    onHideNowPlayingView: () -> Unit = {},
+    onShowNowPlayingView: () -> Unit = {},
+    onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
+    initialSelectedSongIds: Set<String> = emptySet(),
+    initialShowMultiSelectionSheet: Boolean = false
+) {
+    val isDark = isSystemInDarkTheme()
+
+    val displayPlaylistTitle = if (playlistName.isBlank()) "Playlist" else playlistName
 
     val seedColor = remember(displayPlaylistTitle) {
         getDeterministicVibrantSeedColor(displayPlaylistTitle)
@@ -112,28 +150,22 @@ fun PlaylistDetailScreen(
         DynamicThemeHelper.createDynamicColorScheme(seedColor, isDark = isDark)
     }
 
+    val hazeState = remember { HazeState() }
+    val multiSelectState = rememberMultiSelectState(initialSelectedSongIds, initialShowMultiSelectionSheet)
+    val heroOverlayState = rememberSongHeroOverlayState()
+    val playlistSelectionState = rememberPlaylistSelectionState()
+
+    LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen) {
+        if (heroOverlayState.isOpen || multiSelectState.isActionPopupOpen) {
+            onHideNowPlayingView()
+        } else {
+            onShowNowPlayingView()
+        }
+    }
+
     MaterialTheme(colorScheme = themeColorScheme) {
         val isPlayerActive = playbackState.trackTitle.isNotEmpty()
         val lazyListState = rememberLazyListState()
-
-        val showTopBarTitle by remember {
-            derivedStateOf {
-                lazyListState.firstVisibleItemIndex > 1 ||
-                        (lazyListState.firstVisibleItemIndex == 1 && lazyListState.firstVisibleItemScrollOffset > 40)
-            }
-        }
-
-        val topBarContainerColor = if (showTopBarTitle) {
-            MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.95f)
-        } else {
-            Color.Transparent
-        }
-
-        val currentPlayingMediaId = remember(queueState.items, queueState.currentIndex) {
-            if (queueState.currentIndex in queueState.items.indices) {
-                queueState.items[queueState.currentIndex].mediaId
-            } else null
-        }
 
         LaunchedEffect(playbackState.trackTitle) {
             onMiniPlayerCollapseChange(false)
@@ -163,280 +195,372 @@ fun PlaylistDetailScreen(
                 .nestedScroll(nestedScrollConnection)
         ) {
             val navBarsPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+            val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val bottomPadding = if (isPlayerActive) 72.dp + navBarsPadding else navBarsPadding + 16.dp
 
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = {
-                            AnimatedVisibility(
-                                visible = showTopBarTitle,
-                                enter = fadeIn(),
-                                exit = fadeOut()
-                            ) {
-                                Text(
-                                    text = displayPlaylistTitle,
-                                    style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.basicMarquee()
-                                )
-                            }
-                        },
-                        navigationIcon = {
-                            FilledTonalIconButton(
-                                onClick = onBack,
-                                modifier = Modifier.padding(start = 8.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                    contentDescription = "Back"
-                                )
-                            }
-                        },
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = topBarContainerColor
-                        )
+            LazyColumn(
+                state = lazyListState,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState),
+                contentPadding = PaddingValues(
+                    start = 0.dp,
+                    end = 0.dp,
+                    top = statusBarTop + 52.dp,
+                    bottom = bottomPadding
+                ),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                // 1. Playlist Name
+                item {
+                    AutoResizedText(
+                        text = displayPlaylistTitle,
+                        style = MaterialTheme.typography.headlineLarge,
+                        maxLines = 3,
+                        minFontSize = 20.sp,
+                        maxFontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
                     )
                 }
-            ) { innerPadding ->
-                LazyColumn(
-                    state = lazyListState,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding),
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp,
-                        bottom = bottomPadding
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    // 1. Playlist Name
-                    item {
-                        AutoResizedText(
-                            text = displayPlaylistTitle,
-                            style = MaterialTheme.typography.displayMedium,
-                            maxLines = 3,
-                            minFontSize = 24.sp,
-                            maxFontSize = 56.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
+
+                // 2. Track Count, Total Duration, and Shuffle Control
+                item {
+                    val trackCount = songs.size
+                    val totalDurationMs = remember(songs) { songs.sumOf { it.durationMs } }
+                    val totalMinutes = remember(totalDurationMs) { ceil(totalDurationMs / 60000.0).toInt() }
+
+                    val songsText = if (trackCount == 1) "1 song" else "$trackCount songs"
+                    val durationText = if (totalMinutes == 1) "1 min" else "$totalMinutes mins"
+                    val infoText = if (trackCount > 0) "$songsText • $durationText" else "$songsText • 0 mins"
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = infoText,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        FilledTonalIconButton(
+                            onClick = onShufflePlay,
+                            enabled = songs.isNotEmpty(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Shuffle,
+                                contentDescription = "Shuffle"
+                            )
+                        }
                     }
+                }
 
-                    // 2. Track Count, Total Duration, and Shuffle Control
+                item {
+                    Spacer(modifier = Modifier.height(4.dp))
+                }
+
+                // 3. Songs List or Empty State Description
+                if (songs.isEmpty()) {
                     item {
-                        val trackCount = songs.size
-                        val totalDurationMs = remember(songs) { songs.sumOf { it.durationMs } }
-                        val totalMinutes = remember(totalDurationMs) { ceil(totalDurationMs / 60000.0).toInt() }
-
-                        val songsText = if (trackCount == 1) "1 song" else "$trackCount songs"
-                        val durationText = if (totalMinutes == 1) "1 min" else "$totalMinutes mins"
-                        val infoText = if (trackCount > 0) "$songsText • $durationText" else "$songsText • 0 mins"
-
-                        Row(
+                        Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 8.dp, bottom = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(vertical = 48.dp, horizontal = 16.dp),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                text = infoText,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-
-                            FilledTonalIconButton(
-                                onClick = { viewModel.playPlaylist(shuffle = true) },
-                                enabled = songs.isNotEmpty(),
-                                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary
-                                )
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(
-                                    imageVector = Icons.Default.Shuffle,
-                                    contentDescription = "Shuffle"
+                                Text(
+                                    text = "No songs in this playlist yet.",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    textAlign = TextAlign.Center
+                                )
+                                Text(
+                                    text = "You can add songs to your playlist from the Songs tab in your library.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
                                 )
                             }
                         }
                     }
-
-                    item {
-                        Spacer(modifier = Modifier.height(4.dp))
-                    }
-
-                    // 3. Songs List or Empty State Description
-                    if (songs.isEmpty()) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 48.dp, horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Text(
-                                        text = "No songs in this playlist yet.",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        textAlign = TextAlign.Center
-                                    )
-                                    Text(
-                                        text = "You can add songs to your playlist from the Songs tab in your library.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        textAlign = TextAlign.Center
-                                    )
+                } else {
+                    items(songs, key = { it.id }) { song ->
+                        val isSelected = multiSelectState.selectedSongIds.contains(song.id)
+                        SongListItem(
+                            song = song,
+                            onClick = {
+                                if (multiSelectState.isSelectionMode) {
+                                    multiSelectState.toggle(song)
+                                } else {
+                                    onSongClick(song)
                                 }
+                            },
+                            isSelected = isSelected,
+                            isSelectionMode = multiSelectState.isSelectionMode,
+                            showTrackNumber = false,
+                            onLongClick = {
+                                multiSelectState.toggle(song)
+                            },
+                            onMoreClick = { offset, size ->
+                                heroOverlayState.show(song, offset, size)
                             }
-                        }
-                    } else {
-                        items(songs, key = { it.id }) { song ->
-                            val isCurrentSong = (currentPlayingMediaId == song.id) ||
-                                    (currentPlayingMediaId.isNullOrEmpty() && playbackState.trackTitle == song.title)
-                            PlaylistSongCardItem(
-                                song = song,
-                                isCurrentSong = isCurrentSong,
-                                onClick = { viewModel.playSong(song) },
-                                onAddToQueue = { viewModel.addToQueue(song) }
-                            )
-                        }
+                        )
                     }
                 }
             }
+
+            // Floating Back Button
+            if (!multiSelectState.isActionPopupOpen) {
+                FilledTonalIconButton(
+                    onClick = onBack,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(start = 16.dp, top = 8.dp)
+                        .zIndex(3f)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back"
+                    )
+                }
+            }
+
+            SongsMultiSelectOverlay(
+                state = multiSelectState,
+                allSongs = songs,
+                hazeState = hazeState,
+                bottomPadding = bottomPadding,
+                onPlayNext = onPlayNext,
+                onAddToQueue = onAddSongsToQueue,
+                onAddToPlaylist = { selectedSongs ->
+                    playlistSelectionState.openForSongs(selectedSongs)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
+                    .zIndex(5f)
+            )
+
+            SongHeroOverlay(
+                state = heroOverlayState,
+                hazeState = hazeState,
+                onPlayNext = { song -> onPlayNext(listOf(song)) },
+                onAddToQueue = { song -> onAddToQueue(song) },
+                onAddToPlaylist = { song ->
+                    playlistSelectionState.openForSongs(listOf(song))
+                }
+            )
+
+            PlaylistSelectionOverlay(
+                state = playlistSelectionState,
+                playlists = playlists,
+                onAddSongsToPlaylist = onAddSongsToPlaylist,
+                onCreatePlaylistAndAddSongs = onCreatePlaylistAndAddSongs,
+                onCompleted = {
+                    multiSelectState.clear()
+                }
+            )
         }
     }
 }
 
+private val samplePreviewSongs = listOf(
+    Song(
+        id = "1",
+        uri = Uri.EMPTY,
+        title = "Midnight City",
+        artist = "M83",
+        album = "Hurry Up, We're Dreaming",
+        durationMs = 243000L,
+        trackNumber = 1,
+        discNumber = 1,
+        year = 2011,
+        artworkUri = null,
+        fileName = "midnight_city.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "M83"
+    ),
+    Song(
+        id = "2",
+        uri = Uri.EMPTY,
+        title = "Starboy",
+        artist = "The Weeknd",
+        album = "Starboy",
+        durationMs = 230000L,
+        trackNumber = 1,
+        discNumber = 1,
+        year = 2016,
+        artworkUri = null,
+        fileName = "starboy.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "The Weeknd"
+    ),
+    Song(
+        id = "3",
+        uri = Uri.EMPTY,
+        title = "Get Lucky",
+        artist = "Daft Punk",
+        album = "Random Access Memories",
+        durationMs = 248000L,
+        trackNumber = 1,
+        discNumber = 1,
+        year = 2013,
+        artworkUri = null,
+        fileName = "get_lucky.mp3",
+        lastModified = 0L,
+        artistsDisplayString = "Daft Punk"
+    )
+)
+
+private val samplePreviewPlaybackState = PlaybackUiState(
+    trackTitle = "Midnight City",
+    artist = "M83",
+    album = "Hurry Up, We're Dreaming",
+    isPlaying = true
+)
+
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 1: Playlist Detail Screen - Content
+// -----------------------------------------------------------------------------
+
+@Preview(
+    name = "Portrait Light",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "1. Playlist Detail Screen - Content",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
 @Composable
-private fun PlaylistSongCardItem(
-    song: Song,
-    isCurrentSong: Boolean,
-    onClick: () -> Unit,
-    onAddToQueue: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    cardColor: Color = Color.Transparent
-) {
-    val containerColor = if (isCurrentSong) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        cardColor
+private fun PlaylistDetailScreenContentPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            PlaylistDetailContent(
+                playlistName = "Favorites",
+                songs = samplePreviewSongs,
+                playbackState = samplePreviewPlaybackState,
+                onBack = {},
+                onShufflePlay = {},
+                onSongClick = {},
+                onAddToQueue = {}
+            )
+        }
     }
+}
 
-    val titleColor = if (isCurrentSong) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 2: Playlist Detail Screen - Empty State
+// -----------------------------------------------------------------------------
 
-    val artistColor = if (isCurrentSong) {
-        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f)
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant
-    }
-
-    val itemShape = if (isCurrentSong) {
-        RoundedCornerShape(50.dp)
-    } else {
-        RoundedCornerShape(16.dp)
-    }
-
-    val view = LocalView.current
-
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(itemShape)
-            .clickable { onClick() },
-        shape = itemShape,
-        colors = CardDefaults.cardColors(
-            containerColor = containerColor
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Album art thumbnail
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                contentAlignment = Alignment.Center
-            ) {
-                if (song.artworkUri != null) {
-                    AsyncImage(
-                        model = song.artworkUri,
-                        contentDescription = song.title,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Icon(
-                        imageVector = Icons.Default.MusicNote,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            // Song name and artist
-            Column(modifier = Modifier.weight(1f)) {
-                val displayArtist = remember(song.artistsDisplayString, song.artist) {
-                    song.artistsDisplayString.ifBlank { song.artist.ifBlank { "Unknown Artist" } }
-                }
-
-                Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = displayArtist,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = artistColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-
-            if (onAddToQueue != null) {
-                IconButton(
-                    onClick = {
-                        onAddToQueue()
-                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    }
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                        contentDescription = "Add to Queue",
-                        tint = if (isCurrentSong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+@Preview(
+    name = "Portrait Light",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "2. Playlist Detail Screen - Empty State",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun PlaylistDetailScreenEmptyPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            PlaylistDetailContent(
+                playlistName = "Empty Playlist",
+                songs = emptyList(),
+                playbackState = PlaybackUiState(),
+                onBack = {},
+                onShufflePlay = {},
+                onSongClick = {},
+                onAddToQueue = {}
+            )
         }
     }
 }

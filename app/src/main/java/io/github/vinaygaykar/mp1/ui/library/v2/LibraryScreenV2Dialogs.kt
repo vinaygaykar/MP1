@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
-import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistMultiSelectionBottomSheet
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
 
 /**
@@ -27,9 +26,6 @@ internal fun LibraryDialogsAndSheets(
     val songsMap = remember(uiState.songs) { uiState.songs.associateBy { it.id } }
     val selectedSongs = remember(songsMap, libraryState.selectedSongIds) {
         libraryState.selectedSongIds.mapNotNull { songsMap[it] }
-    }
-    val selectedPlaylists = remember(uiState.playlists, libraryState.selectedPlaylistIds) {
-        uiState.playlists.filter { libraryState.selectedPlaylistIds.contains(it.id) }
     }
 
     if (libraryState.showCreateDialog) {
@@ -72,8 +68,6 @@ internal fun LibraryDialogsAndSheets(
         )
     }
 
-
-
     if (libraryState.showPlaylistSelectionSheet) {
         PlaylistPickerBottomSheet(
             playlists = uiState.playlists,
@@ -85,17 +79,6 @@ internal fun LibraryDialogsAndSheets(
             onCreateNewPlaylist = {
                 libraryState.showPlaylistSelectionSheet = false
                 libraryState.showCreatePlaylistForSelectionDialog = true
-            }
-        )
-    }
-
-    if (libraryState.showPlaylistMultiSelectionSheet) {
-        PlaylistMultiSelectionBottomSheet(
-            selectedPlaylists = selectedPlaylists,
-            onDismiss = { libraryState.showPlaylistMultiSelectionSheet = false },
-            onDeletePlaylists = {
-                onDeletePlaylists(libraryState.selectedPlaylistIds)
-                libraryState.clearPlaylistSelection()
             }
         )
     }

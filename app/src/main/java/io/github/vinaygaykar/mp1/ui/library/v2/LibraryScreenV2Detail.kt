@@ -239,21 +239,12 @@ internal fun CategoryDetailScreen(
                                 playlists = uiState.playlists,
                                 onCreateClick = { libraryState.showCreateDialog = true },
                                 onImportClick = onImportPlaylistLauncher,
-                                selectedPlaylistIds = libraryState.selectedPlaylistIds,
-                                isSelectionMode = libraryState.isPlaylistSelectionMode,
                                 detailProgress = detailProgress,
                                 categoryKey = libraryState.lastOpenedCategory,
                                 isSplashActive = isSplashActive,
                                 isCategoryEntranceComplete = isCategoryEntranceComplete,
                                 onPlaylistClick = { playlist ->
-                                    if (libraryState.isPlaylistSelectionMode) {
-                                        libraryState.togglePlaylistSelection(playlist)
-                                    } else {
-                                        onPlaylistClick(playlist.id, playlist.name)
-                                    }
-                                },
-                                onPlaylistLongClick = { playlist ->
-                                    libraryState.togglePlaylistSelection(playlist)
+                                    onPlaylistClick(playlist.id, playlist.name)
                                 },
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding)
                             )

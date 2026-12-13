@@ -31,6 +31,9 @@ class PlaylistDetailViewModel @Inject constructor(
     val songs: StateFlow<List<Song>> = playlistRepository.getSongsForPlaylist(playlistId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    val playlists: StateFlow<List<Playlist>> = playlistRepository.getAllPlaylists()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
     fun playSong(song: Song) {
         viewModelScope.launch { playback.play(songs.value, startAt = song) }
     }
@@ -39,7 +42,28 @@ class PlaylistDetailViewModel @Inject constructor(
         viewModelScope.launch { playback.play(songs.value, shuffle = shuffle) }
     }
 
+    fun playNext(songs: List<Song>) {
+        viewModelScope.launch { playback.playNext(songs) }
+    }
+
     fun addToQueue(song: Song) {
         viewModelScope.launch { playback.addToQueue(song) }
+    }
+
+    fun addToQueue(songs: List<Song>) {
+        viewModelScope.launch { playback.addToQueue(songs) }
+    }
+
+    fun addSongsToPlaylist(playlistId: Long, songs: List<Song>) {
+        viewModelScope.launch {
+            playlistRepository.addSongsToPlaylist(playlistId, songs)
+        }
+    }
+
+    fun createPlaylistAndAddSongs(name: String, songs: List<Song>) {
+        viewModelScope.launch {
+            val createdId = playlistRepository.createPlaylist(name)
+            playlistRepository.addSongsToPlaylist(createdId, songs)
+        }
     }
 }
