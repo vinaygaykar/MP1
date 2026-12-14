@@ -1,5 +1,7 @@
 package io.github.vinaygaykar.mp1.ui.settings
 
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,28 +35,40 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.ui.update.UpdateViewModel
 
 @Composable
 fun SettingsScreen(
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
 ) {
+    val activity = LocalActivity.current as? ComponentActivity
+    val updateViewModel: UpdateViewModel = if (activity != null) hiltViewModel(activity) else hiltViewModel()
+    val availableUpdate by updateViewModel.availableUpdate.collectAsState()
+
     SettingsContent(
         onBack = onBack,
         onNavigateToScanLocations = onNavigateToScanLocations,
+        isUpdateAvailable = availableUpdate != null,
+        onUpdateClick = { updateViewModel.showUpdateDialog() },
     )
 }
 
@@ -61,7 +76,16 @@ fun SettingsScreen(
 fun SettingsContent(
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val currentVersion = remember(context) {
+        runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull() ?: "1.0"
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -128,17 +152,40 @@ fun SettingsContent(
                     iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     iconContentColor = Color.Unspecified,
                     trailingContent = {
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = CircleShape,
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(
-                                text = "v1.0",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            )
+                            Surface(
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                shape = CircleShape,
+                            ) {
+                                Text(
+                                    text = "v$currentVersion",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                                )
+                            }
+
+                            if (isUpdateAvailable) {
+                                Surface(
+                                    onClick = onUpdateClick,
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Default.Download,
+                                            contentDescription = "Update Available",
+                                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            modifier = Modifier.size(18.dp),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     },
                 )
@@ -261,7 +308,7 @@ private fun ExpressiveSettingsItem(
 @Composable
 private fun SettingsScreenLightPreview() {
     MusicPlayerTheme(darkTheme = false) {
-        SettingsContent()
+        SettingsContent(isUpdateAvailable = true)
     }
 }
 
@@ -269,6 +316,6 @@ private fun SettingsScreenLightPreview() {
 @Composable
 private fun SettingsScreenDarkPreview() {
     MusicPlayerTheme(darkTheme = true) {
-        SettingsContent()
+        SettingsContent(isUpdateAvailable = true)
     }
 }

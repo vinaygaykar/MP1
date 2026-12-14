@@ -51,12 +51,15 @@ import io.github.vinaygaykar.mp1.navigation.searchDestination
 import io.github.vinaygaykar.mp1.navigation.settingsDestination
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.LocalSharedTransitionScope
+import io.github.vinaygaykar.mp1.ui.components.UpdateAvailableDialog
 import io.github.vinaygaykar.mp1.ui.nowplaying.NowPlayingScreen
 import io.github.vinaygaykar.mp1.ui.nowplaying.rememberNowPlayingVisibilityController
 import io.github.vinaygaykar.mp1.ui.settings.SettingsViewModel
 import io.github.vinaygaykar.mp1.ui.splash.SplashComposeScreen
 import io.github.vinaygaykar.mp1.ui.splash.SplashViewModel
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.ui.update.UpdateUiState
+import io.github.vinaygaykar.mp1.ui.update.UpdateViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -121,11 +124,14 @@ fun MainScreen(
     playerViewModel: PlayerViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel(),
     splashViewModel: SplashViewModel = hiltViewModel(),
+    updateViewModel: UpdateViewModel = hiltViewModel(),
 ) {
     val splashLoading by splashViewModel.isLoading.collectAsState()
     val splashAlbumArtUris by splashViewModel.albumArtUris.collectAsState()
     val showSplash by splashViewModel.showSplash.collectAsState()
     var splashFinished by remember { mutableStateOf(splashViewModel.hasSplashBeenCompleted) }
+    val updateState by updateViewModel.updateState.collectAsState()
+    val isUpdateDialogVisible by updateViewModel.isDialogVisible.collectAsState()
 
     val navController = rememberNavController()
     val playbackState by playerViewModel.playbackState.collectAsState()
@@ -285,6 +291,14 @@ fun MainScreen(
                     splashFinished = true
                 }
             )
+        } else if (isUpdateDialogVisible) {
+            (updateState as? UpdateUiState.UpdateAvailable)?.let { updateInfo ->
+                UpdateAvailableDialog(
+                    tagName = updateInfo.tagName,
+                    downloadUrl = updateInfo.downloadUrl,
+                    onDismiss = { updateViewModel.dismissUpdate() }
+                )
+            }
         }
     }
 }

@@ -4,6 +4,12 @@ on:
   push:
     tags:
       - 'v*' # Triggers on git tags matching v*, e.g., v1.0.0, v1.0.1
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Version Name (e.g. 0.0.1)'
+        required: true
+        default: '0.0.1'
 
 permissions:
   contents: write
@@ -26,10 +32,28 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Determine Version Name & Code
+        id: version
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION_NAME="${{ github.event.inputs.version_name }}"
+            TAG_NAME="v${VERSION_NAME#v}"
+          else
+            RAW_TAG="${{ github.ref_name }}"
+            VERSION_NAME="${RAW_TAG#v}"
+            TAG_NAME="${RAW_TAG}"
+          fi
+          echo "VERSION_NAME=${VERSION_NAME}" >> $GITHUB_ENV
+          echo "TAG_NAME=${TAG_NAME}" >> $GITHUB_ENV
+          echo "VERSION_CODE=${{ github.run_number }}" >> $GITHUB_ENV
+
       - name: Grant Execute Permission for Gradlew
         run: chmod +x gradlew
 
       - name: Build Release APK
+        env:
+          VERSION_NAME: ${{ env.VERSION_NAME }}
+          VERSION_CODE: ${{ env.VERSION_CODE }}
         run: ./gradlew assembleRelease
 
       - name: Sign Release APK
@@ -65,6 +89,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: app/build/outputs/apk/release/MP1.apk
+          tag_name: ${{ env.TAG_NAME }}
           draft: false
           prerelease: false
           generate_release_notes: true

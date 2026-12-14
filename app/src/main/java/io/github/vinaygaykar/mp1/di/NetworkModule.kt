@@ -1,11 +1,12 @@
 package io.github.vinaygaykar.mp1.di
 
-import io.github.vinaygaykar.mp1.data.network.DeezerApiService
-import io.github.vinaygaykar.mp1.data.network.LrcLibService
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import io.github.vinaygaykar.mp1.data.network.DeezerApiService
+import io.github.vinaygaykar.mp1.data.network.GitHubReleaseService
+import io.github.vinaygaykar.mp1.data.network.LrcLibService
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -57,6 +58,17 @@ object NetworkModule {
 
     @Provides
     @Singleton
+    @Named("GitHubRetrofit")
+    fun provideGitHubRetrofit(okHttpClient: OkHttpClient): Retrofit {
+        return Retrofit.Builder()
+            .baseUrl("https://api.github.com/")
+            .client(okHttpClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+    }
+
+    @Provides
+    @Singleton
     fun provideLrcLibService(@Named("LrcLibRetrofit") retrofit: Retrofit): LrcLibService {
         return retrofit.create(LrcLibService::class.java)
     }
@@ -65,5 +77,11 @@ object NetworkModule {
     @Singleton
     fun provideDeezerApiService(@Named("DeezerRetrofit") retrofit: Retrofit): DeezerApiService {
         return retrofit.create(DeezerApiService::class.java)
+    }
+
+    @Provides
+    @Singleton
+    fun provideGitHubReleaseService(@Named("GitHubRetrofit") retrofit: Retrofit): GitHubReleaseService {
+        return retrofit.create(GitHubReleaseService::class.java)
     }
 }

@@ -2,7 +2,9 @@ package io.github.vinaygaykar.mp1.ui.library.v2
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -67,6 +69,7 @@ import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
 import io.github.vinaygaykar.mp1.ui.settings.SettingsViewModel
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.ui.update.UpdateViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
@@ -89,10 +92,13 @@ fun LibraryScreenV2(
     playerViewModel: PlayerViewModel = hiltViewModel(),
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
+    val activity = LocalActivity.current as? ComponentActivity
+    val updateViewModel: UpdateViewModel = if (activity != null) hiltViewModel(activity) else hiltViewModel()
     val playlists by viewModel.playlists.collectAsState()
     val songs by viewModel.songs.collectAsState()
     val albums by viewModel.albums.collectAsState()
     val artists by viewModel.artists.collectAsState()
+    val availableUpdate by updateViewModel.availableUpdate.collectAsState()
 
     val isScanning by remember(playerViewModel) {
         playerViewModel.playbackState.map { it.isScanInProgress }.distinctUntilChanged()
@@ -127,6 +133,8 @@ fun LibraryScreenV2(
     MaterialTheme(colorScheme = currentColorScheme) {
         LibraryContentV2(
             uiState = uiState,
+            isUpdateAvailable = availableUpdate != null,
+            onUpdateClick = { updateViewModel.showUpdateDialog() },
             bottomPadding = bottomPadding,
             isSplashActive = isSplashActive,
             isNowPlayingExpanded = isNowPlayingExpanded,
@@ -169,6 +177,8 @@ fun LibraryContentV2(
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {},
     onDismissImportError: () -> Unit = {},
     onSearchClick: (String?) -> Unit = {},
     onSettingsClick: () -> Unit = {},
@@ -405,7 +415,9 @@ fun LibraryContentV2(
                     detailProgress = detailProgress,
                     screenWidthPx = screenWidthPx,
                     onOpenCategory = { openCategory(it) },
-                    onSettingsClick = onSettingsClick
+                    onSettingsClick = onSettingsClick,
+                    isUpdateAvailable = isUpdateAvailable,
+                    onUpdateClick = onUpdateClick
                 )
 
                 // LEVEL 2: Detail List Screen

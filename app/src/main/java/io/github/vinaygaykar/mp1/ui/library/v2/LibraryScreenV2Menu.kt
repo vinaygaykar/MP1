@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.HorizontalDivider
@@ -79,7 +80,9 @@ internal fun CategoryMenuScreen(
     screenWidthPx: Float,
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isUpdateAvailable: Boolean = false,
+    onUpdateClick: () -> Unit = {}
 ) {
     val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
 
@@ -94,19 +97,25 @@ internal fun CategoryMenuScreen(
             isWideWindow -> {
                 CategoryMenuLandscapeContent(
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick
+                    onSettingsClick = onSettingsClick,
+                    isUpdateAvailable = isUpdateAvailable,
+                    onUpdateClick = onUpdateClick
                 )
             }
             isCompactHeight -> {
                 CategoryMenuCompactContent(
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick
+                    onSettingsClick = onSettingsClick,
+                    isUpdateAvailable = isUpdateAvailable,
+                    onUpdateClick = onUpdateClick
                 )
             }
             else -> {
                 CategoryMenuPortraitContent(
                     onOpenCategory = onOpenCategory,
-                    onSettingsClick = onSettingsClick
+                    onSettingsClick = onSettingsClick,
+                    isUpdateAvailable = isUpdateAvailable,
+                    onUpdateClick = onUpdateClick
                 )
             }
         }
@@ -117,6 +126,8 @@ internal fun CategoryMenuScreen(
 private fun CategoryMenuCompactContent(
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
+    isUpdateAvailable: Boolean,
+    onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -136,7 +147,7 @@ private fun CategoryMenuCompactContent(
             Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Header Row: App Icon on left, Search & Settings on right
+            // Header Row: App Icon on left, Search, Settings & Update (if available) on right
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -182,6 +193,22 @@ private fun CategoryMenuCompactContent(
                             )
                         }
                     }
+                    if (isUpdateAvailable) {
+                        Surface(
+                            onClick = onUpdateClick,
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.size(44.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Download,
+                                    contentDescription = "Update Available",
+                                    tint = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -221,6 +248,8 @@ private fun CategoryMenuCompactContent(
 private fun CategoryMenuPortraitContent(
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
+    isUpdateAvailable: Boolean,
+    onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -270,7 +299,7 @@ private fun CategoryMenuPortraitContent(
             }
         }
 
-        // Category List Content + Search & Settings Buttons
+        // Category List Content + Search, Settings & Update Buttons
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -312,6 +341,22 @@ private fun CategoryMenuPortraitContent(
                         )
                     }
                 }
+                if (isUpdateAvailable) {
+                    Surface(
+                        onClick = onUpdateClick,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = "Update Available",
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
+                    }
+                }
             }
 
             CategoryCardItem(
@@ -351,6 +396,8 @@ private fun CategoryMenuPortraitContent(
 private fun CategoryMenuLandscapeContent(
     onOpenCategory: (LibraryCategory) -> Unit,
     onSettingsClick: () -> Unit,
+    isUpdateAvailable: Boolean,
+    onUpdateClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -405,7 +452,7 @@ private fun CategoryMenuLandscapeContent(
                 }
             }
 
-            // Search & Settings Buttons at bottom right of 1st Pane
+            // Search, Settings & Update Buttons at bottom right of 1st Pane
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start),
                 verticalAlignment = Alignment.CenterVertically,
@@ -437,6 +484,22 @@ private fun CategoryMenuLandscapeContent(
                             contentDescription = "Settings",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                }
+                if (isUpdateAvailable) {
+                    Surface(
+                        onClick = onUpdateClick,
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.size(44.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.Download,
+                                contentDescription = "Update Available",
+                                tint = MaterialTheme.colorScheme.onTertiaryContainer
+                            )
+                        }
                     }
                 }
             }
@@ -532,7 +595,8 @@ private fun CategoryMenuScreenPreview() {
                 detailProgress = 0f,
                 screenWidthPx = 1080f,
                 onOpenCategory = {},
-                onSettingsClick = {}
+                onSettingsClick = {},
+                isUpdateAvailable = true
             )
         }
     }
