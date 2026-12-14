@@ -24,20 +24,31 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -111,6 +122,10 @@ fun PlaylistDetailScreen(
         onAddSongsToQueue = { songList -> viewModel.addToQueue(songList) },
         onAddSongsToPlaylist = { playlistId, songList -> viewModel.addSongsToPlaylist(playlistId, songList) },
         onCreatePlaylistAndAddSongs = { name, songList -> viewModel.createPlaylistAndAddSongs(name, songList) },
+        onRenamePlaylist = { newName -> viewModel.renamePlaylist(newName) },
+        onDeletePlaylist = {
+            viewModel.deletePlaylist(onDeleted = onBack)
+        },
         onHideNowPlayingView = onHideNowPlayingView,
         onShowNowPlayingView = onShowNowPlayingView,
         onMiniPlayerCollapseChange = onMiniPlayerCollapseChange
@@ -132,6 +147,8 @@ fun PlaylistDetailContent(
     onAddSongsToQueue: (List<Song>) -> Unit = {},
     onAddSongsToPlaylist: (Long, List<Song>) -> Unit = { _, _ -> },
     onCreatePlaylistAndAddSongs: (String, List<Song>) -> Unit = { _, _ -> },
+    onRenamePlaylist: (String) -> Unit = {},
+    onDeletePlaylist: () -> Unit = {},
     onHideNowPlayingView: () -> Unit = {},
     onShowNowPlayingView: () -> Unit = {},
     onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
@@ -154,6 +171,9 @@ fun PlaylistDetailContent(
     val multiSelectState = rememberMultiSelectState(initialSelectedSongIds, initialShowMultiSelectionSheet)
     val heroOverlayState = rememberSongHeroOverlayState()
     val playlistSelectionState = rememberPlaylistSelectionState()
+
+    var showEditDialog by remember { mutableStateOf(false) }
+    var showDeleteDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen) {
         if (heroOverlayState.isOpen || multiSelectState.isActionPopupOpen) {
@@ -327,8 +347,9 @@ fun PlaylistDetailContent(
                 }
             }
 
-            // Floating Back Button
+            // Floating Buttons (Top Bar area)
             if (!multiSelectState.isActionPopupOpen) {
+                // Floating Back Button (Top Left)
                 FilledTonalIconButton(
                     onClick = onBack,
                     modifier = Modifier
@@ -343,6 +364,78 @@ fun PlaylistDetailContent(
                         contentDescription = "Back"
                     )
                 }
+
+                // Floating Kebab Menu Button (Top Right)
+                var showMenu by remember { mutableStateOf(false) }
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(end = 16.dp, top = 8.dp)
+                        .zIndex(3f)
+                ) {
+                    FilledTonalIconButton(
+                        onClick = { showMenu = true }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = "More options"
+                        )
+                    }
+
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false }
+                    ) {
+                        DropdownMenuItem(
+                            text = { Text("Edit") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                showEditDialog = true
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("Delete") },
+                            leadingIcon = {
+                                Icon(
+                                    imageVector = Icons.Default.Delete,
+                                    contentDescription = null
+                                )
+                            },
+                            onClick = {
+                                showMenu = false
+                                showDeleteDialog = true
+                            }
+                        )
+                    }
+                }
+            }
+
+            if (showEditDialog) {
+                EditPlaylistDialog(
+                    initialName = displayPlaylistTitle,
+                    onDismiss = { showEditDialog = false },
+                    onSave = { newName ->
+                        onRenamePlaylist(newName)
+                    }
+                )
+            }
+
+            if (showDeleteDialog) {
+                DeletePlaylistConfirmDialog(
+                    playlistName = displayPlaylistTitle,
+                    onDismiss = { showDeleteDialog = false },
+                    onConfirmDelete = {
+                        onDeletePlaylist()
+                    }
+                )
             }
 
             SongsMultiSelectOverlay(
@@ -382,6 +475,93 @@ fun PlaylistDetailContent(
             )
         }
     }
+}
+
+@Composable
+private fun EditPlaylistDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var playlistName by remember(initialName) { mutableStateOf(initialName) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Edit Playlist Name",
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            OutlinedTextField(
+                value = playlistName,
+                onValueChange = { playlistName = it },
+                label = { Text("Playlist Name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    if (playlistName.isNotBlank()) {
+                        onSave(playlistName.trim())
+                        onDismiss()
+                    }
+                },
+                enabled = playlistName.isNotBlank() && playlistName.trim() != initialName
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+private fun DeletePlaylistConfirmDialog(
+    playlistName: String,
+    onDismiss: () -> Unit,
+    onConfirmDelete: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Delete Playlist",
+                style = MaterialTheme.typography.titleLarge
+            )
+        },
+        text = {
+            Text(
+                text = "Are you sure you want to delete \"$playlistName\"? This action cannot be undone.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    onConfirmDelete()
+                    onDismiss()
+                },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.error
+                )
+            ) {
+                Text("Delete")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 private val samplePreviewSongs = listOf(

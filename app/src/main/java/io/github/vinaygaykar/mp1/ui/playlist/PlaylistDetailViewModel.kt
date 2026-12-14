@@ -66,4 +66,17 @@ class PlaylistDetailViewModel @Inject constructor(
             playlistRepository.addSongsToPlaylist(createdId, songs)
         }
     }
+
+    fun renamePlaylist(newName: String) {
+        viewModelScope.launch {
+            playlistRepository.renamePlaylist(playlistId, newName)
+        }
+    }
+
+    fun deletePlaylist(onDeleted: () -> Unit) {
+        viewModelScope.launch {
+            playlistRepository.deletePlaylist(playlistId)
+            onDeleted()
+        }
+    }
 }

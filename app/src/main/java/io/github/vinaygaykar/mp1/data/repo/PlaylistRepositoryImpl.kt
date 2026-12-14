@@ -3,6 +3,7 @@ package io.github.vinaygaykar.mp1.data.repo
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.vinaygaykar.mp1.data.local.dao.PlaylistDao
 import io.github.vinaygaykar.mp1.data.local.dao.SongDao
 import io.github.vinaygaykar.mp1.data.local.entities.PlaylistEntity
@@ -11,7 +12,6 @@ import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.domain.repository.PlaylistRepository
 import io.github.vinaygaykar.mp1.utils.parseArtworkUri
-import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -230,6 +230,13 @@ class PlaylistRepositoryImpl @Inject constructor(
 
             // 5. Exact title match (only if identifier file name matches title exactly)
             (song.title.isNotBlank() && song.title.length >= 3 && identifierNameNoExt.equals(song.title, ignoreCase = true))
+        }
+    }
+
+    override suspend fun renamePlaylist(id: Long, newName: String) {
+        val existing = playlistDao.getPlaylistById(id)
+        if (existing != null) {
+            playlistDao.updatePlaylist(existing.copy(name = newName))
         }
     }
 
