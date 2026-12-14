@@ -32,16 +32,16 @@ private val ErrorFaces = listOf(
     "(¬_¬)",
 )
 
-private fun getRandomErrorFace(): String {
-    return ErrorFaces[Random.nextInt(ErrorFaces.size)]
-}
-
 @Composable
 fun EmptyState(
     message: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    faces: List<String>? = null
 ) {
-    val errorFace = remember { getRandomErrorFace() }
+    val errorFace = remember(faces) {
+        val faceList = if (!faces.isNullOrEmpty()) faces else ErrorFaces
+        faceList[Random.nextInt(faceList.size)]
+    }
 
     Column(
         modifier = modifier

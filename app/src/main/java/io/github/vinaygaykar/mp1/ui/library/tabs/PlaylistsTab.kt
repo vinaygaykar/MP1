@@ -64,7 +64,12 @@ import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
-private const val EMPTY_STATE_MESSAGE = "No Playlists found.\nScan a folder from Settings."
+private const val EMPTY_STATE_MESSAGE = "No Playlists found.\nCreate new or import."
+private val PLAYLIST_ERROR_FACES = listOf(
+    "( ￣▽￣)/",
+    "( •_•)-^",
+    "(ノ ◑‿◑)ノ"
+)
 
 @Composable
 fun PlaylistGrid(
@@ -109,75 +114,33 @@ fun PlaylistGrid(
                     isSplashActive = isSplashActive,
                     isCategoryEntranceComplete = isCategoryEntranceComplete
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 3.dp,
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 4.dp)
+                            .padding(top = 12.dp, bottom = 12.dp),
+                        contentAlignment = Alignment.CenterEnd
                     ) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            // Create button
-                            Surface(
-                                onClick = onCreateClick,
-                                shape = RoundedCornerShape(
-                                    topStart = 22.dp,
-                                    bottomStart = 22.dp,
-                                    topEnd = 6.dp,
-                                    bottomEnd = 6.dp
-                                ),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Create",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            // Import button
+                            // Import button (Secondary, Icon + Text, Fully pill-shaped)
                             Surface(
                                 onClick = onImportClick,
-                                shape = RoundedCornerShape(
-                                    topStart = 6.dp,
-                                    bottomStart = 6.dp,
-                                    topEnd = 22.dp,
-                                    bottomEnd = 22.dp
-                                ),
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.secondaryContainer,
                                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f)
+                                modifier = Modifier.height(52.dp)
                             ) {
                                 Row(
-                                    modifier = Modifier.padding(vertical = 12.dp),
+                                    modifier = Modifier.padding(start = 20.dp, end = 18.dp),
                                     horizontalArrangement = Arrangement.Center,
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.FileDownload,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
+                                        contentDescription = "Import Playlist",
+                                        modifier = Modifier.size(22.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
@@ -187,21 +150,32 @@ fun PlaylistGrid(
                                     )
                                 }
                             }
+
+                            // New button (Primary, Icon only, Fully square-shaped)
+                            Surface(
+                                onClick = onCreateClick,
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(52.dp)
+                            ) {
+                                Box(
+                                    contentAlignment = Alignment.Center,
+                                    modifier = Modifier.fillMaxSize()
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Add,
+                                        contentDescription = "Create Playlist",
+                                        modifier = Modifier.size(26.dp)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            if (playlists.isEmpty()) {
-                item {
-                    EmptyState(
-                        message = EMPTY_STATE_MESSAGE,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp)
-                    )
-                }
-            } else {
+            if (playlists.isNotEmpty()) {
                 itemsIndexed(
                     items = playlists,
                     key = { _, item -> item.id }
@@ -221,6 +195,21 @@ fun PlaylistGrid(
                 }
             }
         }
+
+        if (playlists.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(mergedContentPadding),
+                contentAlignment = Alignment.Center
+            ) {
+                EmptyState(
+                    message = EMPTY_STATE_MESSAGE,
+                    faces = PLAYLIST_ERROR_FACES
+                )
+            }
+        }
+
         SimpleScrollBar(
             modifier = Modifier
                 .align(Alignment.CenterEnd)
@@ -388,6 +377,7 @@ fun PlaylistPickerBottomSheet(
             if (playlists.isEmpty()) {
                 EmptyState(
                     message = EMPTY_STATE_MESSAGE,
+                    faces = PLAYLIST_ERROR_FACES,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 32.dp)
