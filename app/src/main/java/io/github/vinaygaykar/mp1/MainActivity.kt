@@ -49,6 +49,7 @@ import io.github.vinaygaykar.mp1.navigation.playlistDetailDestination
 import io.github.vinaygaykar.mp1.navigation.scanLocationsDestinations
 import io.github.vinaygaykar.mp1.navigation.searchDestination
 import io.github.vinaygaykar.mp1.navigation.settingsDestination
+import io.github.vinaygaykar.mp1.navigation.tutorialDestination
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.LocalSharedTransitionScope
 import io.github.vinaygaykar.mp1.ui.components.UpdateAvailableDialog
@@ -249,6 +250,9 @@ fun MainScreen(
                                 onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
                             )
                             settingsDestination(
+                                navController = navController
+                            )
+                            tutorialDestination(
                                 navController = navController
                             )
                             scanLocationsDestinations(

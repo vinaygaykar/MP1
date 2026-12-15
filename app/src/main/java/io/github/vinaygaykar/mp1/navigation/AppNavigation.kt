@@ -28,6 +28,7 @@ import io.github.vinaygaykar.mp1.ui.playlist.PlaylistDetailScreen
 import io.github.vinaygaykar.mp1.ui.search.SearchScreen
 import io.github.vinaygaykar.mp1.ui.settings.ScanLocationScreen
 import io.github.vinaygaykar.mp1.ui.settings.SettingsScreen
+import io.github.vinaygaykar.mp1.ui.tutorial.TutorialScreen
 
 private val slideEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
     slideInHorizontally(initialOffsetX = { it }, animationSpec = tween(350)) + fadeIn(tween(350))
@@ -313,7 +314,45 @@ fun NavGraphBuilder.settingsDestination(
     ) {
         SettingsScreen(
             onBack = { navController.popBackStack() },
-            onNavigateToScanLocations = { navController.navigate("scan_locations") }
+            onNavigateToScanLocations = { navController.navigate("scan_locations") },
+            onNavigateToTutorial = { navController.navigate("tutorial") }
+        )
+    }
+}
+
+fun NavGraphBuilder.tutorialDestination(
+    navController: NavHostController
+) {
+    composable(
+        route = "tutorial",
+        enterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        },
+        popEnterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        popExitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        }
+    ) {
+        TutorialScreen(
+            onFinish = { navController.popBackStack() },
+            onSkip = { navController.popBackStack() }
         )
     }
 }

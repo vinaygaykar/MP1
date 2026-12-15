@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.NavigateNext
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
@@ -64,6 +65,7 @@ private const val GITHUB_REPO_URL = "https://github.com/vinaygaykar/mp1"
 fun SettingsScreen(
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
+    onNavigateToTutorial: () -> Unit = {},
 ) {
     val activity = LocalActivity.current as? ComponentActivity
     val updateViewModel: UpdateViewModel = if (activity != null) hiltViewModel(activity) else hiltViewModel()
@@ -72,6 +74,7 @@ fun SettingsScreen(
     SettingsContent(
         onBack = onBack,
         onNavigateToScanLocations = onNavigateToScanLocations,
+        onNavigateToTutorial = onNavigateToTutorial,
         isUpdateAvailable = availableUpdate != null,
         onUpdateClick = { updateViewModel.showUpdateDialog() },
     )
@@ -81,6 +84,7 @@ fun SettingsScreen(
 fun SettingsContent(
     onBack: () -> Unit = {},
     onNavigateToScanLocations: () -> Unit = {},
+    onNavigateToTutorial: () -> Unit = {},
     isUpdateAvailable: Boolean = false,
     onUpdateClick: () -> Unit = {},
 ) {
@@ -153,7 +157,33 @@ fun SettingsContent(
                 )
             }
 
-            // Section 2: About
+            // Section 2: Help & Guide (Above About)
+            SettingsSectionHeader(title = "HELP & GUIDE")
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+                shape = RoundedCornerShape(24.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                ExpressiveSettingsItem(
+                    title = "App Tutorial",
+                    subtitle = "In case you missed it the first time",
+                    icon = Icons.AutoMirrored.Filled.HelpOutline,
+                    iconContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    iconContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    trailingContent = {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    },
+                    onClick = onNavigateToTutorial,
+                )
+            }
+
+            // Section 3: About
             SettingsSectionHeader(title = "ABOUT")
             Card(
                 colors = CardDefaults.cardColors(
@@ -325,7 +355,7 @@ private fun ExpressiveSettingsItem(
             }
         }
         if (trailingContent != null) {
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.width(16.dp))
             trailingContent()
         }
     }
