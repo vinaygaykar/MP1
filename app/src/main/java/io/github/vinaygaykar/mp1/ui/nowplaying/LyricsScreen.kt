@@ -1504,7 +1504,7 @@ private val sampleStaticLyrics = """
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun LyricsScreenSyncedPreview() {
+internal fun LyricsScreenSyncedPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             LyricsScreen(

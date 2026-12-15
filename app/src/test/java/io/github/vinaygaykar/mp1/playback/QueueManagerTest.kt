@@ -22,12 +22,11 @@ class QueueManagerTest {
             timeline = emptyTimeline,
             isShuffleOn = false,
             currentWindowIndex = -1,
-            currentWindowIndices = emptyList(),
+            currentQueueSize = 0,
             forceRebuild = false
         )
 
         assertTrue(result.items.isEmpty())
-        assertTrue(result.windowIndices.isEmpty())
         assertEquals(-1, result.uiCurrentIndex)
     }
 }

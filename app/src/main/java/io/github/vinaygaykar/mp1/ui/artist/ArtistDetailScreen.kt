@@ -2146,7 +2146,7 @@ private val samplePreviewPlaylists = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun ArtistDetailScreenPreview() {
+internal fun ArtistDetailScreenPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             ArtistDetailContent(

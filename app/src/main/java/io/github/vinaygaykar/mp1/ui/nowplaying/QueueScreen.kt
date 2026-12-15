@@ -1887,7 +1887,7 @@ private val samplePreviewQueueActions = object : QueueControls {
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun QueueScreenStandardPreview() {
+internal fun QueueScreenStandardPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             QueueBottomSheetContent(

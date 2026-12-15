@@ -102,7 +102,7 @@ private val sampleQueueState = QueueUiState()
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun NowPlayingScreenPlayingPreview() {
+internal fun NowPlayingScreenPlayingPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             NowPlayingScreen(
