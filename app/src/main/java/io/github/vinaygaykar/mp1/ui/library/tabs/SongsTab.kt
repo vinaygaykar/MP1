@@ -20,6 +20,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -48,7 +50,8 @@ fun SongList(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     if (songs.isEmpty()) {
         val topPadding = contentPadding.calculateTopPadding()
@@ -78,7 +81,13 @@ fun SongList(
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (nestedScrollConnection != null) {
+                            Modifier.nestedScroll(nestedScrollConnection)
+                        } else Modifier
+                    ),
                 contentPadding = mergedContentPadding
             ) {
                 itemsIndexed(songs, key = { _, song -> song.id }) { index, song ->
@@ -197,7 +206,7 @@ private val sampleSongs = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
-private fun SongsTabPreview() {
+internal fun SongsTabPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             SongList(

@@ -149,7 +149,7 @@ private val sampleGenres = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
-private fun GenresTabPreview() {
+internal fun GenresTabPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             GenreList(

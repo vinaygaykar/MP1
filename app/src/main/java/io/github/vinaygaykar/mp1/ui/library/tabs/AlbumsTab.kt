@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.tooling.preview.Preview
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
@@ -23,7 +24,8 @@ fun AlbumsTab(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     if (albums.isEmpty()) {
         EmptyState(
@@ -44,7 +46,8 @@ fun AlbumsTab(
                 detailProgress = detailProgress,
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
-                isCategoryEntranceComplete = isCategoryEntranceComplete
+                isCategoryEntranceComplete = isCategoryEntranceComplete,
+                nestedScrollConnection = nestedScrollConnection
             )
         }
         isCompactHeight -> {
@@ -55,7 +58,8 @@ fun AlbumsTab(
                 detailProgress = detailProgress,
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
-                isCategoryEntranceComplete = isCategoryEntranceComplete
+                isCategoryEntranceComplete = isCategoryEntranceComplete,
+                nestedScrollConnection = nestedScrollConnection
             )
         }
         else -> {
@@ -66,7 +70,8 @@ fun AlbumsTab(
                 detailProgress = detailProgress,
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
-                isCategoryEntranceComplete = isCategoryEntranceComplete
+                isCategoryEntranceComplete = isCategoryEntranceComplete,
+                nestedScrollConnection = nestedScrollConnection
             )
         }
     }
@@ -80,7 +85,8 @@ private fun AlbumsTabPortrait(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     AlbumGridPunk2(
         albums = albums,
@@ -89,7 +95,8 @@ private fun AlbumsTabPortrait(
         detailProgress = detailProgress,
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
-        isCategoryEntranceComplete = isCategoryEntranceComplete
+        isCategoryEntranceComplete = isCategoryEntranceComplete,
+        parentNestedScrollConnection = nestedScrollConnection
     )
 }
 
@@ -101,7 +108,8 @@ private fun AlbumsTabCompact(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     AlbumGridCompact(
         albums = albums,
@@ -110,7 +118,8 @@ private fun AlbumsTabCompact(
         detailProgress = detailProgress,
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
-        isCategoryEntranceComplete = isCategoryEntranceComplete
+        isCategoryEntranceComplete = isCategoryEntranceComplete,
+        nestedScrollConnection = nestedScrollConnection
     )
 }
 
@@ -122,7 +131,8 @@ private fun AlbumsTabLandscape(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     AlbumGridCompact(
         albums = albums,
@@ -131,7 +141,8 @@ private fun AlbumsTabLandscape(
         detailProgress = detailProgress,
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
-        isCategoryEntranceComplete = isCategoryEntranceComplete
+        isCategoryEntranceComplete = isCategoryEntranceComplete,
+        nestedScrollConnection = nestedScrollConnection
     )
 }
 
@@ -217,7 +228,7 @@ private val sampleAlbums = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun AlbumsTabContentPreview() {
+internal fun AlbumsTabContentPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             AlbumsTab(

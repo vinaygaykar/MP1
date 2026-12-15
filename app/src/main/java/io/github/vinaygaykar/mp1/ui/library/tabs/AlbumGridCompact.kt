@@ -48,6 +48,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.changedToUp
@@ -93,7 +95,8 @@ fun AlbumGridCompact(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = false
+    isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null
 ) {
     if (albums.isEmpty()) return
 
@@ -253,6 +256,11 @@ fun AlbumGridCompact(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (nestedScrollConnection != null) {
+                        Modifier.nestedScroll(nestedScrollConnection)
+                    } else Modifier
+                )
                 .then(titlesAnimateModifier)
                 .zIndex(10f)
         ) {

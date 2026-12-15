@@ -50,7 +50,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -223,7 +222,6 @@ internal fun CategoryDetailScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .nestedScroll(scrollBehavior.nestedScrollConnection)
                     .hazeSource(hazeState)
             ) {
                 // Detail List Content Rendering
@@ -246,7 +244,8 @@ internal fun CategoryDetailScreen(
                                 onPlaylistClick = { playlist ->
                                     onPlaylistClick(playlist.id, playlist.name)
                                 },
-                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding)
+                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
                             )
                         }
 
@@ -276,7 +275,8 @@ internal fun CategoryDetailScreen(
                                 selectedSongIds = libraryState.selectedSongIds,
                                 isSelectionMode = libraryState.isSelectionMode,
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
-                                headerHeight = 104.dp
+                                headerHeight = 104.dp,
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
                             )
                         }
 
@@ -288,7 +288,8 @@ internal fun CategoryDetailScreen(
                                 categoryKey = libraryState.lastOpenedCategory,
                                 isSplashActive = isSplashActive,
                                 isCategoryEntranceComplete = isCategoryEntranceComplete,
-                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding)
+                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
                             )
                         }
 
@@ -300,7 +301,8 @@ internal fun CategoryDetailScreen(
                                 isSplashActive = isSplashActive,
                                 isCategoryEntranceComplete = isCategoryEntranceComplete,
                                 onArtistClick = { artist, imageUrl -> onArtistClick(artist.id, imageUrl ?: artist.imageUrl) },
-                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding)
+                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
                             )
                         }
 

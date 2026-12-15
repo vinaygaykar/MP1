@@ -81,7 +81,8 @@ fun AlbumGridPunk2(
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
-    isCategoryEntranceComplete: Boolean = true
+    isCategoryEntranceComplete: Boolean = true,
+    parentNestedScrollConnection: NestedScrollConnection? = null
 ) {
     if (albums.isEmpty()) return
 
@@ -246,6 +247,11 @@ fun AlbumGridPunk2(
             verticalArrangement = Arrangement.spacedBy(currentSpacing),
             modifier = Modifier
                 .fillMaxSize()
+                .then(
+                    if (parentNestedScrollConnection != null) {
+                        Modifier.nestedScroll(parentNestedScrollConnection)
+                    } else Modifier
+                )
                 .graphicsLayer {
                     translationY = entranceTranslationY
                     clip = false

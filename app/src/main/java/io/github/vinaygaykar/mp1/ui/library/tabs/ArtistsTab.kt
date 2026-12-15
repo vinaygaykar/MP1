@@ -48,6 +48,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
@@ -88,6 +90,7 @@ fun ArtistGrid(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
+    nestedScrollConnection: NestedScrollConnection? = null,
     libraryViewModel: LibraryViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
     playerViewModel: PlayerViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
 ) {
@@ -127,6 +130,7 @@ fun ArtistGrid(
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
         isCategoryEntranceComplete = isCategoryEntranceComplete,
+        nestedScrollConnection = nestedScrollConnection,
         playingArtist = playingArtist,
         playingAlbum = playingAlbum,
         isPlaying = isPlaying,
@@ -144,6 +148,7 @@ private fun ArtistGridContent(
     categoryKey: Any?,
     isSplashActive: Boolean,
     isCategoryEntranceComplete: Boolean,
+    nestedScrollConnection: NestedScrollConnection?,
     playingArtist: String,
     playingAlbum: String,
     isPlaying: Boolean,
@@ -166,7 +171,13 @@ private fun ArtistGridContent(
         LazyVerticalGrid(
             state = gridState,
             columns = GridCells.Fixed(columns),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (nestedScrollConnection != null) {
+                        Modifier.nestedScroll(nestedScrollConnection)
+                    } else Modifier
+                ),
             contentPadding = mergedPadding,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -381,7 +392,7 @@ private val sampleArtists = listOf(
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Composable
-private fun ArtistsTabPreview() {
+internal fun ArtistsTabPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             ArtistGrid(
