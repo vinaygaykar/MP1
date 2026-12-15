@@ -1,5 +1,7 @@
 package io.github.vinaygaykar.mp1.ui.settings
 
+import android.content.Intent
+import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.clickable
@@ -30,6 +32,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +57,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import io.github.vinaygaykar.mp1.R
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import io.github.vinaygaykar.mp1.ui.update.UpdateViewModel
+
+private const val GITHUB_REPO_URL = "https://github.com/vinaygaykar/mp1"
 
 @Composable
 fun SettingsScreen(
@@ -84,6 +89,17 @@ fun SettingsContent(
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull() ?: "1.0"
+    }
+
+    val openGitHubLink: () -> Unit = remember(context) {
+        {
+            runCatching {
+                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_REPO_URL)).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                context.startActivity(intent)
+            }
+        }
     }
 
     Box(
@@ -151,6 +167,7 @@ fun SettingsContent(
                     painter = painterResource(R.drawable.ic_icon_og),
                     iconContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                     iconContentColor = Color.Unspecified,
+                    onClick = openGitHubLink,
                     trailingContent = {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -185,6 +202,16 @@ fun SettingsContent(
                                         )
                                     }
                                 }
+                            }
+
+                            IconButton(
+                                onClick = openGitHubLink,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.NavigateNext,
+                                    contentDescription = "GitHub Repository",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                         }
                     },
