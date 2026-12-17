@@ -103,7 +103,7 @@ fun SongArtistsDialogContent(
                 .fillMaxWidth(0.88f)
                 .wrapContentHeight(),
             shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
         ) {
             Column(
@@ -184,7 +184,7 @@ private fun SongArtistDialogItem(
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
             .clickable { onClick() },
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shape = RoundedCornerShape(16.dp),
     ) {
         Row(
