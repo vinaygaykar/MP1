@@ -54,6 +54,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
@@ -90,6 +91,7 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -314,7 +316,7 @@ fun NowPlayingScreen(
                 sheetShadowElevation = sheetShadowElevation
             ) {
                 val controlsAlpha = ((state.progress - 0.8f) / 0.2f).coerceIn(0f, 1f)
-                val expandedAlpha = ((state.progress - 0.05f) / 0.15f).coerceIn(0f, 1f)
+                val expandedAlpha = ((state.progress - 0.8f) / 0.2f).coerceIn(0f, 1f)
 
                 when {
                     isWideWindow -> {
@@ -493,7 +495,7 @@ private fun NowPlayingCompactContent(
                 }
             }
     ) {
-        if (state.progress > 0.05f) {
+        if (state.progress > 0.8f) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -587,8 +589,8 @@ private fun NowPlayingCompactContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.2f) {
-            val miniPlayerAlpha = ((0.2f - state.progress) / 0.2f).coerceIn(0f, 1f)
+        if (state.progress < 0.8f) {
+            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
             val isMiniState = state.effectiveExpandProgress == 0f
             Box(
                 modifier = Modifier
@@ -752,7 +754,7 @@ private fun NowPlayingPortraitContent(
             }
     ) {
         // Track Content & Top Dismiss Row
-        if (state.progress > 0.05f) {
+        if (state.progress > 0.8f) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -784,8 +786,8 @@ private fun NowPlayingPortraitContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.2f) {
-            val miniPlayerAlpha = ((0.2f - state.progress) / 0.2f).coerceIn(0f, 1f)
+        if (state.progress < 0.8f) {
+            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
             val isMiniState = state.effectiveExpandProgress == 0f
             Box(
                 modifier = Modifier
@@ -954,7 +956,7 @@ private fun NowPlayingLandscapeContent(
             }
     ) {
         // Left Pane Column (Track Content & Waveform)
-        if (state.progress > 0.05f) {
+        if (state.progress > 0.8f) {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -1010,8 +1012,8 @@ private fun NowPlayingLandscapeContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.2f) {
-            val miniPlayerAlpha = ((0.2f - state.progress) / 0.2f).coerceIn(0f, 1f)
+        if (state.progress < 0.8f) {
+            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
             val isMiniState = state.effectiveExpandProgress == 0f
             Box(
                 modifier = Modifier
@@ -1078,7 +1080,7 @@ private fun NowPlayingLandscapeContent(
         )
 
         // Right Pane (Rightmost pane with Dismiss Sheet Icon)
-        if (state.progress > 0.05f) {
+        if (state.progress > 0.8f) {
             Column(
                 modifier = Modifier
                     .fillMaxHeight()
@@ -2034,15 +2036,31 @@ fun RecordSurface(
             modifier = Modifier
                 .size(currentArtworkSize)
                 .align(Alignment.Center)
+                .clip(CircleShape)
         ) {
-            AsyncImage(
-                model = artworkUri,
-                contentDescription = null,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape),
-                contentScale = ContentScale.Crop
-            )
+            if (artworkUri != null) {
+                val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                AsyncImage(
+                    model = artworkUri,
+                    contentDescription = null,
+                    error = musicPlaceholder,
+                    placeholder = musicPlaceholder,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = "Album Artwork Fallback",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(currentArtworkSize * 0.4f)
+                    )
+                }
+            }
 
             // Pause Overlay
             if (overlayAlpha > 0f) {

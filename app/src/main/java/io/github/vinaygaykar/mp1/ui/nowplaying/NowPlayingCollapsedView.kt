@@ -183,7 +183,7 @@ fun NowPlayingCollapsedView(
     val isExpandedState = state?.let {
         it.anchoredDraggableState.currentValue == DragValue.EXPANDED ||
                 it.anchoredDraggableState.targetValue == DragValue.EXPANDED ||
-                it.progress > 0.05f
+                it.progress > 0.8f
     } ?: false
 
     val isOverlayActiveState = state?.let {
@@ -894,14 +894,34 @@ private fun NowPlayingCollapsedItemContent(
                             onPositioned.invoke(coords.positionInRoot())
                         }
                     } else Modifier
-                )
+                ),
+            contentAlignment = Alignment.Center
         ) {
-            AsyncImage(
-                model = artworkUri,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+            if (artworkUri != null) {
+                val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                AsyncImage(
+                    model = artworkUri,
+                    contentDescription = null,
+                    error = musicPlaceholder,
+                    placeholder = musicPlaceholder,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = "Album Artwork Fallback",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+            }
         }
     }
 }
