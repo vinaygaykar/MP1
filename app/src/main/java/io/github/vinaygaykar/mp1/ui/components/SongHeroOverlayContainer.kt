@@ -85,11 +85,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -417,11 +423,11 @@ fun SongDetailOverlay(
         (screenWidthPx - targetSizePx) / 2f
     }
 
-    val statusBarTopPx = WindowInsets.statusBars.getTop(density)
+    val statusBarTopPx = WindowInsets.statusBars.getTop(density).toFloat()
     val targetY = if (isWideWindow) {
-        statusBarTopPx + with(density) { (60.dp + 36.dp + 12.dp).toPx() }
+        statusBarTopPx
     } else {
-        statusBarTopPx + with(density) { (60.dp + 36.dp + 20.dp).toPx() }
+        statusBarTopPx + with(density) { 64.dp.toPx() }
     }
 
     val artworkShadowElevation = 18.dp * expandProgress
@@ -645,24 +651,12 @@ private fun SongDetailPortraitContent(
                 },
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Top spacing when expanded to move track title down from top edge
+            // Top spacing when expanded to move content down from top edge
             if (isExpanded) {
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            // 1. Song Title (Constant headlineSmall typography)
-            Text(
-                text = song.title.ifBlank { "Unknown Title" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-
-            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(20.dp))
-
-            // 2. Animated Circular Artwork
+            // 1. Animated Circular Artwork
             SongArtworkBox(
                 song = song,
                 embeddedArtworkBytes = embeddedArtworkBytes,
@@ -676,6 +670,18 @@ private fun SongDetailPortraitContent(
 
             Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(20.dp))
 
+            // 2. Song Title (Constant headlineSmall typography)
+            Text(
+                text = song.title.ifBlank { "Unknown Title" },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(2.dp))
+
             // 3. Album Name
             SongAlbumTitle(
                 album = song.album,
@@ -684,7 +690,7 @@ private fun SongDetailPortraitContent(
                 onAlbumClick = onAlbumClick
             )
 
-            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(12.dp))
+            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(2.dp))
 
             // 4. List of Artists (Hidden when expanded)
             if (!isExpanded) {
@@ -790,26 +796,13 @@ private fun SongDetailLandscapeContent(
         ) {
             // Status bar top spacer so content initially starts below status bar but scrolls under it
             Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-            Spacer(modifier = Modifier.height(60.dp))
 
             // Top spacing when expanded
             if (isExpanded) {
                 Spacer(modifier = Modifier.weight(1f))
             }
 
-            // 1. Song Title
-            Text(
-                text = song.title.ifBlank { "Unknown Title" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-
-            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(12.dp))
-
-            // 2. Animated Circular Artwork
+            // 1. Animated Circular Artwork
             SongArtworkBox(
                 song = song,
                 embeddedArtworkBytes = embeddedArtworkBytes,
@@ -821,7 +814,19 @@ private fun SongDetailLandscapeContent(
                 tiltLight = tiltLight
             )
 
-            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(12.dp))
+            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(16.dp))
+
+            // 2. Song Title
+            Text(
+                text = song.title.ifBlank { "Unknown Title" },
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+
+            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(2.dp))
 
             // 3. Album Name
             SongAlbumTitle(
@@ -831,7 +836,7 @@ private fun SongDetailLandscapeContent(
                 onAlbumClick = onAlbumClick
             )
 
-            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(8.dp))
+            Spacer(modifier = if (isExpanded) Modifier.weight(1f) else Modifier.height(2.dp))
 
             // 4. List of Artists (Hidden when expanded)
             if (!isExpanded) {
@@ -876,7 +881,6 @@ private fun SongDetailLandscapeContent(
             ) {
                 // Status bar top spacer
                 Spacer(modifier = Modifier.windowInsetsTopHeight(WindowInsets.statusBars))
-                Spacer(modifier = Modifier.height(60.dp))
 
                 // Metadata Info Row (Track Duration, File Format, Offline Lyrics chips)
                 if (!isExpanded) {
@@ -945,7 +949,7 @@ private fun SongDetailCompactContent(
                     .fillMaxSize()
                     .graphicsLayer { alpha = bgAlpha }
             ) {
-                val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                val musicPlaceholder = rememberScaledVectorPainter(Icons.Default.MusicNote, scale = 0.5f)
                 val artworkModel = embeddedArtworkBytes ?: song.artworkUri
 
                 AsyncImage(
@@ -975,23 +979,10 @@ private fun SongDetailCompactContent(
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(modifier = Modifier.height(60.dp))
-
-            // 1. Track Title
-            Text(
-                text = song.title.ifBlank { "Unknown Title" },
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = if (isExpanded) MaterialTheme.colorScheme.onSurface else Color.White,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-
             if (isExpanded) {
-                // When expanded: show track title, circular album artwork, and collapse button
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // 2. Circular Album Artwork
+                // 1. Circular Album Artwork
                 SongArtworkBox(
                     song = song,
                     embeddedArtworkBytes = embeddedArtworkBytes,
@@ -1003,10 +994,33 @@ private fun SongDetailCompactContent(
                     tiltLight = tiltLight
                 )
 
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // 2. Track Title
+                Text(
+                    text = song.title.ifBlank { "Unknown Title" },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
                 Spacer(modifier = Modifier.height(24.dp))
             } else {
-                // When collapsed: show space, album name, artists, metadata chips, action buttons
-                Spacer(modifier = Modifier.height(48.dp))
+                Spacer(modifier = Modifier.height(60.dp))
+
+                // 1. Track Title
+                Text(
+                    text = song.title.ifBlank { "Unknown Title" },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 8.dp)
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
 
                 // 2. Album Name
                 SongAlbumTitle(
@@ -1017,7 +1031,7 @@ private fun SongDetailCompactContent(
                     textColor = Color.White
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(2.dp))
 
                 // 3. List of Artists
                 val displayArtists = remember(song.artistsDisplayString, song.artist) {
@@ -1320,6 +1334,39 @@ half4 main(float2 fragCoord) {
 """
 
 @Composable
+private fun rememberScaledVectorPainter(
+    image: ImageVector,
+    scale: Float = 0.5f
+): Painter {
+    val vectorPainter = rememberVectorPainter(image)
+    return remember(vectorPainter, scale) {
+        object : Painter() {
+            override val intrinsicSize: Size
+                get() {
+                    val size = vectorPainter.intrinsicSize
+                    return if (size.isSpecified && size.width > 0f && size.height > 0f) {
+                        Size(size.width / scale, size.height / scale)
+                    } else {
+                        Size.Unspecified
+                    }
+                }
+
+            override fun DrawScope.onDraw() {
+                val scaledWidth = size.width * scale
+                val scaledHeight = size.height * scale
+                val left = (size.width - scaledWidth) / 2f
+                val top = (size.height - scaledHeight) / 2f
+                translate(left = left, top = top) {
+                    with(vectorPainter) {
+                        draw(Size(scaledWidth, scaledHeight))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun SongArtworkBox(
     song: Song,
     embeddedArtworkBytes: ByteArray?,
@@ -1348,7 +1395,7 @@ private fun SongArtworkBox(
             .tiltShine(tiltLight, shineAlpha),
         contentAlignment = Alignment.Center
     ) {
-        val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+        val musicPlaceholder = rememberScaledVectorPainter(Icons.Default.MusicNote, scale = 0.5f)
         val artworkModel = embeddedArtworkBytes ?: song.artworkUri
         AsyncImage(
             model = artworkModel,
@@ -1391,7 +1438,7 @@ private fun SongAlbumTitle(
             fontWeight = FontWeight.Bold,
             color = textColor,
             textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         )
     }
 }
