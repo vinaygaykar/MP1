@@ -172,7 +172,7 @@ fun TutorialPageItem(
         TutorialStepsCard(
             steps = listOf(
                 "Tap on the artwork to play/pause",
-                "Swipe on the artwork to next tracks"
+                "Swipe on the artwork to switch tracks"
             )
         )
 
@@ -246,6 +246,8 @@ fun TutorialPageItem(
                 "Tap or drag up to open the player"
             )
         )
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }
 
@@ -285,17 +287,17 @@ private fun TutorialStepsCard(
             color = MaterialTheme.colorScheme.primary
         )
 
-        steps.forEachIndexed { index, step ->
+        steps.forEachIndexed { _, step ->
             Row(
                 verticalAlignment = Alignment.Top,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text(
-                    text = (index + 1).toString(),
+                    text = "-",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
+                    fontSize = 14.sp
                 )
 
                 Text(
