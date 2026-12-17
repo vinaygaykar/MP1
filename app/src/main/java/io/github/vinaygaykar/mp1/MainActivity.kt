@@ -196,7 +196,7 @@ fun MainScreen(
 
     LaunchedEffect(hasScanFoldersState, currentRoute) {
         if (hasScanFoldersState == true && currentRoute == "onboarding_scan_locations") {
-            navController.navigate(Screen.Library.route) {
+            navController.navigate("onboarding_tutorial") {
                 popUpTo("onboarding_scan_locations") { inclusive = true }
             }
         }

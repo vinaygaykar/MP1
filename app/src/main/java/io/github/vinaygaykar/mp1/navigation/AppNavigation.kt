@@ -355,6 +355,46 @@ fun NavGraphBuilder.tutorialDestination(
             onSkip = { navController.popBackStack() }
         )
     }
+    composable(
+        route = "onboarding_tutorial",
+        enterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        },
+        popEnterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        popExitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        }
+    ) {
+        TutorialScreen(
+            onFinish = {
+                navController.navigate(Screen.Library.route) {
+                    popUpTo("onboarding_tutorial") { inclusive = true }
+                }
+            },
+            onSkip = {
+                navController.navigate(Screen.Library.route) {
+                    popUpTo("onboarding_tutorial") { inclusive = true }
+                }
+            }
+        )
+    }
 }
 
 fun NavGraphBuilder.scanLocationsDestinations(

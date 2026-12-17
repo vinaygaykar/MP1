@@ -165,7 +165,7 @@ fun ScanLocationContent(
                 .fillMaxSize()
                 .then(if (isLandscape) Modifier.displayCutoutPadding() else Modifier),
         ) {
-            if (isScanning && folders.isNotEmpty() && showScanDialog) {
+            if (isScanning && folders.isNotEmpty() && showScanDialog && !isOnboarding) {
                 AlertDialog(
                     onDismissRequest = {
                         showScanDialog = false
