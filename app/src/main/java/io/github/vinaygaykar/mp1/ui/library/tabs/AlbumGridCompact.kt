@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -96,7 +97,8 @@ fun AlbumGridCompact(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     if (albums.isEmpty()) return
 
@@ -106,7 +108,7 @@ fun AlbumGridCompact(
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
     val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
 
-    val lazyListState = rememberLazyListState()
+    val lazyListState = state
     val coroutineScope = rememberCoroutineScope()
     val snapFlingBehavior = rememberSnapFlingBehavior(lazyListState)
 

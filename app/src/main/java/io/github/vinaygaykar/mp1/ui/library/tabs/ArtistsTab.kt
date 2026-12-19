@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -93,6 +94,7 @@ fun ArtistGrid(
     nestedScrollConnection: NestedScrollConnection? = null,
     libraryViewModel: LibraryViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
     playerViewModel: PlayerViewModel? = if (LocalInspectionMode.current) null else hiltViewModel(),
+    state: LazyGridState = rememberLazyGridState()
 ) {
     val playingArtist by remember(playerViewModel) {
         playerViewModel?.playbackState?.map { it.artist }?.distinctUntilChanged() ?: flowOf("")
@@ -135,6 +137,7 @@ fun ArtistGrid(
         playingAlbum = playingAlbum,
         isPlaying = isPlaying,
         libraryViewModel = libraryViewModel,
+        state = state
     )
 }
 
@@ -152,7 +155,8 @@ private fun ArtistGridContent(
     playingArtist: String,
     playingAlbum: String,
     isPlaying: Boolean,
-    libraryViewModel: LibraryViewModel?
+    libraryViewModel: LibraryViewModel?,
+    state: LazyGridState
 ) {
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val layoutDirection = LocalLayoutDirection.current
@@ -160,7 +164,7 @@ private fun ArtistGridContent(
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
     val cutoutEnd = cutoutPadding.calculateEndPadding(layoutDirection)
 
-    val gridState = rememberLazyGridState()
+    val gridState = state
     val mergedPadding = PaddingValues(
         start = 8.dp + cutoutStart,
         top = contentPadding.calculateTopPadding() + 8.dp,

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
@@ -51,7 +52,8 @@ fun SongList(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
         val topPadding = contentPadding.calculateTopPadding()
@@ -77,7 +79,7 @@ fun SongList(
             bottom = contentPadding.calculateBottomPadding()
         )
 
-        val listState = rememberLazyListState()
+        val listState = state
         Box(modifier = Modifier.fillMaxSize()) {
             LazyColumn(
                 state = listState,

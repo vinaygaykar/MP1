@@ -4,6 +4,8 @@ import android.content.res.Configuration
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -25,7 +27,8 @@ fun AlbumsTab(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     if (albums.isEmpty()) {
         EmptyState(
@@ -47,7 +50,8 @@ fun AlbumsTab(
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
                 isCategoryEntranceComplete = isCategoryEntranceComplete,
-                nestedScrollConnection = nestedScrollConnection
+                nestedScrollConnection = nestedScrollConnection,
+                state = state
             )
         }
         isCompactHeight -> {
@@ -59,7 +63,8 @@ fun AlbumsTab(
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
                 isCategoryEntranceComplete = isCategoryEntranceComplete,
-                nestedScrollConnection = nestedScrollConnection
+                nestedScrollConnection = nestedScrollConnection,
+                state = state
             )
         }
         else -> {
@@ -71,7 +76,8 @@ fun AlbumsTab(
                 categoryKey = categoryKey,
                 isSplashActive = isSplashActive,
                 isCategoryEntranceComplete = isCategoryEntranceComplete,
-                nestedScrollConnection = nestedScrollConnection
+                nestedScrollConnection = nestedScrollConnection,
+                state = state
             )
         }
     }
@@ -86,7 +92,8 @@ private fun AlbumsTabPortrait(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     AlbumGridPunk2(
         albums = albums,
@@ -96,7 +103,8 @@ private fun AlbumsTabPortrait(
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
         isCategoryEntranceComplete = isCategoryEntranceComplete,
-        parentNestedScrollConnection = nestedScrollConnection
+        parentNestedScrollConnection = nestedScrollConnection,
+        state = state
     )
 }
 
@@ -109,7 +117,8 @@ private fun AlbumsTabCompact(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     AlbumGridCompact(
         albums = albums,
@@ -119,7 +128,8 @@ private fun AlbumsTabCompact(
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
         isCategoryEntranceComplete = isCategoryEntranceComplete,
-        nestedScrollConnection = nestedScrollConnection
+        nestedScrollConnection = nestedScrollConnection,
+        state = state
     )
 }
 
@@ -132,7 +142,8 @@ private fun AlbumsTabLandscape(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
-    nestedScrollConnection: NestedScrollConnection? = null
+    nestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     AlbumGridCompact(
         albums = albums,
@@ -142,7 +153,8 @@ private fun AlbumsTabLandscape(
         categoryKey = categoryKey,
         isSplashActive = isSplashActive,
         isCategoryEntranceComplete = isCategoryEntranceComplete,
-        nestedScrollConnection = nestedScrollConnection
+        nestedScrollConnection = nestedScrollConnection,
+        state = state
     )
 }
 

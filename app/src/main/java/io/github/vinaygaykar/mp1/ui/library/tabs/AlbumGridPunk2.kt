@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
@@ -83,12 +84,13 @@ fun AlbumGridPunk2(
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = true,
-    parentNestedScrollConnection: NestedScrollConnection? = null
+    parentNestedScrollConnection: NestedScrollConnection? = null,
+    state: LazyListState = rememberLazyListState()
 ) {
     if (albums.isEmpty()) return
 
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
-    val lazyListState = rememberLazyListState()
+    val lazyListState = state
 
     var lastClickedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var selectedIndexForExit by rememberSaveable { mutableStateOf<Int?>(null) }

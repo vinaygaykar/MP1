@@ -12,6 +12,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,6 +27,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -111,7 +114,27 @@ internal fun CategoryDetailScreen(
 
     var noticeBannerHeightPx by remember { mutableFloatStateOf(0f) }
 
-    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
+    val playlistsGridState = rememberLazyGridState()
+    val songsListState = rememberLazyListState()
+    val albumsListState = rememberLazyListState()
+    val artistsGridState = rememberLazyGridState()
+
+    val canScroll by remember(libraryState.lastOpenedCategory) {
+        derivedStateOf {
+            val activeScrollState: ScrollableState? = when (libraryState.lastOpenedCategory) {
+                LibraryCategory.PLAYLISTS -> playlistsGridState
+                LibraryCategory.SONGS -> songsListState
+                LibraryCategory.ALBUMS -> albumsListState
+                LibraryCategory.ARTISTS -> artistsGridState
+                else -> null
+            }
+            activeScrollState?.let { it.canScrollForward || it.canScrollBackward } ?: false
+        }
+    }
+
+    val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior(
+        canScroll = { canScroll }
+    )
 
     LaunchedEffect(libraryState.lastOpenedCategory) {
         scrollBehavior.state.heightOffset = 0f
@@ -258,7 +281,8 @@ internal fun CategoryDetailScreen(
                                     onPlaylistClick(playlist.id, playlist.name)
                                 },
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                state = playlistsGridState
                             )
                         }
 
@@ -289,7 +313,8 @@ internal fun CategoryDetailScreen(
                                 isSelectionMode = libraryState.isSelectionMode,
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
                                 headerHeight = 104.dp,
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                state = songsListState
                             )
                         }
 
@@ -302,7 +327,8 @@ internal fun CategoryDetailScreen(
                                 isSplashActive = isSplashActive,
                                 isCategoryEntranceComplete = isCategoryEntranceComplete,
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                state = albumsListState
                             )
                         }
 
@@ -315,7 +341,8 @@ internal fun CategoryDetailScreen(
                                 isCategoryEntranceComplete = isCategoryEntranceComplete,
                                 onArtistClick = { artist, imageUrl -> onArtistClick(artist.id, imageUrl ?: artist.imageUrl) },
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
-                                nestedScrollConnection = scrollBehavior.nestedScrollConnection
+                                nestedScrollConnection = scrollBehavior.nestedScrollConnection,
+                                state = artistsGridState
                             )
                         }
 
