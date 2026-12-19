@@ -47,7 +47,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
@@ -55,13 +54,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOn
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -408,27 +405,7 @@ fun NowPlayingScreen(
     }
 }
 
-@Composable
-private fun DismissIconButton(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalIconButton(
-        onClick = onDismiss,
-        modifier = modifier.size(32.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
-            contentColor = MaterialTheme.colorScheme.primary
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.KeyboardArrowDown,
-            contentDescription = "Dismiss",
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
+
 
 @Composable
 private fun NowPlayingCompactContent(
@@ -500,16 +477,26 @@ private fun NowPlayingCompactContent(
                 modifier = Modifier
                     .fillMaxSize()
                     .displayCutoutPadding()
-                    .padding(top = 12.dp)
+                    .statusBarsPadding()
                     .alpha(expandedAlpha),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // 1. Show action buttons and sheet dismiss button
+                // Top drag handle bar
+                Box(
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 8.dp)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+
+                // 1. Show action buttons
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.Start,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     NowPlayingActionRow(
@@ -518,10 +505,6 @@ private fun NowPlayingCompactContent(
                         onRepeatToggle = { playbackControls.onRepeatToggle() },
                         onQueueClick = { state.showQueue = true },
                         isCompact = true
-                    )
-
-                    DismissIconButton(
-                        onDismiss = { state.collapse() }
                     )
                 }
 
@@ -753,27 +736,33 @@ private fun NowPlayingPortraitContent(
                 }
             }
     ) {
-        // Track Content & Top Dismiss Row
+        // Handle Bar & Track Content
         if (state.progress > 0.8f) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 16.dp)
-                    .padding(horizontal = 24.dp)
                     .displayCutoutPadding()
                     .statusBarsPadding()
-                    .alpha(expandedAlpha)
+                    .alpha(expandedAlpha),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
+                // Top drag handle bar
+                Box(
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 12.dp)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+                )
+
                 NowPlayingTrackInfo(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp),
                     playbackState = playbackState,
                     queueState = queueState,
                     pagerState = state.pagerState,
-                    titleTrailing = {
-                        DismissIconButton(
-                            onDismiss = { state.collapse() }
-                        )
-                    },
                     onAlbumClick = { albumId ->
                         state.collapse()
                         onAlbumClick(albumId)
@@ -1079,21 +1068,24 @@ private fun NowPlayingLandscapeContent(
             isLandscape = true
         )
 
-        // Right Pane (Rightmost pane with Dismiss Sheet Icon)
+        // Top Drag Handle Bar
         if (state.progress > 0.8f) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .wrapContentWidth()
-                    .align(Alignment.TopEnd)
-                    .padding(horizontal = 16.dp, vertical = 16.dp)
+                    .fillMaxWidth()
+                    .align(Alignment.TopCenter)
                     .displayCutoutPadding()
                     .statusBarsPadding()
                     .alpha(expandedAlpha),
-                horizontalAlignment = Alignment.CenterHorizontally
+                contentAlignment = Alignment.TopCenter
             ) {
-                DismissIconButton(
-                    onDismiss = { state.collapse() }
+                Box(
+                    modifier = Modifier
+                        .padding(top = 8.dp)
+                        .width(36.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 )
             }
         }

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -48,6 +47,7 @@ import coil.compose.AsyncImage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.vinaygaykar.mp1.data.repo.ArtistImageRepository
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.ui.theme.rememberArtistShape
 import io.github.vinaygaykar.mp1.utils.toArtistId
 import javax.inject.Inject
 
@@ -170,6 +170,7 @@ private fun SongArtistDialogItem(
     onFetchImageUrl: suspend (String, String) -> String?,
 ) {
     val artistId = remember(artistName) { artistName.toArtistId() }
+    val artistShape = rememberArtistShape(artistId, artistName)
     var imageUrl by remember(artistName) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(artistName, artistId) {
@@ -196,7 +197,7 @@ private fun SongArtistDialogItem(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(CircleShape)
+                    .clip(artistShape)
                     .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
