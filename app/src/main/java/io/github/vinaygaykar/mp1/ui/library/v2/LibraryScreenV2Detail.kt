@@ -8,6 +8,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.rememberSplineBasedDecay
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Box
@@ -64,6 +66,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Song
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
@@ -196,6 +199,16 @@ internal fun CategoryDetailScreen(
 
     val hazeState = remember { HazeState() }
 
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    val animateTopBarModifier = if (animatedVisibilityScope != null) {
+        with(animatedVisibilityScope) {
+            Modifier.animateEnterExit(
+                exit = slideOutVertically(targetOffsetY = { -it }, animationSpec = tween(350)) + fadeOut(tween(350)),
+                enter = slideInVertically(initialOffsetY = { -it }, animationSpec = tween(350)) + fadeIn(tween(350))
+            )
+        }
+    } else Modifier
+
     val statusBarTopPadding = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val listTopPadding = statusBarTopPadding + 64.dp
 
@@ -320,6 +333,7 @@ internal fun CategoryDetailScreen(
                     .fillMaxWidth()
                     .align(Alignment.TopCenter)
                     .zIndex(3f)
+                    .then(animateTopBarModifier)
             ) {
                 val statusBarTopPaddingPx = with(density) { statusBarTopPadding.toPx() }
 
