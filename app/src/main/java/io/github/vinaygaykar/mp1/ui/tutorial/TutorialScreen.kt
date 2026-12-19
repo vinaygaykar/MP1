@@ -21,14 +21,17 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -87,23 +90,24 @@ fun TutorialScreen(
         TutorialPageItem(
             pageIndex = 0,
             data = tutorialPages[0],
+            onFinish = onFinish,
             modifier = Modifier.fillMaxSize()
         )
 
-        // Floating Back Button
+        // Floating Close (Cross) Button on Top Right
         IconButton(
             onClick = onFinish,
             modifier = Modifier
                 .statusBarsPadding()
-                .padding(start = 16.dp, top = 8.dp)
-                .align(Alignment.TopStart)
+                .padding(end = 16.dp, top = 8.dp)
+                .align(Alignment.TopEnd)
                 .shadow(6.dp, CircleShape)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.surfaceContainerHigh)
         ) {
             Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                contentDescription = "Back",
+                imageVector = Icons.Default.Close,
+                contentDescription = "Close",
                 tint = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -117,7 +121,8 @@ fun TutorialScreen(
 fun TutorialPageItem(
     pageIndex: Int,
     data: TutorialPageData,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onFinish: () -> Unit = {}
 ) {
     Column(
         modifier = modifier
@@ -127,7 +132,8 @@ fun TutorialPageItem(
             .padding(horizontal = 20.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(modifier = Modifier.height(48.dp))
+        // Space above the title
+        Spacer(modifier = Modifier.height(64.dp))
 
         // Page Title
         Text(
@@ -247,6 +253,33 @@ fun TutorialPageItem(
             )
         )
 
+        Spacer(modifier = Modifier.height(32.dp))
+
+        // Finish Button at the end
+        Button(
+            onClick = onFinish,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    text = "Finish",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+
         Spacer(modifier = Modifier.height(24.dp))
     }
 }
@@ -364,7 +397,7 @@ private fun VinylRecordGraphicRepresentation(
                 .graphicsLayer { alpha = outerAlpha }
                 .clip(CircleShape)
                 .background(
-                    if (dimOuter) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.onPrimary.copy(
+                    if (dimOuter) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.2f) else MaterialTheme.colorScheme.onPrimary.copy(
                         alpha = 0.8f
                     )
                 )
