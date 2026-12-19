@@ -72,6 +72,7 @@ import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.albumSharedElement
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.random.Random
 
 @Composable
 fun AlbumGridPunk2(
@@ -183,11 +184,14 @@ fun AlbumGridPunk2(
     }
 
     val animationDuration = if (isFastModeActive) 300 else 750
-    val fastScrollProgress by animateFloatAsState(
+    val animatedFastProgress by animateFloatAsState(
         targetValue = if (isFastModeActive) 1f else 0f,
         animationSpec = tween(durationMillis = animationDuration, easing = FastOutSlowInEasing),
         label = "FastScrollProgress"
     )
+
+    val detailFastProgress = ((0.8f - detailProgress) / 0.8f).coerceIn(0f, 1f)
+    val fastScrollProgress = maxOf(animatedFastProgress, detailFastProgress)
 
     // Index of the album currently centered on screen in slow scrolling grid
     val centerIndex by remember {
@@ -379,6 +383,15 @@ fun AlbumRowItem2(
     val cardShape = RectangleShape
     val density = LocalDensity.current
 
+    val (randomRotation, randomTranslationDp) = remember(album.id) {
+        val hash = album.id.hashCode()
+        val random = Random(hash)
+        val sign = if (random.nextBoolean()) 1f else -1f
+        val rotationDeg = sign * (1f + random.nextFloat() * 2f)
+        val offsetDp = (random.nextFloat() * 2f - 1f) * 15f
+        rotationDeg to offsetDp
+    }
+
     val shadowElev = lerp(0.dp, 10.dp, fastScrollProgress)
     val cardWidthFraction = lerp(0.90f, 0.92f, fastScrollProgress)
 
@@ -388,6 +401,8 @@ fun AlbumRowItem2(
             .fillMaxWidth(cardWidthFraction)
             .height(itemHeight)
             .graphicsLayer {
+                rotationZ = randomRotation * fastScrollProgress
+                translationX = randomTranslationDp.dp.toPx() * fastScrollProgress
                 shadowElevation = with(density) { shadowElev.toPx() }
                 spotShadowColor = Color.Black.copy(alpha = 0.70f * fastScrollProgress)
                 ambientShadowColor = Color.Black.copy(alpha = 0.50f * fastScrollProgress)
