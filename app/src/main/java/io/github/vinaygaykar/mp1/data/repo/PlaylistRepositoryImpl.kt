@@ -9,11 +9,15 @@ import io.github.vinaygaykar.mp1.data.local.dao.SongDao
 import io.github.vinaygaykar.mp1.data.local.entities.PlaylistEntity
 import io.github.vinaygaykar.mp1.data.local.entities.PlaylistSongEntity
 import io.github.vinaygaykar.mp1.domain.models.Playlist
+import io.github.vinaygaykar.mp1.domain.models.PlaylistCoverAlbum
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.domain.repository.PlaylistRepository
 import io.github.vinaygaykar.mp1.utils.parseArtworkUri
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -26,15 +30,35 @@ class PlaylistRepositoryImpl @Inject constructor(
 ) : PlaylistRepository {
 
     override fun getAllPlaylists(): Flow<List<Playlist>> {
-        return playlistDao.getAllPlaylists().map { entities ->
+        return combine(
+            playlistDao.getAllPlaylists(),
+            playlistDao.getPlaylistAlbumRows()
+        ) { entities, rows ->
+            val rowsByPlaylist = rows.groupBy { it.playlistId }
             entities.map { entity ->
+                val albums = rowsByPlaylist[entity.id].orEmpty()
+                    .map {
+                        PlaylistCoverAlbum(
+                            albumId = it.albumId ?: "",
+                            artworkUri = parseArtworkUri(it.artworkCachePath),
+                            songCount = it.songCount,
+                            lastPosition = it.lastPosition
+                        )
+                    }
+                    // Must match List<Song>.toCoverAlbums() so list and details agree.
+                    .sortedWith(
+                        compareByDescending<PlaylistCoverAlbum> { it.songCount }
+                            .thenByDescending { it.lastPosition }
+                    )
                 Playlist(
                     id = entity.id,
                     name = entity.name,
-                    createdAt = entity.createdAt
+                    songCount = albums.sumOf { it.songCount },
+                    createdAt = entity.createdAt,
+                    coverAlbums = albums
                 )
             }
-        }
+        }.flowOn(Dispatchers.IO)
     }
 
     override fun getPlaylistByIdFlow(id: Long): Flow<Playlist?> {

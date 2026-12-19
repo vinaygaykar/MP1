@@ -2,12 +2,16 @@ package io.github.vinaygaykar.mp1.ui.playlist
 
 import android.content.res.Configuration
 import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -27,7 +31,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ColorScheme
@@ -36,7 +39,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -48,11 +50,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -71,15 +76,23 @@ import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.PlayerViewModel
 import io.github.vinaygaykar.mp1.ui.components.AutoResizedText
+import io.github.vinaygaykar.mp1.ui.components.EmptyState
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
+import io.github.vinaygaykar.mp1.ui.components.PlaylistBubbleCover
+import io.github.vinaygaykar.mp1.ui.components.PlaylistCoverCache
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
+import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
 import io.github.vinaygaykar.mp1.ui.components.rememberMultiSelectState
 import io.github.vinaygaykar.mp1.ui.components.rememberSongHeroOverlayState
+import io.github.vinaygaykar.mp1.ui.components.toCoverAlbums
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectionOverlay
 import io.github.vinaygaykar.mp1.ui.library.tabs.rememberPlaylistSelectionState
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlin.math.ceil
 
 private fun getDeterministicVibrantSeedColor(title: String): Color {
@@ -110,12 +123,12 @@ fun PlaylistDetailScreen(
     val displayPlaylistTitle = if (playlistTitle.isBlank()) "Playlist" else playlistTitle
 
     PlaylistDetailContent(
+        playlistId = viewModel.playlistId,
         playlistName = displayPlaylistTitle,
         songs = songs,
         playlists = playlists,
         playbackState = playbackState,
         onBack = onBack,
-        onShufflePlay = { viewModel.playPlaylist(shuffle = true) },
         onSongClick = { song -> viewModel.playSong(song) },
         onPlayNext = { songList -> viewModel.playNext(songList) },
         onAddToQueue = { song -> viewModel.addToQueue(song) },
@@ -135,12 +148,12 @@ fun PlaylistDetailScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlaylistDetailContent(
+    playlistId: Long = 0L,
     playlistName: String,
     songs: List<Song>,
     playlists: List<Playlist> = emptyList(),
     playbackState: PlaybackUiState,
     onBack: () -> Unit,
-    onShufflePlay: () -> Unit,
     onSongClick: (Song) -> Unit,
     onPlayNext: (List<Song>) -> Unit = {},
     onAddToQueue: (Song) -> Unit = {},
@@ -175,6 +188,75 @@ fun PlaylistDetailContent(
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    // --- Bubble cover -------------------------------------------------------
+    // While songs are still loading, start from the layout the list already showed so the
+    // shared bitmap matches on the very first frame.
+    val coverLayout = remember(playlistId, songs) {
+        if (songs.isEmpty()) {
+            PlaylistCoverCache.getLayout(playlistId)
+                ?: computePlaylistCoverLayout(playlistId, emptyList())
+        } else {
+            computePlaylistCoverLayout(playlistId, songs.toCoverAlbums())
+        }
+    }
+
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    var isTransitionCompleted by remember(animatedVisibilityScope) {
+        mutableStateOf(animatedVisibilityScope == null)
+    }
+    LaunchedEffect(animatedVisibilityScope) {
+        if (animatedVisibilityScope != null) {
+            snapshotFlow {
+                val transition = animatedVisibilityScope.transition
+                transition.currentState == EnterExitState.Visible &&
+                    transition.targetState == EnterExitState.Visible
+            }.first { it }
+        }
+        isTransitionCompleted = true
+    }
+
+    // 0 = only the icon's bubbles, 1 = all extra bubbles revealed (ripple from the centre).
+    val wave = remember { Animatable(0f) }
+    var isClosing by remember { mutableStateOf(false) }
+    val hasExtras = coverLayout.extras.isNotEmpty()
+
+    LaunchedEffect(isTransitionCompleted, hasExtras) {
+        if (isTransitionCompleted && hasExtras && !isClosing) {
+            wave.animateTo(1f, tween(durationMillis = 750, easing = LinearOutSlowInEasing))
+        }
+    }
+
+    val titleAlpha = remember { Animatable(0f) }
+    val titleTranslationY = remember { Animatable(-32f) }
+
+    LaunchedEffect(Unit) {
+        launch {
+            titleAlpha.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 600, easing = LinearOutSlowInEasing)
+            )
+        }
+        launch {
+            titleTranslationY.animateTo(
+                targetValue = 0f,
+                animationSpec = tween(durationMillis = 600, easing = LinearOutSlowInEasing)
+            )
+        }
+    }
+
+    // Extras scale out first, then the shared element flies back to the list.
+    val coroutineScope = rememberCoroutineScope()
+    val requestBack: () -> Unit = {
+        if (!isClosing) {
+            isClosing = true
+            coroutineScope.launch {
+                if (wave.value > 0f) wave.animateTo(0f, tween(durationMillis = 250))
+                onBack()
+            }
+        }
+    }
+    BackHandler(enabled = !isClosing) { requestBack() }
+
     LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen) {
         if (heroOverlayState.isOpen || multiSelectState.isActionPopupOpen) {
             onHideNowPlayingView()
@@ -184,7 +266,11 @@ fun PlaylistDetailContent(
     }
 
     MaterialTheme(colorScheme = themeColorScheme) {
-        val isPlayerActive = playbackState.trackTitle.isNotEmpty()
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            val isPlayerActive = playbackState.trackTitle.isNotEmpty()
         val lazyListState = rememberLazyListState()
 
         LaunchedEffect(playbackState.trackTitle) {
@@ -231,95 +317,78 @@ fun PlaylistDetailContent(
                 ),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                // 1. Playlist Name
+                // 1. Cover (bubbles + playlist name)
                 item {
-                    AutoResizedText(
-                        text = displayPlaylistTitle,
-                        style = MaterialTheme.typography.headlineLarge,
-                        maxLines = 3,
-                        minFontSize = 20.sp,
-                        maxFontSize = 40.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        if (songs.isNotEmpty()) {
+                            PlaylistBubbleCover(
+                                playlistId = playlistId,
+                                playlistName = displayPlaylistTitle,
+                                layout = coverLayout,
+                                iconSize = 150.dp,
+                                wave = { wave.value }
+                            )
+                        }
+                        AutoResizedText(
+                            text = displayPlaylistTitle,
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 3,
+                            minFontSize = 20.sp,
+                            maxFontSize = 40.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            textAlign = TextAlign.Center,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp)
+                                .graphicsLayer {
+                                    alpha = titleAlpha.value
+                                    translationY = titleTranslationY.value
+                                }
+                        )
+                    }
                 }
 
-                // 2. Track Count, Total Duration, and Shuffle Control
-                item {
-                    val trackCount = songs.size
-                    val totalDurationMs = remember(songs) { songs.sumOf { it.durationMs } }
-                    val totalMinutes = remember(totalDurationMs) { ceil(totalDurationMs / 60000.0).toInt() }
+                // 2. Track Count and Total Duration
+                if (songs.isNotEmpty()) {
+                    item {
+                        val trackCount = songs.size
+                        val totalDurationMs = remember(songs) { songs.sumOf { it.durationMs } }
+                        val totalMinutes = remember(totalDurationMs) { ceil(totalDurationMs / 60000.0).toInt() }
 
-                    val songsText = if (trackCount == 1) "1 song" else "$trackCount songs"
-                    val durationText = if (totalMinutes == 1) "1 min" else "$totalMinutes mins"
-                    val infoText = if (trackCount > 0) "$songsText • $durationText" else "$songsText • 0 mins"
+                        val songsText = if (trackCount == 1) "1 song" else "$trackCount songs"
+                        val durationText = if (totalMinutes == 1) "1 min" else "$totalMinutes mins"
+                        val infoText = "$songsText • $durationText"
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
                         Text(
                             text = infoText,
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp)
                         )
-
-                        FilledTonalIconButton(
-                            onClick = onShufflePlay,
-                            enabled = songs.isNotEmpty(),
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            )
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Shuffle,
-                                contentDescription = "Shuffle"
-                            )
-                        }
                     }
-                }
 
-                item {
-                    Spacer(modifier = Modifier.height(4.dp))
+                    item {
+                        Spacer(modifier = Modifier.height(4.dp))
+                    }
                 }
 
                 // 3. Songs List or Empty State Description
                 if (songs.isEmpty()) {
                     item {
-                        Box(
+                        EmptyState(
+                            message = "Quite empty\nadd some songs from library",
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 48.dp, horizontal = 16.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "No songs in this playlist yet.",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    textAlign = TextAlign.Center
-                                )
-                                Text(
-                                    text = "You can add songs to your playlist from the Songs tab in your library.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+                                .fillParentMaxHeight(0.7f)
+                                .padding(horizontal = 16.dp)
+                        )
                     }
                 } else {
                     items(songs, key = { it.id }) { song ->
@@ -351,7 +420,7 @@ fun PlaylistDetailContent(
             if (!multiSelectState.isActionPopupOpen) {
                 // Floating Back Button (Top Left)
                 FilledTonalIconButton(
-                    onClick = onBack,
+                    onClick = requestBack,
                     modifier = Modifier
                         .align(Alignment.TopStart)
                         .statusBarsPadding()
@@ -476,6 +545,7 @@ fun PlaylistDetailContent(
         }
     }
 }
+}
 
 @Composable
 private fun EditPlaylistDialog(
@@ -568,54 +638,54 @@ private val samplePreviewSongs = listOf(
     Song(
         id = "1",
         uri = Uri.EMPTY,
-        title = "Midnight City",
-        artist = "M83",
-        album = "Hurry Up, We're Dreaming",
+        title = "Lorem Ipsum",
+        artist = "Lorem Artist 1",
+        album = "Lorem Album 1",
         durationMs = 243000L,
         trackNumber = 1,
         discNumber = 1,
         year = 2011,
         artworkUri = null,
-        fileName = "midnight_city.mp3",
+        fileName = "lorem_ipsum.mp3",
         lastModified = 0L,
-        artistsDisplayString = "M83"
+        artistsDisplayString = "Lorem Artist 1"
     ),
     Song(
         id = "2",
         uri = Uri.EMPTY,
-        title = "Starboy",
-        artist = "The Weeknd",
-        album = "Starboy",
+        title = "Dolor Sit Amet",
+        artist = "Lorem Artist 2",
+        album = "Lorem Album 2",
         durationMs = 230000L,
         trackNumber = 1,
         discNumber = 1,
         year = 2016,
         artworkUri = null,
-        fileName = "starboy.mp3",
+        fileName = "dolor_sit_amet.mp3",
         lastModified = 0L,
-        artistsDisplayString = "The Weeknd"
+        artistsDisplayString = "Lorem Artist 2"
     ),
     Song(
         id = "3",
         uri = Uri.EMPTY,
-        title = "Get Lucky",
-        artist = "Daft Punk",
-        album = "Random Access Memories",
+        title = "Consectetur Adipiscing",
+        artist = "Lorem Artist 3",
+        album = "Lorem Album 3",
         durationMs = 248000L,
         trackNumber = 1,
         discNumber = 1,
         year = 2013,
         artworkUri = null,
-        fileName = "get_lucky.mp3",
+        fileName = "consectetur_adipiscing.mp3",
         lastModified = 0L,
-        artistsDisplayString = "Daft Punk"
+        artistsDisplayString = "Lorem Artist 3"
     )
 )
 
 private val samplePreviewPlaybackState = PlaybackUiState(
-    trackTitle = "Midnight City",
-    artist = "M83",
-    album = "Hurry Up, We're Dreaming",
+    trackTitle = "Lorem Ipsum",
+    artist = "Lorem Artist 1",
+    album = "Lorem Album 1",
     isPlaying = true
 )
 
@@ -674,7 +744,6 @@ private fun PlaylistDetailScreenContentPreview() {
                 songs = samplePreviewSongs,
                 playbackState = samplePreviewPlaybackState,
                 onBack = {},
-                onShufflePlay = {},
                 onSongClick = {},
                 onAddToQueue = {}
             )
@@ -737,10 +806,134 @@ private fun PlaylistDetailScreenEmptyPreview() {
                 songs = emptyList(),
                 playbackState = PlaybackUiState(),
                 onBack = {},
-                onShufflePlay = {},
                 onSongClick = {},
                 onAddToQueue = {}
             )
         }
     }
 }
+
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 3: Playlist Detail Screen - 1 Song
+// -----------------------------------------------------------------------------
+
+@Preview(
+    name = "Portrait Light",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "3. Playlist Detail Screen - 1 Song",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun PlaylistDetailScreenOneSongPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            PlaylistDetailContent(
+                playlistName = "Single Track",
+                songs = samplePreviewSongs.take(1),
+                playbackState = samplePreviewPlaybackState,
+                onBack = {},
+                onSongClick = {},
+                onAddToQueue = {}
+            )
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 4: Playlist Detail Screen - 3 Songs
+// -----------------------------------------------------------------------------
+
+@Preview(
+    name = "Portrait Light",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Portrait Split",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=411dp,height=445dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Split",
+    group = "4. Playlist Detail Screen - 3 Songs",
+    showBackground = true,
+    device = "spec:width=445dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Composable
+private fun PlaylistDetailScreenThreeSongsPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            PlaylistDetailContent(
+                playlistName = "3 Songs only",
+                songs = samplePreviewSongs.take(3),
+                playbackState = samplePreviewPlaybackState,
+                onBack = {},
+                onSongClick = {},
+                onAddToQueue = {}
+            )
+        }
+    }
+}
+

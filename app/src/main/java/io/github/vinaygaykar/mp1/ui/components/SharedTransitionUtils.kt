@@ -49,3 +49,22 @@ fun Modifier.albumSharedElement(
         this
     }
 }
+
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+fun Modifier.playlistSharedElement(
+    key: String,
+    sharedTransitionScope: SharedTransitionScope? = LocalSharedTransitionScope.current,
+    animatedVisibilityScope: AnimatedVisibilityScope? = LocalAnimatedVisibilityScope.current
+): Modifier {
+    return if (sharedTransitionScope != null && animatedVisibilityScope != null) {
+        with(sharedTransitionScope) {
+            this@playlistSharedElement.sharedElement(
+                sharedContentState = rememberSharedContentState(key = key),
+                animatedVisibilityScope = animatedVisibilityScope
+            )
+        }
+    } else {
+        this
+    }
+}

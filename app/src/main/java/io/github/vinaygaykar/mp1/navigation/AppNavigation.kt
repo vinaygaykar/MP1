@@ -79,7 +79,10 @@ fun NavGraphBuilder.libraryDestination(
     composable(
         route = Screen.Library.route,
         exitTransition = {
-            if (targetState.destination.route == Routes.ARTIST_DETAIL || targetState.destination.route == Routes.ALBUM_DETAIL) {
+            if (targetState.destination.route == Routes.ARTIST_DETAIL ||
+                targetState.destination.route == Routes.ALBUM_DETAIL ||
+                targetState.destination.route == Routes.PLAYLIST_DETAIL
+            ) {
                 ExitTransition.KeepUntilTransitionsFinished
             } else {
                 slideOutHorizontally(
@@ -89,7 +92,10 @@ fun NavGraphBuilder.libraryDestination(
             }
         },
         popEnterTransition = {
-            if (initialState.destination.route == Routes.ARTIST_DETAIL || initialState.destination.route == Routes.ALBUM_DETAIL) {
+            if (initialState.destination.route == Routes.ARTIST_DETAIL ||
+                initialState.destination.route == Routes.ALBUM_DETAIL ||
+                initialState.destination.route == Routes.PLAYLIST_DETAIL
+            ) {
                 EnterTransition.None
             } else {
                 slideInHorizontally(
@@ -254,6 +260,7 @@ fun NavGraphBuilder.artistDetailDestination(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 fun NavGraphBuilder.playlistDetailDestination(
     navController: NavHostController,
     nowPlayingController: NowPlayingVisibilityController,
@@ -268,17 +275,21 @@ fun NavGraphBuilder.playlistDetailDestination(
                 defaultValue = ""
             }
         ),
-        enterTransition = slideEnter,
-        exitTransition = slideExit,
-        popEnterTransition = slidePopEnter,
-        popExitTransition = slidePopExit
+        enterTransition = sharedElementEnter,
+        exitTransition = fadeExit,
+        popEnterTransition = fadePopEnter,
+        popExitTransition = sharedElementPopExit
     ) {
-        PlaylistDetailScreen(
-            onBack = { navController.popBackStack() },
-            onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
-            onHideNowPlayingView = { nowPlayingController.hide() },
-            onShowNowPlayingView = { nowPlayingController.show() }
-        )
+        CompositionLocalProvider(
+            LocalAnimatedVisibilityScope provides this@composable
+        ) {
+            PlaylistDetailScreen(
+                onBack = { navController.popBackStack() },
+                onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
+                onHideNowPlayingView = { nowPlayingController.hide() },
+                onShowNowPlayingView = { nowPlayingController.show() }
+            )
+        }
     }
 }
 

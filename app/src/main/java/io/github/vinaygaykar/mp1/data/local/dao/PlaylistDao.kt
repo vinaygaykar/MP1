@@ -11,6 +11,14 @@ import io.github.vinaygaykar.mp1.data.local.entities.PlaylistSongEntity
 import io.github.vinaygaykar.mp1.data.local.entities.SongEntity
 import kotlinx.coroutines.flow.Flow
 
+data class PlaylistAlbumRow(
+    val playlistId: Long,
+    val albumId: String?,
+    val artworkCachePath: String?,
+    val songCount: Int,
+    val lastPosition: Int
+)
+
 @Dao
 interface PlaylistDao {
     @Query("SELECT * FROM playlists ORDER BY name ASC")
@@ -31,6 +39,20 @@ interface PlaylistDao {
     """
     )
     fun getSongsForPlaylist(playlistId: Long): Flow<List<SongEntity>>
+
+    @Query(
+        """
+        SELECT playlist_songs.playlistId AS playlistId,
+               songs.albumId AS albumId,
+               MAX(songs.artworkCachePath) AS artworkCachePath,
+               COUNT(*) AS songCount,
+               MAX(playlist_songs.position) AS lastPosition
+        FROM playlist_songs
+        INNER JOIN songs ON songs.id = playlist_songs.songId
+        GROUP BY playlist_songs.playlistId, songs.albumId
+    """
+    )
+    fun getPlaylistAlbumRows(): Flow<List<PlaylistAlbumRow>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylist(playlist: PlaylistEntity): Long

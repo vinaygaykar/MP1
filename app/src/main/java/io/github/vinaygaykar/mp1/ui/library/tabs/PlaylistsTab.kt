@@ -1,6 +1,10 @@
 package io.github.vinaygaykar.mp1.ui.library.tabs
 
 import android.content.res.Configuration
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.displayCutout
@@ -22,6 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -52,18 +59,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
+import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
+import io.github.vinaygaykar.mp1.ui.components.PlaylistBubbleIcon
 import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
+import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
+import io.github.vinaygaykar.mp1.ui.components.playlistSharedElement
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 private const val EMPTY_STATE_MESSAGE = "No Playlists found.\nCreate new or import."
@@ -85,8 +98,19 @@ fun PlaylistGrid(
     isSplashActive: Boolean = false,
     isCategoryEntranceComplete: Boolean = false,
     nestedScrollConnection: NestedScrollConnection? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    state: LazyGridState = rememberLazyGridState()
 ) {
+    val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    val animateModifier = if (animatedVisibilityScope != null) {
+        with(animatedVisibilityScope) {
+            Modifier.animateEnterExit(
+                exit = fadeOut(tween(350)),
+                enter = fadeIn(tween(350))
+            )
+        }
+    } else Modifier
+
     val layoutDirection = LocalLayoutDirection.current
     val cutoutPadding = WindowInsets.displayCutout.asPaddingValues()
     val cutoutStart = cutoutPadding.calculateStartPadding(layoutDirection)
@@ -99,11 +123,11 @@ fun PlaylistGrid(
         bottom = contentPadding.calculateBottomPadding()
     )
 
-    val gridState = rememberLazyGridState()
+    val gridState = state
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(1),
+            columns = GridCells.Fixed(2),
             contentPadding = mergedContentPadding,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -115,9 +139,10 @@ fun PlaylistGrid(
                     } else Modifier
                 )
         ) {
-            item {
+            item(span = { GridItemSpan(maxLineSpan) }) {
                 StaggeredItemWrapper(
                     index = 0,
+                    modifier = animateModifier,
                     categoryKey = categoryKey,
                     detailProgress = detailProgress,
                     isSplashActive = isSplashActive,
@@ -191,6 +216,7 @@ fun PlaylistGrid(
                 ) { index, playlist ->
                     StaggeredItemWrapper(
                         index = index + 1,
+                        modifier = animateModifier,
                         categoryKey = categoryKey,
                         detailProgress = detailProgress,
                         isSplashActive = isSplashActive,
@@ -209,7 +235,8 @@ fun PlaylistGrid(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(mergedContentPadding),
+                    .padding(mergedContentPadding)
+                    .then(animateModifier),
                 contentAlignment = Alignment.Center
             ) {
                 EmptyState(
@@ -233,6 +260,7 @@ fun PlaylistGrid(
     }
 }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun PlaylistItemCard(
     playlist: Playlist,
@@ -242,41 +270,48 @@ fun PlaylistItemCard(
     Surface(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = RectangleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         tonalElevation = 2.dp
     ) {
-        Row(
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            val coverLayout = remember(playlist.id, playlist.coverAlbums) {
+                computePlaylistCoverLayout(playlist.id, playlist.coverAlbums)
+            }
+            // Single cached bitmap = the shared element that flies to the details cover.
+            PlaylistBubbleIcon(
+                playlistId = playlist.id,
+                playlistName = playlist.name,
+                layout = coverLayout,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(1f)
+                    .playlistSharedElement(key = "playlist_cover_${playlist.id}")
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Box(
                 modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .fillMaxWidth()
+                    .height(48.dp),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.PlaylistAdd,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                Text(
+                    text = playlist.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Text(
-                text = playlist.name,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
         }
     }
 }
