@@ -2,6 +2,7 @@ package io.github.vinaygaykar.mp1.ui.library.tabs
 
 import android.content.res.Configuration
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -68,12 +69,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
 import io.github.vinaygaykar.mp1.ui.components.PlaylistBubbleIcon
-import io.github.vinaygaykar.mp1.ui.components.SimpleScrollBar
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
 import io.github.vinaygaykar.mp1.ui.components.playlistSharedElement
@@ -102,11 +101,18 @@ fun PlaylistGrid(
     state: LazyGridState = rememberLazyGridState()
 ) {
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
+    val itemExitTransition = remember {
+        fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing))
+    }
+    val itemEnterTransition = remember {
+        fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing))
+    }
+
     val animateModifier = if (animatedVisibilityScope != null) {
         with(animatedVisibilityScope) {
             Modifier.animateEnterExit(
-                exit = fadeOut(tween(350)),
-                enter = fadeIn(tween(350))
+                exit = itemExitTransition,
+                enter = itemEnterTransition
             )
         }
     } else Modifier
@@ -245,18 +251,6 @@ fun PlaylistGrid(
                 )
             }
         }
-
-        SimpleScrollBar(
-            modifier = Modifier
-                .align(Alignment.CenterEnd)
-                .zIndex(100f)
-                .padding(
-                    top = contentPadding.calculateTopPadding(),
-                    bottom = contentPadding.calculateBottomPadding(),
-                    end = cutoutEnd
-                ),
-            gridState = gridState
-        )
     }
 }
 
