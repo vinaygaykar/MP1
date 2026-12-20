@@ -99,6 +99,8 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -245,6 +247,16 @@ fun SongsMultiSelectOverlay(
     onAddToPlaylist: (List<Song>) -> Unit = {},
     onAddToQueue: (List<Song>) -> Unit = {}
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(visible, isExpanded) {
+        if (visible || isExpanded) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
     val configuration = LocalConfiguration.current
     val density = LocalDensity.current
     val (isLandscape, isCompact) = rememberWindowLayoutInfo()

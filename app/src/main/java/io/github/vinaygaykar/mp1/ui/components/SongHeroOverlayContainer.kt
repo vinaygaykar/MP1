@@ -101,6 +101,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -202,6 +204,16 @@ fun SongHeroOverlay(
     onShowFile: ((Song) -> Unit)? = null,
     onAlbumClick: ((String) -> Unit)? = null
 ) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val focusManager = LocalFocusManager.current
+
+    LaunchedEffect(overlayData) {
+        if (overlayData != null) {
+            focusManager.clearFocus()
+            keyboardController?.hide()
+        }
+    }
+
     val effectiveHazeState = hazeState ?: remember { HazeState() }
 
     val blurRadius by animateDpAsState(
