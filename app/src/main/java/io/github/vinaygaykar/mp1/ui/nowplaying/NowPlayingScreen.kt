@@ -1776,7 +1776,7 @@ fun NowPlayingVinylPager(
                         modifier = Modifier.fillMaxSize(),
                         contentAlignment = Alignment.Center
                     ) {
-                        RecordSurface(
+                        RedesignedRecordSurface(
                             artworkUri = pageArtworkUri,
                             recordSize = recordSize,
                             artworkSize = artworkSize,
@@ -1825,7 +1825,7 @@ fun NowPlayingVinylPager(
                 modifier = Modifier.fillMaxSize(),
                 contentAlignment = Alignment.Center
             ) {
-                RecordSurface(
+                RedesignedRecordSurface(
                     artworkUri = playbackState.artworkUri,
                     recordSize = recordSize,
                     artworkSize = artworkSize,
@@ -2024,6 +2024,164 @@ fun RecordSurface(
         }
 
         // Album Artwork (dimensions increase when paused, and expand to recordSize when switching tracks)
+        Box(
+            modifier = Modifier
+                .size(currentArtworkSize)
+                .align(Alignment.Center)
+                .clip(CircleShape)
+        ) {
+            if (artworkUri != null) {
+                val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                AsyncImage(
+                    model = artworkUri,
+                    contentDescription = null,
+                    error = musicPlaceholder,
+                    placeholder = musicPlaceholder,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.MusicNote,
+                        contentDescription = "Album Artwork Fallback",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(currentArtworkSize * 0.4f)
+                    )
+                }
+            }
+
+            // Pause Overlay
+            if (overlayAlpha > 0f) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = overlayAlpha))
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun RedesignedRecordSurface(
+    artworkUri: Uri?,
+    recordSize: Dp,
+    @Suppress("UNUSED_PARAMETER") artworkSize: Dp,
+    rotation: Float,
+    overlayAlpha: Float,
+    modifier: Modifier = Modifier,
+    lineColor: Color = Color.Transparent,
+    isScrubbing: Boolean = false,
+    isSwitchingTrack: Boolean = false,
+    isPlaying: Boolean = true
+) {
+    val blendMode = if (lineColor == Color.Transparent) BlendMode.Clear else BlendMode.SrcOver
+
+    val outerCircleAlpha by animateFloatAsState(
+        targetValue = if (isSwitchingTrack) 0f else 1f,
+        animationSpec = tween(
+            durationMillis = 200,
+            easing = if (isSwitchingTrack) EaseOut else EaseIn
+        ),
+        label = "outer_circle_alpha_transition"
+    )
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                rotationZ = rotation % 360f
+                compositingStrategy = CompositingStrategy.Offscreen
+            },
+        contentAlignment = Alignment.Center
+    ) {
+        val outerSize = if (this.maxWidth > 0.dp && this.maxWidth != Dp.Unspecified) {
+            min(this.maxWidth, this.maxHeight)
+        } else {
+            recordSize
+        }
+
+        val expandedFraction = ((outerSize - 80.dp) / (240.dp - 80.dp)).coerceIn(0f, 1f)
+
+        val playingDistance = lerp(0.dp, 72.dp, expandedFraction)
+        val pausedDistance = lerp(0.dp, 84.dp, expandedFraction)
+
+        val baseDistance = when {
+            isSwitchingTrack -> 0.dp
+            isPlaying || isScrubbing -> playingDistance
+            else -> pausedDistance
+        }
+
+        val targetArtworkSize = (outerSize - (baseDistance * 2)).coerceAtLeast(0.dp)
+
+        val currentArtworkSize by animateDpAsState(
+            targetValue = targetArtworkSize,
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioLowBouncy,
+                stiffness = Spring.StiffnessMedium
+            ),
+            label = "artwork_size_transition"
+        )
+
+        val effectiveOuterAlpha = outerCircleAlpha * expandedFraction
+
+        // Outer Vinyl Circle & Canvas Lines (fills outerSize with no padding or margin, hidden in collapsed mode)
+        if (effectiveOuterAlpha > 0f) {
+            Box(
+                modifier = Modifier
+                    .size(outerSize)
+                    .align(Alignment.Center)
+                    .graphicsLayer {
+                        alpha = effectiveOuterAlpha
+                    }
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f))
+            ) {
+                // Rotating indicator line segments behind album art
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val inset = 8.dp.toPx()
+                    val strokeWidthPx = 4.dp.toPx()
+                    val centerX = size.width / 2f
+                    val centerY = size.height / 2f
+                    val artworkRadius = currentArtworkSize.toPx() / 2f
+
+                    val leftLineStart = inset
+                    val leftLineEnd = centerX - artworkRadius - inset
+
+                    val rightLineStart = centerX + artworkRadius + inset
+                    val rightLineEnd = size.width - inset
+
+                    if (leftLineEnd > leftLineStart) {
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(leftLineStart, centerY),
+                            end = Offset(leftLineEnd, centerY),
+                            strokeWidth = strokeWidthPx,
+                            cap = StrokeCap.Round,
+                            blendMode = blendMode
+                        )
+                    }
+
+                    if (rightLineEnd > rightLineStart) {
+                        drawLine(
+                            color = lineColor,
+                            start = Offset(rightLineStart, centerY),
+                            end = Offset(rightLineEnd, centerY),
+                            strokeWidth = strokeWidthPx,
+                            cap = StrokeCap.Round,
+                            blendMode = blendMode
+                        )
+                    }
+                }
+            }
+        }
+
+        // Album Artwork
         Box(
             modifier = Modifier
                 .size(currentArtworkSize)
