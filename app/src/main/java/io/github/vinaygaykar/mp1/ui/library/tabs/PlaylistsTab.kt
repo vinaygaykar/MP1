@@ -6,6 +6,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,6 +78,7 @@ import io.github.vinaygaykar.mp1.ui.components.PlaylistBubbleIcon
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
 import io.github.vinaygaykar.mp1.ui.components.playlistSharedElement
+import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 
 private const val EMPTY_STATE_MESSAGE = "No Playlists found.\nCreate new or import."
@@ -102,10 +105,16 @@ fun PlaylistGrid(
 ) {
     val animatedVisibilityScope = LocalAnimatedVisibilityScope.current
     val itemExitTransition = remember {
-        fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing))
+        slideOutVertically(
+            targetOffsetY = { it },
+            animationSpec = tween(350, easing = FastOutSlowInEasing)
+        ) + fadeOut(animationSpec = tween(350, easing = FastOutSlowInEasing))
     }
     val itemEnterTransition = remember {
-        fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing))
+        slideInVertically(
+            initialOffsetY = { it },
+            animationSpec = tween(350, easing = FastOutSlowInEasing)
+        ) + fadeIn(animationSpec = tween(350, easing = FastOutSlowInEasing))
     }
 
     val animateModifier = if (animatedVisibilityScope != null) {
@@ -129,11 +138,19 @@ fun PlaylistGrid(
         bottom = contentPadding.calculateBottomPadding()
     )
 
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
+
+    val columns = when {
+        isWideWindow -> 4
+        isCompactHeight -> 2
+        else -> 2
+    }
+
     val gridState = state
     Box(modifier = modifier.fillMaxSize()) {
         LazyVerticalGrid(
             state = gridState,
-            columns = GridCells.Fixed(2),
+            columns = GridCells.Fixed(columns),
             contentPadding = mergedContentPadding,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
