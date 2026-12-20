@@ -215,15 +215,21 @@ fun PlaylistDetailContent(
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
+
     // --- Bubble cover -------------------------------------------------------
     // While songs are still loading, start from the layout the list already showed so the
     // shared bitmap matches on the very first frame.
-    val coverLayout = remember(playlistId, songs) {
-        if (songs.isEmpty()) {
+    val coverLayout = remember(playlistId, songs, isWideWindow) {
+        if (songs.isEmpty() && !isWideWindow) {
             PlaylistCoverCache.getLayout(playlistId)
-                ?: computePlaylistCoverLayout(playlistId, emptyList())
+                ?: computePlaylistCoverLayout(playlistId, emptyList(), isLandscape = false)
         } else {
-            computePlaylistCoverLayout(playlistId, songs.toCoverAlbums())
+            computePlaylistCoverLayout(
+                playlistId,
+                songs.toCoverAlbums(),
+                isLandscape = isWideWindow
+            )
         }
     }
 
@@ -269,9 +275,9 @@ fun PlaylistDetailContent(
     }
 
     val showContent = hasPlayedEntryAnimation || isTransitionCompleted
-    val isVisible = if (hasPlayedEntryAnimation) true else isTransitionCompleted
+    val isVisible = hasPlayedEntryAnimation || isTransitionCompleted
     val isTextVisible =
-        if (hasPlayedEntryAnimation) true else (isTransitionCompleted && isScopeTransitionCompleted)
+        hasPlayedEntryAnimation || (isTransitionCompleted && isScopeTransitionCompleted)
 
     // 0 = only the icon's bubbles, 1 = all extra bubbles revealed (ripple from the centre).
     val wave = remember { Animatable(0f) }
@@ -349,8 +355,6 @@ fun PlaylistDetailContent(
                 val bottomPadding =
                     if (isPlayerActive) 72.dp + navBarsPadding else navBarsPadding + 16.dp
 
-                val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
-
                 when {
                     isWideWindow -> {
                         // --- 2-Pane Side-by-Side Layout for Landscape ---
@@ -367,108 +371,114 @@ fun PlaylistDetailContent(
                                     .fillMaxHeight(),
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (songs.isNotEmpty()) {
-                                    PlaylistBubbleCover(
-                                        playlistId = playlistId,
-                                        playlistName = displayPlaylistTitle,
-                                        layout = coverLayout,
-                                        iconSize = 150.dp,
-                                        wave = { wave.value }
-                                    )
-                                }
+                                PlaylistBubbleCover(
+                                    playlistId = playlistId,
+                                    playlistName = displayPlaylistTitle,
+                                    layout = coverLayout,
+                                    iconSize = 150.dp,
+                                    wave = { wave.value },
+                                    isLandscape = true
+                                )
                             }
 
                             // Pane 2: Title (Start Aligned), Count, Time and Songs List (60%)
-                            if (showContent) {
-                                LazyColumn(
-                                    state = lazyListState,
-                                    modifier = Modifier
-                                        .weight(0.60f)
-                                        .fillMaxHeight()
-                                        .staggeredSlideIn(
-                                            visible = isVisible,
-                                            delayMs = 0,
-                                            initialOffsetYPx = 90f,
-                                            skipAnimation = hasPlayedEntryAnimation,
-                                            onComplete = { hasPlayedEntryAnimation = true }
-                                        ),
-                                    contentPadding = PaddingValues(
-                                        start = 8.dp,
-                                        end = 16.dp,
-                                        top = statusBarTop + 52.dp,
-                                        bottom = bottomPadding
+                            LazyColumn(
+                                state = lazyListState,
+                                modifier = Modifier
+                                    .weight(0.60f)
+                                    .fillMaxHeight()
+                                    .staggeredSlideIn(
+                                        visible = isVisible,
+                                        delayMs = 0,
+                                        initialOffsetYPx = 90f,
+                                        skipAnimation = hasPlayedEntryAnimation,
+                                        onComplete = { hasPlayedEntryAnimation = true }
                                     ),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    item {
-                                        AnimatedVisibility(
-                                            visible = isTextVisible,
-                                            enter = slideInVertically(
-                                                initialOffsetY = { fullHeight -> -fullHeight },
-                                                animationSpec = tween(durationMillis = 350, easing = EaseOutCubic)
-                                            ) + fadeIn(animationSpec = tween(durationMillis = 350)),
-                                            exit = fadeOut(animationSpec = tween(durationMillis = 150))
-                                        ) {
-                                            AutoResizedText(
-                                                text = displayPlaylistTitle,
-                                                style = MaterialTheme.typography.headlineSmall,
-                                                maxLines = 3,
-                                                minFontSize = 20.sp,
-                                                maxFontSize = 40.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                textAlign = TextAlign.Start,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
+                                contentPadding = PaddingValues(
+                                    start = 8.dp,
+                                    end = 16.dp,
+                                    top = statusBarTop + 52.dp,
+                                    bottom = bottomPadding
+                                ),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                item {
+                                    AnimatedVisibility(
+                                        visible = isTextVisible,
+                                        enter = slideInVertically(
+                                            initialOffsetY = { fullHeight -> -fullHeight },
+                                            animationSpec = tween(
+                                                durationMillis = 350,
+                                                easing = EaseOutCubic
                                             )
-                                        }
-
-                                        if (songs.isNotEmpty()) {
-                                            PlaylistTrackSummary(songs = songs)
-                                            Spacer(modifier = Modifier.height(4.dp))
-                                        }
+                                        ) + fadeIn(animationSpec = tween(durationMillis = 350)),
+                                        exit = fadeOut(animationSpec = tween(durationMillis = 150))
+                                    ) {
+                                        AutoResizedText(
+                                            text = displayPlaylistTitle,
+                                            style = MaterialTheme.typography.headlineSmall,
+                                            maxLines = 3,
+                                            minFontSize = 20.sp,
+                                            maxFontSize = 40.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Start,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(
+                                                    start = 16.dp,
+                                                    end = 16.dp,
+                                                    top = 8.dp,
+                                                    bottom = 4.dp
+                                                )
+                                        )
                                     }
 
-                                    if (songs.isEmpty()) {
-                                        item {
-                                            EmptyState(
-                                                message = "Quite empty\nadd some songs from library",
-                                                modifier = Modifier
-                                                    .fillParentMaxHeight(0.7f)
-                                                    .padding(horizontal = 16.dp)
-                                            )
-                                        }
-                                    } else {
-                                        items(songs, key = { it.id }) { song ->
-                                            val isSelected =
-                                                multiSelectState.selectedSongIds.contains(song.id)
-                                            SongListItem(
-                                                song = song,
-                                                onClick = {
-                                                    if (multiSelectState.isSelectionMode) {
-                                                        multiSelectState.toggle(song)
-                                                    } else {
-                                                        onSongClick(song)
-                                                    }
-                                                },
-                                                isSelected = isSelected,
-                                                isSelectionMode = multiSelectState.isSelectionMode,
-                                                showTrackNumber = false,
-                                                onLongClick = {
+                                    if (songs.isNotEmpty()) {
+                                        PlaylistTrackSummary(songs = songs)
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                    }
+                                }
+
+                                if (songs.isEmpty()) {
+                                    item {
+                                        EmptyState(
+                                            message = "Quite empty\nadd some songs from library",
+                                            modifier = Modifier
+                                                .fillParentMaxHeight(0.7f)
+                                                .padding(horizontal = 16.dp)
+                                        )
+                                    }
+                                } else {
+                                    items(songs, key = { it.id }) { song ->
+                                        val isSelected =
+                                            multiSelectState.selectedSongIds.contains(song.id)
+                                        SongListItem(
+                                            song = song,
+                                            onClick = {
+                                                if (multiSelectState.isSelectionMode) {
                                                     multiSelectState.toggle(song)
-                                                },
-                                                onMoreClick = { offset, size ->
-                                                    heroOverlayState.show(song, offset, size)
+                                                } else {
+                                                    onSongClick(song)
                                                 }
-                                            )
-                                        }
+                                            },
+                                            isSelected = isSelected,
+                                            isSelectionMode = multiSelectState.isSelectionMode,
+                                            showTrackNumber = false,
+                                            onLongClick = {
+                                                multiSelectState.toggle(song)
+                                            },
+                                            onMoreClick = { offset, size ->
+                                                heroOverlayState.show(song, offset, size)
+                                            }
+                                        )
                                     }
                                 }
                             }
                         }
                     }
+
                     isCompactHeight -> {
                         // --- Stacked Layout for Compact ---
                         LazyColumn(
@@ -555,92 +565,93 @@ fun PlaylistDetailContent(
                             }
                         }
                     }
+
                     else -> {
                         // --- Stacked Layout for Portrait ---
-                    LazyColumn(
-                        state = lazyListState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .hazeSource(hazeState),
-                        contentPadding = PaddingValues(
-                            start = 0.dp,
-                            end = 0.dp,
-                            top = statusBarTop + 52.dp,
-                            bottom = bottomPadding
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        // Pane 1: Cover and Title
-                        item {
-                            PlaylistHeaderPane(
-                                playlistId = playlistId,
-                                displayPlaylistTitle = displayPlaylistTitle,
-                                coverLayout = coverLayout,
-                                hasSongs = songs.isNotEmpty(),
-                                waveValue = wave.value,
-                                isTextVisible = isTextVisible,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        // Pane 2: Count, Time and Songs List
-                        if (showContent) {
+                        LazyColumn(
+                            state = lazyListState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .hazeSource(hazeState),
+                            contentPadding = PaddingValues(
+                                start = 0.dp,
+                                end = 0.dp,
+                                top = statusBarTop + 52.dp,
+                                bottom = bottomPadding
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            // Pane 1: Cover and Title
                             item {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .staggeredSlideIn(
-                                            visible = isVisible,
-                                            delayMs = 0,
-                                            initialOffsetYPx = 90f,
-                                            skipAnimation = hasPlayedEntryAnimation,
-                                            onComplete = { hasPlayedEntryAnimation = true }
-                                        ),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                                ) {
-                                    if (songs.isNotEmpty()) {
-                                        Spacer(modifier = Modifier.height(24.dp))
-                                        PlaylistTrackSummary(songs = songs)
-                                        Spacer(modifier = Modifier.height(4.dp))
-                                    }
+                                PlaylistHeaderPane(
+                                    playlistId = playlistId,
+                                    displayPlaylistTitle = displayPlaylistTitle,
+                                    coverLayout = coverLayout,
+                                    hasSongs = songs.isNotEmpty(),
+                                    waveValue = wave.value,
+                                    isTextVisible = isTextVisible,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
 
-                                    if (songs.isEmpty()) {
-                                        EmptyState(
-                                            message = "Quite empty\nadd some songs from library",
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 32.dp)
-                                        )
-                                    } else {
-                                        songs.forEach { song ->
-                                            val isSelected =
-                                                multiSelectState.selectedSongIds.contains(song.id)
-                                            SongListItem(
-                                                song = song,
-                                                onClick = {
-                                                    if (multiSelectState.isSelectionMode) {
-                                                        multiSelectState.toggle(song)
-                                                    } else {
-                                                        onSongClick(song)
-                                                    }
-                                                },
-                                                isSelected = isSelected,
-                                                isSelectionMode = multiSelectState.isSelectionMode,
-                                                showTrackNumber = false,
-                                                onLongClick = {
-                                                    multiSelectState.toggle(song)
-                                                },
-                                                onMoreClick = { offset, size ->
-                                                    heroOverlayState.show(song, offset, size)
-                                                }
+                            // Pane 2: Count, Time and Songs List
+                            if (showContent) {
+                                item {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .staggeredSlideIn(
+                                                visible = isVisible,
+                                                delayMs = 0,
+                                                initialOffsetYPx = 90f,
+                                                skipAnimation = hasPlayedEntryAnimation,
+                                                onComplete = { hasPlayedEntryAnimation = true }
+                                            ),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        if (songs.isNotEmpty()) {
+                                            Spacer(modifier = Modifier.height(24.dp))
+                                            PlaylistTrackSummary(songs = songs)
+                                            Spacer(modifier = Modifier.height(4.dp))
+                                        }
+
+                                        if (songs.isEmpty()) {
+                                            EmptyState(
+                                                message = "Quite empty\nadd some songs from library",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(horizontal = 16.dp, vertical = 32.dp)
                                             )
+                                        } else {
+                                            songs.forEach { song ->
+                                                val isSelected =
+                                                    multiSelectState.selectedSongIds.contains(song.id)
+                                                SongListItem(
+                                                    song = song,
+                                                    onClick = {
+                                                        if (multiSelectState.isSelectionMode) {
+                                                            multiSelectState.toggle(song)
+                                                        } else {
+                                                            onSongClick(song)
+                                                        }
+                                                    },
+                                                    isSelected = isSelected,
+                                                    isSelectionMode = multiSelectState.isSelectionMode,
+                                                    showTrackNumber = false,
+                                                    onLongClick = {
+                                                        multiSelectState.toggle(song)
+                                                    },
+                                                    onMoreClick = { offset, size ->
+                                                        heroOverlayState.show(song, offset, size)
+                                                    }
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
                     }
-                }
                 }
 
                 // Floating Buttons (Top Bar area)
@@ -820,15 +831,13 @@ private fun PlaylistHeaderPane(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        if (hasSongs) {
-            PlaylistBubbleCover(
-                playlistId = playlistId,
-                playlistName = displayPlaylistTitle,
-                layout = coverLayout,
-                iconSize = 150.dp,
-                wave = { waveValue }
-            )
-        }
+        PlaylistBubbleCover(
+            playlistId = playlistId,
+            playlistName = displayPlaylistTitle,
+            layout = coverLayout,
+            iconSize = 150.dp,
+            wave = { waveValue }
+        )
         AnimatedVisibility(
             visible = isTextVisible,
             enter = slideInVertically(
@@ -871,22 +880,20 @@ private fun PlaylistCompactHeaderPane(
             .padding(horizontal = 16.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        if (hasSongs) {
-            PlaylistBubbleCover(
-                playlistId = playlistId,
-                playlistName = displayPlaylistTitle,
-                layout = coverLayout,
-                iconSize = 130.dp,
-                wave = { waveValue },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
-            )
-        }
+        PlaylistBubbleCover(
+            playlistId = playlistId,
+            playlistName = displayPlaylistTitle,
+            layout = coverLayout,
+            iconSize = 130.dp,
+            wave = { waveValue },
+            modifier = Modifier.fillMaxWidth()
+        )
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .clip(RoundedCornerShape(24.dp))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.65f))
+        )
         AnimatedVisibility(
             visible = isTextVisible,
             enter = slideInVertically(

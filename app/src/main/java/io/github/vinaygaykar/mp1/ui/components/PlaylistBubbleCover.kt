@@ -72,6 +72,9 @@ private const val ICON_BITMAP_PX = 480
 /** Height of the cover area relative to the icon side, so extras above/below the icon fit. */
 const val PLAYLIST_COVER_HEIGHT_FACTOR = 1.5f
 
+/** Height of the cover area relative to the icon side in landscape mode. */
+const val PLAYLIST_COVER_LANDSCAPE_HEIGHT_FACTOR = 2.7f
+
 // --- Bubble Dimensions (Diameters) ---
 /** Center disc diameter: 48% of icon side. */
 private const val CENTER_RADIUS = 0.24f
@@ -95,6 +98,7 @@ private const val EXTRA_BUBBLE_MIN_DIST = 0.30f
 /** Maximum distance from center (0.5, 0.5) for extra cover bubbles. */
 private const val EXTRA_BUBBLE_MAX_DIST = 1.80f
 
+// --- Extra Bubble Placement Bounds (Portrait) ---
 /** Extra bubbles horizontal coordinate bounds (minimum X). */
 private const val EXTRA_MIN_X = -0.85f
 
@@ -106,6 +110,19 @@ private const val EXTRA_MIN_Y = -0.25f
 
 /** Extra bubbles vertical coordinate bounds (maximum Y). */
 private const val EXTRA_MAX_Y = 1.25f
+
+// --- Extra Bubble Placement Bounds (Landscape) ---
+/** Extra bubbles horizontal coordinate bounds in landscape (minimum X). */
+private const val EXTRA_MIN_X_LANDSCAPE = -0.85f
+
+/** Extra bubbles horizontal coordinate bounds in landscape (maximum X). */
+private const val EXTRA_MAX_X_LANDSCAPE = 1.85f
+
+/** Extra bubbles vertical coordinate bounds in landscape (minimum Y). */
+private const val EXTRA_MIN_Y_LANDSCAPE = -0.85f
+
+/** Extra bubbles vertical coordinate bounds in landscape (maximum Y). */
+private const val EXTRA_MAX_Y_LANDSCAPE = 1.85f
 
 /** All coordinates / radii are fractions of the icon's side. (0.5, 0.5) is the box centre. */
 data class CoverBubble(
@@ -144,7 +161,8 @@ private fun lerpF(a: Float, b: Float, t: Float) = a + (b - a) * t
 
 fun computePlaylistCoverLayout(
     playlistId: Long,
-    albums: List<PlaylistCoverAlbum>
+    albums: List<PlaylistCoverAlbum>,
+    isLandscape: Boolean = false
 ): PlaylistCoverLayout {
     val center = albums.firstOrNull()
     val rnd = Random(playlistId)
@@ -268,6 +286,11 @@ fun computePlaylistCoverLayout(
         }
     }
 
+    val minX = if (isLandscape) EXTRA_MIN_X_LANDSCAPE else EXTRA_MIN_X
+    val maxX = if (isLandscape) EXTRA_MAX_X_LANDSCAPE else EXTRA_MAX_X
+    val minY = if (isLandscape) EXTRA_MIN_Y_LANDSCAPE else EXTRA_MIN_Y
+    val maxY = if (isLandscape) EXTRA_MAX_Y_LANDSCAPE else EXTRA_MAX_Y
+
     extraAlbums.forEach { a ->
         val ratio = (a.songCount.toFloat() / centerCount).coerceIn(0f, 1f)
         // Blend pseudo-random size with song weight ratio so every bubble gets distinct diameter
@@ -277,8 +300,8 @@ fun computePlaylistCoverLayout(
             lerpF(extraRnd.nextFloat(), ratio, 0.3f)
         ).coerceIn(EXTRA_BUBBLE_MIN_RADIUS, EXTRA_BUBBLE_MAX_RADIUS)
         repeat(150) {
-            val x = lerpF(EXTRA_MIN_X + r, EXTRA_MAX_X - r, extraRnd.nextFloat())
-            val y = lerpF(EXTRA_MIN_Y + r, EXTRA_MAX_Y - r, extraRnd.nextFloat())
+            val x = lerpF(minX + r, maxX - r, extraRnd.nextFloat())
+            val y = lerpF(minY + r, maxY - r, extraRnd.nextFloat())
             val fromCenter = hypot(x - 0.5f, y - 0.5f)
             val free = fromCenter in EXTRA_BUBBLE_MIN_DIST..EXTRA_BUBBLE_MAX_DIST && placed.none {
                 hypot(x - it.cx, y - it.cy) < it.radius + r + 0.015f
@@ -462,7 +485,8 @@ fun PlaylistBubbleCover(
     layout: PlaylistCoverLayout,
     iconSize: Dp,
     wave: () -> Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    isLandscape: Boolean = false
 ) {
     val gradient = remember(playlistName) {
         Color(playlistGradientColors(playlistName).first) to Color(playlistGradientColors(playlistName).second)
@@ -470,11 +494,12 @@ fun PlaylistBubbleCover(
     val maxDist = remember(layout) {
         layout.extras.maxOfOrNull { hypot(it.cx - 0.5f, it.cy - 0.5f) }?.coerceAtLeast(0.01f) ?: 1f
     }
+    val heightFactor = if (isLandscape) PLAYLIST_COVER_LANDSCAPE_HEIGHT_FACTOR else PLAYLIST_COVER_HEIGHT_FACTOR
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(iconSize * PLAYLIST_COVER_HEIGHT_FACTOR)
+            .height(iconSize * heightFactor)
             .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
             .drawWithContent {
                 drawContent()
