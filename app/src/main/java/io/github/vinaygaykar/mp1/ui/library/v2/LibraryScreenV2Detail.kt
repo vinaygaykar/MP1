@@ -312,7 +312,6 @@ internal fun CategoryDetailScreen(
                                 selectedSongIds = libraryState.selectedSongIds,
                                 isSelectionMode = libraryState.isSelectionMode,
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
-                                headerHeight = 104.dp,
                                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                                 state = songsListState
                             )

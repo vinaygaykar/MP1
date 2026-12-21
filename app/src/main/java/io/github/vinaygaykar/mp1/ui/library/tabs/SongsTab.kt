@@ -25,7 +25,6 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -47,7 +46,6 @@ fun SongList(
     isSelectionMode: Boolean = false,
     onSongLongClick: (Song) -> Unit = {},
     onSongMoreClick: ((Song, Offset, IntSize) -> Unit)? = null,
-    headerHeight: Dp = 104.dp,
     detailProgress: Float = 1f,
     categoryKey: Any? = null,
     isSplashActive: Boolean = false,
@@ -56,15 +54,9 @@ fun SongList(
     state: LazyListState = rememberLazyListState()
 ) {
     if (songs.isEmpty()) {
-        val topPadding = contentPadding.calculateTopPadding()
-        val bottomPadding = contentPadding.calculateBottomPadding()
         EmptyState(
             message = EMPTY_STATE_MESSAGE,
-            modifier = Modifier
-                .padding(
-                    top = topPadding,
-                    bottom = bottomPadding + headerHeight + topPadding
-                )
+            modifier = Modifier.padding(contentPadding)
         )
     } else {
         val layoutDirection = LocalLayoutDirection.current
@@ -139,80 +131,132 @@ private val sampleSongs = listOf(
     Song(
         id = "1",
         uri = Uri.EMPTY,
-        title = "Midnight City",
-        artist = "M83",
-        album = "Hurry Up, We're Dreaming",
+        title = "Lorem ipsum dolor sit amet",
+        artist = "Consectetur adipiscing",
+        album = "Sed do eiusmod tempor",
         durationMs = 243000L,
         trackNumber = 1,
         discNumber = 1,
-        year = 2011,
+        year = 2021,
         artworkUri = null,
-        fileName = "midnight_city.mp3",
+        fileName = "lorem_ipsum_1.mp3",
         lastModified = 0L,
-        artistsDisplayString = "M83"
+        artistsDisplayString = "Consectetur adipiscing"
     ),
     Song(
         id = "2",
         uri = Uri.EMPTY,
-        title = "Starboy",
-        artist = "The Weeknd",
-        album = "Starboy",
+        title = "Incididunt ut labore et dolore",
+        artist = "Magna aliqua",
+        album = "Ut enim ad minim veniam",
         durationMs = 230000L,
-        trackNumber = 1,
+        trackNumber = 2,
         discNumber = 1,
-        year = 2016,
+        year = 2022,
         artworkUri = null,
-        fileName = "starboy.mp3",
+        fileName = "lorem_ipsum_2.mp3",
         lastModified = 0L,
-        artistsDisplayString = "The Weeknd, Daft Punk"
+        artistsDisplayString = "Magna aliqua, Quis nostrud"
     ),
     Song(
         id = "3",
         uri = Uri.EMPTY,
-        title = "Get Lucky",
-        artist = "Daft Punk",
-        album = "Random Access Memories",
+        title = "Excepteur sint occaecat",
+        artist = "Cupidatat non proident",
+        album = "Sunt in culpa qui officia",
         durationMs = 248000L,
         trackNumber = 3,
         discNumber = 1,
-        year = 2013,
+        year = 2023,
         artworkUri = null,
-        fileName = "get_lucky.mp3",
+        fileName = "lorem_ipsum_3.mp3",
         lastModified = 0L,
-        artistsDisplayString = "Daft Punk ft. Pharrell Williams"
+        artistsDisplayString = "Cupidatat non proident"
     )
 )
 
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 1: Songs Tab - Content
+// -----------------------------------------------------------------------------
+
 @Preview(
     name = "Portrait Light",
+    group = "1. Songs Tab - Content",
     showBackground = true,
     device = "spec:width=411dp,height=891dp,orientation=portrait",
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Preview(
     name = "Portrait Dark",
+    group = "1. Songs Tab - Content",
     showBackground = true,
     device = "spec:width=411dp,height=891dp,orientation=portrait",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Preview(
     name = "Landscape Light",
+    group = "1. Songs Tab - Content",
     showBackground = true,
     device = "spec:width=891dp,height=411dp,orientation=landscape",
     uiMode = Configuration.UI_MODE_NIGHT_NO
 )
 @Preview(
     name = "Landscape Dark",
+    group = "1. Songs Tab - Content",
     showBackground = true,
     device = "spec:width=891dp,height=411dp,orientation=landscape",
     uiMode = Configuration.UI_MODE_NIGHT_YES
 )
 @Composable
-internal fun SongsTabPreview() {
+internal fun SongsTabContentPreview() {
     MusicPlayerTheme(dynamicColor = false) {
         Surface(modifier = Modifier.fillMaxSize()) {
             SongList(
                 songs = sampleSongs,
+                onSongClick = {}
+            )
+        }
+    }
+}
+
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 2: Songs Tab - Empty State
+// -----------------------------------------------------------------------------
+
+@Preview(
+    name = "Portrait Light",
+    group = "2. Songs Tab - Empty State",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Portrait Dark",
+    group = "2. Songs Tab - Empty State",
+    showBackground = true,
+    device = "spec:width=411dp,height=891dp,orientation=portrait",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Preview(
+    name = "Landscape Light",
+    group = "2. Songs Tab - Empty State",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_NO
+)
+@Preview(
+    name = "Landscape Dark",
+    group = "2. Songs Tab - Empty State",
+    showBackground = true,
+    device = "spec:width=891dp,height=411dp,orientation=landscape",
+    uiMode = Configuration.UI_MODE_NIGHT_YES
+)
+@Composable
+private fun SongsTabEmptyStatePreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxSize()) {
+            SongList(
+                songs = emptyList(),
                 onSongClick = {}
             )
         }
