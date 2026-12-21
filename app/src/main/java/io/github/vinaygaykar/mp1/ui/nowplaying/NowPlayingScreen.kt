@@ -1784,6 +1784,7 @@ fun NowPlayingVinylPager(
                             overlayAlpha = if (page == state.currentTrackPageIndex) overlayAlpha else 0f,
                             isSwitchingTrack = isSwitchingTrack,
                             isPlaying = playbackState.isPlaying || state.wasPlayingOnDragStart,
+                            expansionProgress = state.progress,
                             modifier = Modifier
                                 .size(containerSize)
                                 .pointerInput(artworkSize) {
@@ -1832,6 +1833,7 @@ fun NowPlayingVinylPager(
                     rotation = state.visualRotation,
                     overlayAlpha = 0f,
                     isPlaying = playbackState.isPlaying || state.wasPlayingOnDragStart,
+                    expansionProgress = state.progress,
                     modifier = Modifier
                         .size(containerSize)
                         .pointerInput(artworkSize) {
@@ -1930,7 +1932,8 @@ fun RecordSurface(
     lineColor: Color = Color.Transparent,
     isScrubbing: Boolean = false,
     isSwitchingTrack: Boolean = false,
-    isPlaying: Boolean = true
+    isPlaying: Boolean = true,
+    expansionProgress: Float = 1f
 ) {
     val blendMode = if (lineColor == Color.Transparent) BlendMode.Clear else BlendMode.SrcOver
 
@@ -1958,10 +1961,10 @@ fun RecordSurface(
             recordSize
         }
 
-        val expandedFraction = ((outerSize - 80.dp) / (240.dp - 80.dp)).coerceIn(0f, 1f)
+        val clampedProgress = ((expansionProgress - 0.8f) / 0.2f).coerceIn(0f, 1f)
 
-        val playingDistance = lerp(0.dp, 72.dp, expandedFraction)
-        val pausedDistance = lerp(0.dp, 84.dp, expandedFraction)
+        val playingDistance = 72.dp
+        val pausedDistance = 84.dp
 
         val baseDistance = when {
             isSwitchingTrack -> 0.dp
@@ -1969,7 +1972,9 @@ fun RecordSurface(
             else -> pausedDistance
         }
 
-        val targetArtworkSize = (outerSize - (baseDistance * 2)).coerceAtLeast(0.dp)
+        val maxOuterSize = if (expansionProgress > 0.01f) outerSize / expansionProgress else outerSize
+        val fullExpandedArtworkSize = (maxOuterSize - (baseDistance * 2)).coerceAtLeast(56.dp)
+        val targetArtworkSize = lerp(min(56.dp, outerSize), fullExpandedArtworkSize, expansionProgress.coerceIn(0f, 1f))
 
         val currentArtworkSize by animateDpAsState(
             targetValue = targetArtworkSize,
@@ -1980,16 +1985,18 @@ fun RecordSurface(
             label = "artwork_size_transition"
         )
 
-        val effectiveOuterAlpha = outerCircleAlpha * expandedFraction
+        val outerCircleScale = clampedProgress
 
         // Outer Vinyl Circle & Canvas Lines (fills outerSize with no padding or margin, hidden in collapsed mode)
-        if (effectiveOuterAlpha > 0f) {
+        if (outerCircleScale > 0f && outerCircleAlpha > 0f) {
             Box(
                 modifier = Modifier
                     .size(outerSize)
                     .align(Alignment.Center)
                     .graphicsLayer {
-                        alpha = effectiveOuterAlpha
+                        scaleX = outerCircleScale
+                        scaleY = outerCircleScale
+                        alpha = outerCircleAlpha
                     }
                     .clip(CircleShape)
                     .background(MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f))
