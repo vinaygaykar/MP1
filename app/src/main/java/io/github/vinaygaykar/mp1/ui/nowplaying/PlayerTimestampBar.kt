@@ -1,5 +1,6 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -41,7 +43,10 @@ fun PlayerTimestampBar(
     energyDelta: Float = 0f,
     waveCycles: Float = DEFAULT_WAVE_CYCLES,
     minBarWidth: Dp = 140.dp,
-    contentAlignment: Alignment = Alignment.Center
+    contentAlignment: Alignment = Alignment.Center,
+    onSeekStart: (() -> Unit)? = null,
+    onSeek: ((Long) -> Unit)? = null,
+    onSeekEnd: ((Long) -> Unit)? = null
 ) {
     BoxWithConstraints(
         modifier = modifier
@@ -95,6 +100,42 @@ fun PlayerTimestampBar(
                 modifier = Modifier
                     .weight(1f)
                     .padding(horizontal = 12.dp)
+                    .then(
+                        if (durationMs > 0 && (onSeekStart != null || onSeek != null || onSeekEnd != null)) {
+                            Modifier.pointerInput(durationMs) {
+                                awaitPointerEventScope {
+                                    while (true) {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val width = size.width.toFloat()
+                                        if (width <= 0f) continue
+                                        val startX = down.position.x.coerceIn(0f, width)
+                                        val startPosMs = ((startX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+
+                                        onSeekStart?.invoke()
+                                        onSeek?.invoke(startPosMs)
+                                        down.consume()
+
+                                        val pointerId = down.id
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                            if (change.pressed) {
+                                                val currentX = change.position.x.coerceIn(0f, width)
+                                                val currentPosMs = ((currentX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+                                                onSeek?.invoke(currentPosMs)
+                                                change.consume()
+                                            } else {
+                                                val finalX = change.position.x.coerceIn(0f, width)
+                                                val finalPosMs = ((finalX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+                                                onSeekEnd?.invoke(finalPosMs)
+                                                break
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        } else Modifier
+                    )
             )
             Text(
                 text = formatTime(durationMs),

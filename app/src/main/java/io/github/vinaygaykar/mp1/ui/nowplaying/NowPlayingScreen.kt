@@ -128,6 +128,7 @@ import io.github.vinaygaykar.mp1.ui.library.formatTime
 import io.github.vinaygaykar.mp1.utils.AudioEnergyExtractor
 import io.github.vinaygaykar.mp1.utils.collectArtistNames
 import io.github.vinaygaykar.mp1.utils.joinArtistsForDisplay
+import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
@@ -280,8 +281,19 @@ fun NowPlayingScreen(
             label = "overlay_alpha"
         )
 
+        var isScrubbingActive by remember { mutableStateOf(false) }
+
+        LaunchedEffect(state.isDraggingScrub) {
+            if (state.isDraggingScrub) {
+                isScrubbingActive = true
+            } else {
+                delay(1200L)
+                isScrubbingActive = false
+            }
+        }
+
         val scrubFactor by animateFloatAsState(
-            targetValue = if (state.isDraggingScrub) 1f else 0f,
+            targetValue = if (!playbackState.isPlaying || isScrubbingActive) 1f else 0f,
             animationSpec = tween(400),
             label = "scrub_factor"
         )
@@ -435,42 +447,7 @@ private fun NowPlayingCompactContent(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(state.progress, state.showQueue, state.showLyrics, state.showArtistsDialog, state.totalRange) {
-                if (state.progress > 0.8f && !state.showQueue && !state.showLyrics && !state.showArtistsDialog) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            val currentPlayerOffset = try {
-                                state.anchoredDraggableState.requireOffset()
-                            } catch (_: Exception) { 0f }
-                            if (dragAmount > 0f) {
-                                if (currentPlayerOffset < state.totalRange) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtMost(state.totalRange)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            } else if (dragAmount < 0f) {
-                                if (currentPlayerOffset > 0f) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtLeast(0f)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            }
-                        },
-                        onDragEnd = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        },
-                        onDragCancel = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        }
-                    )
-                }
-            }
+            .nowPlayingVerticalDrag(state)
     ) {
         if (state.progress > 0.8f) {
             Column(
@@ -482,14 +459,7 @@ private fun NowPlayingCompactContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Top drag handle bar
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp, bottom = 8.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                )
+                NowPlayingDragHandleBar(modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
 
                 // 1. Show action buttons
                 Row(
@@ -510,7 +480,7 @@ private fun NowPlayingCompactContent(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // 2. Show track title and artists (no album title) both 1 liner, track title will marquee and artists text will overflow with ellipses
+                // 2. Show track title and artists (no album title) both 1 liner
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -572,49 +542,16 @@ private fun NowPlayingCompactContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.8f) {
-            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
-            val isMiniState = state.effectiveExpandProgress == 0f
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(peekHeight)
-                    .alpha(miniPlayerAlpha)
-                    .clickable {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    }
-            ) {
-                NowPlayingCollapsedView(
-                    playbackState = playbackState,
-                    progressState = progressState,
-                    queueState = queueState,
-                    actions = playbackControls,
-                    showRecord = false,
-                    rotation = { state.visualRotation },
-                    textAlpha = { ((state.effectiveExpandProgress - 0.15f) / 0.85f).coerceIn(0f, 1f) * state.effectiveTextAlpha },
-                    onClick = {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    },
-                    state = state
-                )
-            }
-        }
+        NowPlayingCollapsedContainer(
+            state = state,
+            playbackState = playbackState,
+            progressState = progressState,
+            queueState = queueState,
+            playbackControls = playbackControls,
+            peekHeight = peekHeight
+        )
 
-        // 4. Show vinyl record, but only 50% rest is off screen below
+        // Vinyl Record Pager
         NowPlayingVinylPager(
             state = state,
             playbackState = playbackState,
@@ -668,6 +605,161 @@ private fun calculateEnergy(
 }
 
 @Composable
+private fun rememberTimestampSeekCallbacks(
+    state: NowPlayingScreenState,
+    displayPosition: Long,
+    playbackState: PlaybackUiState,
+    progressState: PlaybackProgressState,
+    playbackControls: PlaybackControls
+): Triple<() -> Unit, (Long) -> Unit, (Long) -> Unit> {
+    val currentDisplayPosition by rememberUpdatedState(displayPosition)
+    val currentPlaybackState by rememberUpdatedState(playbackState)
+    val currentProgressState by rememberUpdatedState(progressState)
+    val currentPlaybackControls by rememberUpdatedState(playbackControls)
+
+    val onTimestampSeekStart = remember {
+        {
+            state.isDraggingScrub = true
+            state.wasPlayingOnDragStart = currentPlaybackState.isPlaying
+            state.draggedPosition = currentDisplayPosition
+            if (currentPlaybackState.isPlaying) {
+                currentPlaybackControls.pause()
+            }
+        }
+    }
+
+    val onTimestampSeek = remember {
+        { newPos: Long ->
+            val maxDuration = currentProgressState.durationMs
+            val clampedPos = newPos.coerceIn(0L, maxDuration)
+            val posDelta = (clampedPos - state.draggedPosition).toFloat()
+            val angleDelta = (posDelta / 60000f) * 360f
+
+            state.visualRotation += angleDelta
+            state.draggedPosition = clampedPos
+
+            state.hapticAccumulator += abs(angleDelta)
+            if (state.hapticAccumulator >= 10f) {
+                state.view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                state.hapticAccumulator = 0f
+            }
+        }
+    }
+
+    val onTimestampSeekEnd = remember {
+        { finalPos: Long ->
+            val maxDuration = currentProgressState.durationMs
+            val clampedPos = finalPos.coerceIn(0L, maxDuration)
+            state.isDraggingScrub = false
+            currentPlaybackControls.onSeek(clampedPos)
+            if (state.wasPlayingOnDragStart) {
+                currentPlaybackControls.play()
+            } else {
+                state.wasPlayingOnDragStart = false
+            }
+        }
+    }
+
+    return Triple(onTimestampSeekStart, onTimestampSeek, onTimestampSeekEnd)
+}
+
+private fun Modifier.nowPlayingVerticalDrag(state: NowPlayingScreenState): Modifier = this.pointerInput(
+    state.progress, state.showQueue, state.showLyrics, state.showArtistsDialog, state.totalRange
+) {
+    if (state.progress > 0.8f && !state.showQueue && !state.showLyrics && !state.showArtistsDialog) {
+        detectVerticalDragGestures(
+            onVerticalDrag = { change, dragAmount ->
+                val currentPlayerOffset = try {
+                    state.anchoredDraggableState.requireOffset()
+                } catch (_: Exception) { 0f }
+                if (dragAmount > 0f) {
+                    if (currentPlayerOffset < state.totalRange) {
+                        val newOffset = (currentPlayerOffset + dragAmount).coerceAtMost(state.totalRange)
+                        state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
+                        change.consume()
+                    }
+                } else if (dragAmount < 0f) {
+                    if (currentPlayerOffset > 0f) {
+                        val newOffset = (currentPlayerOffset + dragAmount).coerceAtLeast(0f)
+                        state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
+                        change.consume()
+                    }
+                }
+            },
+            onDragEnd = {
+                val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
+                if (currentPlayerOffset > 0f) {
+                    if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
+                }
+            },
+            onDragCancel = {
+                val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
+                if (currentPlayerOffset > 0f) {
+                    if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun NowPlayingCollapsedContainer(
+    state: NowPlayingScreenState,
+    playbackState: PlaybackUiState,
+    progressState: PlaybackProgressState,
+    queueState: QueueUiState,
+    playbackControls: PlaybackControls,
+    peekHeight: Dp
+) {
+    if (state.progress < 0.8f) {
+        val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
+        val isMiniState = state.effectiveExpandProgress == 0f
+        val togglePlaybackOrExpand = {
+            if (isMiniState) {
+                if (playbackState.isPlaying) {
+                    playbackControls.pause()
+                }
+                state.moveToState(DragValue.COLLAPSED)
+            } else {
+                state.expand()
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(peekHeight)
+                .alpha(miniPlayerAlpha)
+                .clickable { togglePlaybackOrExpand() }
+        ) {
+            NowPlayingCollapsedView(
+                playbackState = playbackState,
+                progressState = progressState,
+                queueState = queueState,
+                actions = playbackControls,
+                showRecord = false,
+                rotation = { state.visualRotation },
+                textAlpha = { ((state.effectiveExpandProgress - 0.15f) / 0.85f).coerceIn(0f, 1f) * state.effectiveTextAlpha },
+                onClick = togglePlaybackOrExpand,
+                state = state
+            )
+        }
+    }
+}
+
+@Composable
+private fun NowPlayingDragHandleBar(
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .width(36.dp)
+            .height(4.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
+    )
+}
+
+@Composable
 private fun NowPlayingPortraitContent(
     state: NowPlayingScreenState,
     playbackState: PlaybackUiState,
@@ -699,42 +791,7 @@ private fun NowPlayingPortraitContent(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(state.progress, state.showQueue, state.showLyrics, state.showArtistsDialog, state.totalRange) {
-                if (state.progress > 0.8f && !state.showQueue && !state.showLyrics && !state.showArtistsDialog) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            val currentPlayerOffset = try {
-                                state.anchoredDraggableState.requireOffset()
-                            } catch (_: Exception) { 0f }
-                            if (dragAmount > 0f) {
-                                if (currentPlayerOffset < state.totalRange) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtMost(state.totalRange)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            } else if (dragAmount < 0f) {
-                                if (currentPlayerOffset > 0f) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtLeast(0f)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            }
-                        },
-                        onDragEnd = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        },
-                        onDragCancel = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        }
-                    )
-                }
-            }
+            .nowPlayingVerticalDrag(state)
     ) {
         // Handle Bar & Track Content
         if (state.progress > 0.8f) {
@@ -747,14 +804,7 @@ private fun NowPlayingPortraitContent(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 // Top drag handle bar
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp, bottom = 12.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                )
+                NowPlayingDragHandleBar(modifier = Modifier.padding(top = 8.dp, bottom = 12.dp))
 
                 NowPlayingTrackInfo(
                     modifier = Modifier
@@ -775,52 +825,28 @@ private fun NowPlayingPortraitContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.8f) {
-            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
-            val isMiniState = state.effectiveExpandProgress == 0f
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(peekHeight)
-                    .alpha(miniPlayerAlpha)
-                    .clickable {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    }
-            ) {
-                NowPlayingCollapsedView(
-                    playbackState = playbackState,
-                    progressState = progressState,
-                    queueState = queueState,
-                    actions = playbackControls,
-                    showRecord = false,
-                    rotation = { state.visualRotation },
-                    textAlpha = { ((state.effectiveExpandProgress - 0.15f) / 0.85f).coerceIn(0f, 1f) * state.effectiveTextAlpha },
-                    onClick = {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    },
-                    state = state
-                )
-            }
-        }
+        NowPlayingCollapsedContainer(
+            state = state,
+            playbackState = playbackState,
+            progressState = progressState,
+            queueState = queueState,
+            playbackControls = playbackControls,
+            peekHeight = peekHeight
+        )
 
         // Waveform / Timestamp Bar
         if (state.progress > 0.8f) {
             val displayPosition = if (state.isDraggingScrub) state.draggedPosition else progressState.positionMs
             val (currentEnergy, currentEnergyDelta) = calculateEnergy(visualizerState, displayPosition)
+
+            val (onSeekStart, onSeek, onSeekEnd) = rememberTimestampSeekCallbacks(
+                state = state,
+                displayPosition = displayPosition,
+                playbackState = playbackState,
+                progressState = progressState,
+                playbackControls = playbackControls
+            )
+
             PlayerTimestampBar(
                 displayPositionMs = displayPosition,
                 durationMs = progressState.durationMs,
@@ -831,6 +857,9 @@ private fun NowPlayingPortraitContent(
                 progress = controlsAlpha,
                 energy = currentEnergy,
                 energyDelta = currentEnergyDelta,
+                onSeekStart = onSeekStart,
+                onSeek = onSeek,
+                onSeekEnd = onSeekEnd,
                 modifier = Modifier.align(Alignment.TopCenter)
             )
         }
@@ -907,42 +936,7 @@ private fun NowPlayingLandscapeContent(
         modifier = Modifier
             .fillMaxSize()
             .clipToBounds()
-            .pointerInput(state.progress, state.showQueue, state.showLyrics, state.showArtistsDialog, state.totalRange) {
-                if (state.progress > 0.8f && !state.showQueue && !state.showLyrics && !state.showArtistsDialog) {
-                    detectVerticalDragGestures(
-                        onVerticalDrag = { change, dragAmount ->
-                            val currentPlayerOffset = try {
-                                state.anchoredDraggableState.requireOffset()
-                            } catch (_: Exception) { 0f }
-                            if (dragAmount > 0f) {
-                                if (currentPlayerOffset < state.totalRange) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtMost(state.totalRange)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            } else if (dragAmount < 0f) {
-                                if (currentPlayerOffset > 0f) {
-                                    val newOffset = (currentPlayerOffset + dragAmount).coerceAtLeast(0f)
-                                    state.anchoredDraggableState.dispatchRawDelta(newOffset - currentPlayerOffset)
-                                    change.consume()
-                                }
-                            }
-                        },
-                        onDragEnd = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        },
-                        onDragCancel = {
-                            val currentPlayerOffset = try { state.anchoredDraggableState.requireOffset() } catch (_: Exception) { 0f }
-                            if (currentPlayerOffset > 0f) {
-                                if (currentPlayerOffset > state.totalRange * 0.4f) state.collapse() else state.expand()
-                            }
-                        }
-                    )
-                }
-            }
+            .nowPlayingVerticalDrag(state)
     ) {
         // Left Pane Column (Track Content & Waveform)
         if (state.progress > 0.8f) {
@@ -980,6 +974,15 @@ private fun NowPlayingLandscapeContent(
                         val energyForCycles = ((energyVal - 0.6f) / 0.4f).coerceIn(0f, 1f)
                         5.0f + (energyForCycles * 3.0f)
                     }
+
+                    val (onSeekStart, onSeek, onSeekEnd) = rememberTimestampSeekCallbacks(
+                        state = state,
+                        displayPosition = displayPosition,
+                        playbackState = playbackState,
+                        progressState = progressState,
+                        playbackControls = playbackControls
+                    )
+
                     PlayerTimestampBar(
                         displayPositionMs = displayPosition,
                         durationMs = progressState.durationMs,
@@ -992,6 +995,9 @@ private fun NowPlayingLandscapeContent(
                         energyDelta = currentEnergyDelta,
                         waveCycles = landscapeWaveCycles,
                         contentAlignment = Alignment.CenterStart,
+                        onSeekStart = onSeekStart,
+                        onSeek = onSeek,
+                        onSeekEnd = onSeekEnd,
                         modifier = Modifier
                             .padding(horizontal = 24.dp, vertical = 12.dp)
                             .fillMaxWidth()
@@ -1001,47 +1007,14 @@ private fun NowPlayingLandscapeContent(
         }
 
         // Collapsed View Content
-        if (state.progress < 0.8f) {
-            val miniPlayerAlpha = ((0.8f - state.progress) / 0.8f).coerceIn(0f, 1f)
-            val isMiniState = state.effectiveExpandProgress == 0f
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(peekHeight)
-                    .alpha(miniPlayerAlpha)
-                    .clickable {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    }
-            ) {
-                NowPlayingCollapsedView(
-                    playbackState = playbackState,
-                    progressState = progressState,
-                    queueState = queueState,
-                    actions = playbackControls,
-                    showRecord = false,
-                    rotation = { state.visualRotation },
-                    textAlpha = { ((state.effectiveExpandProgress - 0.15f) / 0.85f).coerceIn(0f, 1f) * state.effectiveTextAlpha },
-                    onClick = {
-                        if (isMiniState) {
-                            if (playbackState.isPlaying) {
-                                playbackControls.pause()
-                            }
-                            state.moveToState(DragValue.COLLAPSED)
-                        } else {
-                            state.expand()
-                        }
-                    },
-                    state = state
-                )
-            }
-        }
+        NowPlayingCollapsedContainer(
+            state = state,
+            playbackState = playbackState,
+            progressState = progressState,
+            queueState = queueState,
+            playbackControls = playbackControls,
+            peekHeight = peekHeight
+        )
 
         // Middle Pane: Vinyl Record Pager (Floating in Middle Pane)
         NowPlayingVinylPager(
@@ -1079,14 +1052,7 @@ private fun NowPlayingLandscapeContent(
                     .alpha(expandedAlpha),
                 contentAlignment = Alignment.TopCenter
             ) {
-                Box(
-                    modifier = Modifier
-                        .padding(top = 8.dp)
-                        .width(36.dp)
-                        .height(4.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
-                )
+                NowPlayingDragHandleBar(modifier = Modifier.padding(top = 8.dp))
             }
         }
 
