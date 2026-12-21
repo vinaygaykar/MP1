@@ -115,6 +115,7 @@ fun SearchScreen(
     var activeOverlayData by remember { mutableStateOf<SongOverlayData?>(null) }
     var showPlaylistSelectionSheet by remember { mutableStateOf(false) }
     var showCreatePlaylistForSelectionDialog by remember { mutableStateOf(false) }
+    var pendingSongsForPlaylist by remember { mutableStateOf<List<Song>>(emptyList()) }
 
     val isSelectionMode = selectedSongIds.isNotEmpty()
     val isActionPopupOpen = isSelectionMode && showMultiSelectionSheet
@@ -426,9 +427,11 @@ fun SearchScreen(
                     selectedSongIds = emptySet()
                 }
             },
-            onAddToPlaylist = { _ ->
+            onAddToPlaylist = { activeSongs ->
+                pendingSongsForPlaylist = activeSongs
                 showMultiSelectionSheet = false
                 showPlaylistSelectionSheet = true
+                selectedSongIds = emptySet()
             },
             onAddToQueue = { activeSongs ->
                 if (activeSongs.isNotEmpty()) {
@@ -451,18 +454,28 @@ fun SearchScreen(
             onPlayNext = { song -> viewModel.playNext(listOf(song)) },
             onAddToQueue = { song -> viewModel.addToQueue(listOf(song)) },
             onAddToPlaylist = { song ->
-                selectedSongIds = setOf(song.id)
+                pendingSongsForPlaylist = listOf(song)
                 showPlaylistSelectionSheet = true
             },
             onAlbumClick = { albumId -> onAlbumClick(albumId) }
         )
 
+        val songsToAddToPlaylist = remember(pendingSongsForPlaylist, selectedSongsInSelectionOrder) {
+            if (pendingSongsForPlaylist.isNotEmpty()) pendingSongsForPlaylist else selectedSongsInSelectionOrder
+        }
+
         if (showPlaylistSelectionSheet) {
             PlaylistPickerBottomSheet(
                 playlists = playlists,
-                onDismiss = { showPlaylistSelectionSheet = false },
+                onDismiss = {
+                    showPlaylistSelectionSheet = false
+                    pendingSongsForPlaylist = emptyList()
+                    selectedSongIds = emptySet()
+                },
                 onSelectPlaylist = { playlist ->
-                    viewModel.addSongsToPlaylist(playlist.id, selectedSongsInSelectionOrder)
+                    viewModel.addSongsToPlaylist(playlist.id, songsToAddToPlaylist)
+                    showPlaylistSelectionSheet = false
+                    pendingSongsForPlaylist = emptyList()
                     selectedSongIds = emptySet()
                 },
                 onCreateNewPlaylist = {
@@ -474,9 +487,15 @@ fun SearchScreen(
 
         if (showCreatePlaylistForSelectionDialog) {
             CreatePlaylistDialog(
-                onDismiss = { showCreatePlaylistForSelectionDialog = false },
+                onDismiss = {
+                    showCreatePlaylistForSelectionDialog = false
+                    pendingSongsForPlaylist = emptyList()
+                    selectedSongIds = emptySet()
+                },
                 onCreate = { name ->
-                    viewModel.createPlaylistAndAddSongs(name, selectedSongsInSelectionOrder)
+                    viewModel.createPlaylistAndAddSongs(name, songsToAddToPlaylist)
+                    showCreatePlaylistForSelectionDialog = false
+                    pendingSongsForPlaylist = emptyList()
                     selectedSongIds = emptySet()
                 }
             )

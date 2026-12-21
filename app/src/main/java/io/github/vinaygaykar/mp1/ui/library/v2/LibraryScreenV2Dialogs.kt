@@ -58,11 +58,21 @@ internal fun LibraryDialogsAndSheets(
         )
     }
 
+    val targetSongs = remember(libraryState.pendingSongsForPlaylist, selectedSongs) {
+        if (libraryState.pendingSongsForPlaylist.isNotEmpty()) libraryState.pendingSongsForPlaylist else selectedSongs
+    }
+
     if (libraryState.showCreatePlaylistForSelectionDialog) {
         CreatePlaylistDialog(
-            onDismiss = { libraryState.showCreatePlaylistForSelectionDialog = false },
+            onDismiss = {
+                libraryState.showCreatePlaylistForSelectionDialog = false
+                libraryState.pendingSongsForPlaylist = emptyList()
+                libraryState.clearSongSelection()
+            },
             onCreate = { name ->
-                onCreatePlaylistWithSongs(name, selectedSongs)
+                onCreatePlaylistWithSongs(name, targetSongs)
+                libraryState.showCreatePlaylistForSelectionDialog = false
+                libraryState.pendingSongsForPlaylist = emptyList()
                 libraryState.clearSongSelection()
             }
         )
@@ -71,9 +81,15 @@ internal fun LibraryDialogsAndSheets(
     if (libraryState.showPlaylistSelectionSheet) {
         PlaylistPickerBottomSheet(
             playlists = uiState.playlists,
-            onDismiss = { libraryState.showPlaylistSelectionSheet = false },
+            onDismiss = {
+                libraryState.showPlaylistSelectionSheet = false
+                libraryState.pendingSongsForPlaylist = emptyList()
+                libraryState.clearSongSelection()
+            },
             onSelectPlaylist = { playlist ->
-                onAddSongsToPlaylist(playlist.id, selectedSongs)
+                onAddSongsToPlaylist(playlist.id, targetSongs)
+                libraryState.showPlaylistSelectionSheet = false
+                libraryState.pendingSongsForPlaylist = emptyList()
                 libraryState.clearSongSelection()
             },
             onCreateNewPlaylist = {

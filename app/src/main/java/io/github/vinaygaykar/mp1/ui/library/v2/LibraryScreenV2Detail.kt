@@ -435,8 +435,10 @@ internal fun CategoryDetailScreen(
                     }
                 },
                 onAddToPlaylist = { activeSongs ->
+                    libraryState.pendingSongsForPlaylist = activeSongs
                     libraryState.showMultiSelectionSheet = false
                     libraryState.showPlaylistSelectionSheet = true
+                    libraryState.clearSongSelection()
                 },
                 onAddToQueue = { activeSongs ->
                     if (activeSongs.isNotEmpty()) {
@@ -478,6 +480,10 @@ internal fun CategoryDetailScreen(
                 onDismiss = { activeOverlayData = null },
                 onPlayNext = { song -> onPlayNext(listOf(song)) },
                 onAddToQueue = { song -> onAddToQueue(listOf(song)) },
+                onAddToPlaylist = { song ->
+                    libraryState.pendingSongsForPlaylist = listOf(song)
+                    libraryState.showPlaylistSelectionSheet = true
+                },
                 onAlbumClick = { id -> onAlbumClick(id, null) }
             )
         }

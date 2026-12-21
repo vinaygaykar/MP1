@@ -26,6 +26,7 @@ class LibraryState(
     var showCreatePlaylistForSelectionDialog by mutableStateOf(false)
     var showMultiSelectionSheet by mutableStateOf(false)
     var showPlaylistMultiSelectionSheet by mutableStateOf(false)
+    var pendingSongsForPlaylist by mutableStateOf<List<Song>>(emptyList())
 
     val isSelectionMode: Boolean get() = selectedSongIds.isNotEmpty()
     val isPlaylistSelectionMode: Boolean get() = selectedPlaylistIds.isNotEmpty()

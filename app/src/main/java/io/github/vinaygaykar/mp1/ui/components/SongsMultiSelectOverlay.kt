@@ -212,8 +212,10 @@ fun SongsMultiSelectOverlay(
             }
         },
         onAddToPlaylist = { songs ->
-            state.isSheetExpanded = false
-            onAddToPlaylist(songs)
+            if (songs.isNotEmpty()) {
+                onAddToPlaylist(songs)
+                state.clear()
+            }
         },
         onAddToQueue = { songs ->
             if (songs.isNotEmpty()) {
