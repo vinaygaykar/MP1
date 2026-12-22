@@ -42,6 +42,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Density
@@ -53,6 +54,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import coil.imageLoader
 import io.github.vinaygaykar.mp1.playback.PlaybackControls
 import io.github.vinaygaykar.mp1.playback.PlaybackUiState
 import io.github.vinaygaykar.mp1.playback.QueueUiState
@@ -492,10 +494,9 @@ fun rememberNowPlayingScreenState(
 
     val boundaryOffsetAnimatable = remember { Animatable(0f) }
 
-    LaunchedEffect(queueState.currentIndex, playbackState.trackTitle, hasPrevPage, hasNextPage) {
-        if (pagerState.currentPage != currentTrackPageIndex) {
-            pagerState.scrollToPage(currentTrackPageIndex)
-        }
+    DisposableEffect(queueState.currentIndex, playbackState.trackTitle, hasPrevPage, hasNextPage) {
+        pagerState.requestScrollToPage(currentTrackPageIndex)
+        onDispose { }
     }
 
     val targetTrackPageIndex by rememberUpdatedState(currentTrackPageIndex)
@@ -521,15 +522,13 @@ fun rememberNowPlayingScreenState(
             if (pagerState.settledPage < targetTrackPageIndex) {
                 view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 playbackControls.onPrevious()
-                if (pagerState.currentPage != targetTrackPageIndex) {
-                    pagerState.scrollToPage(targetTrackPageIndex)
-                }
+                delay(500)
+                pagerState.scrollToPage(targetTrackPageIndex)
             } else if (pagerState.settledPage > targetTrackPageIndex) {
                 view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                 playbackControls.onNext()
-                if (pagerState.currentPage != targetTrackPageIndex) {
-                    pagerState.scrollToPage(targetTrackPageIndex)
-                }
+                delay(500)
+                pagerState.scrollToPage(targetTrackPageIndex)
             }
         }
     }
@@ -633,6 +632,13 @@ fun rememberNowPlayingScreenState(
         }
     }
     val nextArtworkUri = remember(nextItem) { nextItem?.mediaMetadata?.artworkUri }
+
+    val context = LocalContext.current
+    LaunchedEffect(playbackState.artworkUri, prevArtworkUri, nextArtworkUri) {
+        listOfNotNull(playbackState.artworkUri, prevArtworkUri, nextArtworkUri)
+            .distinct()
+            .forEach { context.imageLoader.enqueue(recordArtworkRequest(context, it)) }
+    }
 
     var savedShowLyrics by rememberSaveable { mutableStateOf(false) }
     var savedShowQueue by rememberSaveable { mutableStateOf(false) }

@@ -1,6 +1,7 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.net.Uri
 import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
@@ -111,6 +112,9 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.HapticFeedbackConstantsCompat
 import androidx.media3.common.Player
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.size.Precision
+import coil.size.Scale
 import io.github.vinaygaykar.mp1.domain.models.VisualizerState
 import io.github.vinaygaykar.mp1.playback.LyricsControls
 import io.github.vinaygaykar.mp1.playback.LyricsUiState
@@ -1611,6 +1615,7 @@ fun NowPlayingVinylPager(
             CompositionLocalProvider(LocalOverscrollConfiguration provides null) {
                 HorizontalPager(
                     state = state.pagerState,
+                    beyondViewportPageCount = 1,
                     userScrollEnabled = !state.showQueue && state.queueProgress == 0f && !state.showLyrics && state.lyricsProgress == 0f && !state.showArtistsDialog,
                     modifier = Modifier
                         .fillMaxSize()
@@ -1887,6 +1892,17 @@ fun NowPlayingScreenBackground(
     }
 }
 
+internal fun recordArtworkRequest(context: Context, uri: Uri?): ImageRequest =
+    ImageRequest.Builder(context)
+        .data(uri)
+        .size(1024)
+        .scale(Scale.FILL)
+        .precision(Precision.INEXACT)
+        .memoryCacheKey("record:$uri")
+        .placeholderMemoryCacheKey("record:$uri")
+        .crossfade(false)
+        .build()
+
 @Composable
 fun RecordSurface(
     artworkUri: Uri?,
@@ -2015,11 +2031,12 @@ fun RecordSurface(
         ) {
             if (artworkUri != null) {
                 val musicPlaceholder = rememberVectorPainter(Icons.Default.MusicNote)
+                val context = LocalContext.current
+                val request = remember(context, artworkUri) { recordArtworkRequest(context, artworkUri) }
                 AsyncImage(
-                    model = artworkUri,
+                    model = request,
                     contentDescription = null,
                     error = musicPlaceholder,
-                    placeholder = musicPlaceholder,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
