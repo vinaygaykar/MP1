@@ -324,8 +324,8 @@ fun computePlaylistCoverLayout(
 /** Same hue source as the details screen theme seed, so gradient and theme agree. */
 fun playlistGradientColors(name: String): Pair<Int, Int> {
     val hue = ((name.hashCode().toLong() and 0x7FFFFFFF) % 360).toFloat()
-    return ColorUtils.HSLToColor(floatArrayOf(hue, 0.75f, 0.58f)) to
-        ColorUtils.HSLToColor(floatArrayOf((hue + 40f) % 360f, 0.80f, 0.40f))
+    return ColorUtils.HSLToColor(floatArrayOf(hue, 0.45f, 0.42f)) to
+        ColorUtils.HSLToColor(floatArrayOf((hue + 40f) % 360f, 0.50f, 0.30f))
 }
 
 /**
