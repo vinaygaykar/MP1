@@ -5,10 +5,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
-import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerDialog
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectedOverlayDialog
 
 /**
  * Encapsulates dialogs and bottom sheets triggered within the Library screen.
@@ -27,6 +32,7 @@ internal fun LibraryDialogsAndSheets(
     val selectedSongs = remember(songsMap, libraryState.selectedSongIds) {
         libraryState.selectedSongIds.mapNotNull { songsMap[it] }
     }
+    var selectedPlaylistForOverlay by remember { mutableStateOf<Playlist?>(null) }
 
     if (libraryState.showCreateDialog) {
         CreatePlaylistDialog(
@@ -70,16 +76,14 @@ internal fun LibraryDialogsAndSheets(
                 libraryState.clearSongSelection()
             },
             onCreate = { name ->
-                onCreatePlaylistWithSongs(name, targetSongs)
                 libraryState.showCreatePlaylistForSelectionDialog = false
-                libraryState.pendingSongsForPlaylist = emptyList()
-                libraryState.clearSongSelection()
+                selectedPlaylistForOverlay = Playlist(id = -1, name = name)
             }
         )
     }
 
     if (libraryState.showPlaylistSelectionSheet) {
-        PlaylistPickerBottomSheet(
+        PlaylistPickerDialog(
             playlists = uiState.playlists,
             onDismiss = {
                 libraryState.showPlaylistSelectionSheet = false
@@ -87,14 +91,30 @@ internal fun LibraryDialogsAndSheets(
                 libraryState.clearSongSelection()
             },
             onSelectPlaylist = { playlist ->
-                onAddSongsToPlaylist(playlist.id, targetSongs)
                 libraryState.showPlaylistSelectionSheet = false
-                libraryState.pendingSongsForPlaylist = emptyList()
-                libraryState.clearSongSelection()
+                selectedPlaylistForOverlay = playlist
             },
             onCreateNewPlaylist = {
                 libraryState.showPlaylistSelectionSheet = false
                 libraryState.showCreatePlaylistForSelectionDialog = true
+            }
+        )
+    }
+
+    selectedPlaylistForOverlay?.let { playlist ->
+        PlaylistSelectedOverlayDialog(
+            playlist = playlist,
+            songs = targetSongs,
+            onDismiss = {
+                val isCreateNew = (playlist.id == -1L)
+                if (isCreateNew) {
+                    onCreatePlaylistWithSongs(playlist.name, targetSongs)
+                } else {
+                    onAddSongsToPlaylist(playlist.id, targetSongs)
+                }
+                selectedPlaylistForOverlay = null
+                libraryState.pendingSongsForPlaylist = emptyList()
+                libraryState.clearSongSelection()
             }
         )
     }

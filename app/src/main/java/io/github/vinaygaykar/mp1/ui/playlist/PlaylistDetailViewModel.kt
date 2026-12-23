@@ -60,6 +60,12 @@ class PlaylistDetailViewModel @Inject constructor(
         }
     }
 
+    fun reorderSongs(songs: List<Song>) {
+        viewModelScope.launch {
+            playlistRepository.reorderSongsInPlaylist(playlistId, songs)
+        }
+    }
+
     fun createPlaylistAndAddSongs(name: String, songs: List<Song>) {
         viewModelScope.launch {
             val createdId = playlistRepository.createPlaylist(name)

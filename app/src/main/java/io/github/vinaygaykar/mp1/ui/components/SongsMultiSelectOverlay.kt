@@ -439,6 +439,10 @@ fun SongsMultiSelectOverlay(
         runCoalesceAnimationAndAction(targetSongs, onPlayNext)
     }
 
+    val handleAddToPlaylist: (List<Song>) -> Unit = { targetSongs ->
+        runCoalesceAnimationAndAction(targetSongs, onAddToPlaylist)
+    }
+
     val handleAddToQueue: (List<Song>) -> Unit = { targetSongs ->
         runCoalesceAnimationAndAction(targetSongs, onAddToQueue)
     }
@@ -650,7 +654,7 @@ fun SongsMultiSelectOverlay(
                                     onToggleDeselect = onToggleDeselect,
                                     onShowSongTitle = showSongTitleWithTimeout,
                                     onPlayNext = handlePlayNext,
-                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToPlaylist = handleAddToPlaylist,
                                     onAddToQueue = handleAddToQueue,
                                     onDismiss = onDismiss
                                 )
@@ -666,7 +670,7 @@ fun SongsMultiSelectOverlay(
                                     onToggleDeselect = onToggleDeselect,
                                     onShowSongTitle = showSongTitleWithTimeout,
                                     onPlayNext = handlePlayNext,
-                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToPlaylist = handleAddToPlaylist,
                                     onAddToQueue = handleAddToQueue,
                                     onDismiss = onDismiss
                                 )
@@ -682,7 +686,7 @@ fun SongsMultiSelectOverlay(
                                     onToggleDeselect = onToggleDeselect,
                                     onShowSongTitle = showSongTitleWithTimeout,
                                     onPlayNext = handlePlayNext,
-                                    onAddToPlaylist = onAddToPlaylist,
+                                    onAddToPlaylist = handleAddToPlaylist,
                                     onAddToQueue = handleAddToQueue,
                                     onDismiss = onDismiss
                                 )

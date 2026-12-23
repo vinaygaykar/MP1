@@ -117,6 +117,18 @@ class PlaylistRepositoryImpl @Inject constructor(
         }
     }
 
+    override suspend fun reorderSongsInPlaylist(playlistId: Long, songs: List<Song>) {
+        val entities = songs.mapIndexed { index, song ->
+            PlaylistSongEntity(
+                playlistId = playlistId,
+                songId = song.id,
+                position = index
+            )
+        }
+        playlistDao.clearPlaylistSongs(playlistId)
+        playlistDao.insertPlaylistSongs(entities)
+    }
+
     override suspend fun importPlaylist(uri: Uri): Long {
         val fileName = getFileNameFromUri(uri) ?: "Imported Playlist"
 

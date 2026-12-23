@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,27 +40,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -73,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
-import io.github.vinaygaykar.mp1.ui.components.LocalSharedTransitionScope
 import io.github.vinaygaykar.mp1.ui.components.PlaylistBubbleIcon
 import io.github.vinaygaykar.mp1.ui.components.StaggeredItemWrapper
 import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
@@ -279,215 +264,64 @@ fun PlaylistItemCard(
     enableSharedElement: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
-            ) { onClick() },
-        shape = RectangleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 2.dp
+            ) { onClick() }
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
+        val coverLayout = remember(playlist.id, playlist.coverAlbums) {
+            computePlaylistCoverLayout(playlist.id, playlist.coverAlbums)
+        }
+        // Single cached bitmap = the shared element that flies to the details cover.
+        PlaylistBubbleIcon(
+            playlistId = playlist.id,
+            playlistName = playlist.name,
+            layout = coverLayout,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .aspectRatio(1f)
+                .then(
+                    if (enableSharedElement) {
+                        Modifier.playlistSharedElement(key = "playlist_cover_${playlist.id}")
+                    } else Modifier
+                )
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            contentAlignment = Alignment.Center
         ) {
-            val coverLayout = remember(playlist.id, playlist.coverAlbums) {
-                computePlaylistCoverLayout(playlist.id, playlist.coverAlbums)
-            }
-            // Single cached bitmap = the shared element that flies to the details cover.
-            PlaylistBubbleIcon(
-                playlistId = playlist.id,
-                playlistName = playlist.name,
-                layout = coverLayout,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1f)
-                    .then(
-                        if (enableSharedElement) {
-                            Modifier.playlistSharedElement(key = "playlist_cover_${playlist.id}")
-                        } else Modifier
-                    )
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = playlist.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun CreatePlaylistDialog(
-    onDismiss: () -> Unit,
-    onCreate: (String) -> Unit
-) {
-    var playlistName by remember { mutableStateOf("") }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
             Text(
-                text = "Create Playlist",
-                style = MaterialTheme.typography.titleLarge
+                text = playlist.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
-        },
-        text = {
-            OutlinedTextField(
-                value = playlistName,
-                onValueChange = { playlistName = it },
-                label = { Text("Playlist Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    if (playlistName.isNotBlank()) {
-                        onCreate(playlistName.trim())
-                        onDismiss()
-                    }
-                },
-                enabled = playlistName.isNotBlank()
-            ) {
-                Text("Create")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-/**
- * Playlist selection bottom sheet for adding selected songs to a playlist with Expressive M3 styling,
- * displaying playlists in the same grid layout as PlaylistGrid (using PlaylistItemCard).
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalSharedTransitionApi::class)
-@Composable
-fun PlaylistPickerBottomSheet(
-    playlists: List<Playlist>,
-    onDismiss: () -> Unit,
-    onSelectPlaylist: (Playlist) -> Unit,
-    onCreateNewPlaylist: () -> Unit
-) {
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-    ) {
-        CompositionLocalProvider(LocalSharedTransitionScope provides null) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            ) {
-                Text(
-                    text = "Add to Playlist",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Expressive "Create new playlist" Button on Top
-                FilledTonalButton(
-                    onClick = onCreateNewPlaylist,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(56.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Create new playlist",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (playlists.isEmpty()) {
-                    EmptyState(
-                        message = EMPTY_STATE_MESSAGE,
-                        faces = PLAYLIST_ERROR_FACES,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 32.dp)
-                    )
-                } else {
-                    val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
-                    val columns = when {
-                        isWideWindow -> 4
-                        isCompactHeight -> 2
-                        else -> 2
-                    }
-
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(columns),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 420.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(playlists, key = { it.id }) { playlist ->
-                            PlaylistItemCard(
-                                playlist = playlist,
-                                onClick = {
-                                    onSelectPlaylist(playlist)
-                                    onDismiss()
-                                },
-                                enableSharedElement = false
-                            )
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(20.dp))
-            }
         }
     }
 }
 
-private val samplePreviewPlaylists = listOf(
+internal val samplePreviewPlaylists = listOf(
     Playlist(id = 1, name = "Favorites", songCount = 42),
     Playlist(id = 2, name = "Workout Beats", songCount = 18),
     Playlist(id = 3, name = "Chill Lofi", songCount = 35),
-    Playlist(id = 4, name = "Road Trip Hits", songCount = 20)
+    Playlist(id = 4, name = "Road Trip Hits", songCount = 20),
+    Playlist(id = 5, name = "Party Mix", songCount = 50),
+    Playlist(id = 6, name = "Night Vibes", songCount = 15),
+    Playlist(id = 7, name = "Acoustic Covers", songCount = 28),
+    Playlist(id = 8, name = "Focus Instrumentals", songCount = 64)
 )
 
 // -----------------------------------------------------------------------------
@@ -608,120 +442,4 @@ private fun PlaylistGridEmptyPreview() {
     }
 }
 
-// -----------------------------------------------------------------------------
-// PREVIEW CATEGORY 3: Playlists Tab - Create Dialog
-// -----------------------------------------------------------------------------
 
-@Preview(
-    name = "Portrait Light",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Portrait Dark",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Landscape Light",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Dark",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Portrait Split",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=411dp,height=445dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Split",
-    group = "3. Playlists Tab - Create Dialog",
-    showBackground = true,
-    device = "spec:width=445dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun CreatePlaylistDialogPreview() {
-    MusicPlayerTheme(dynamicColor = false) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            CreatePlaylistDialog(
-                onDismiss = {},
-                onCreate = {}
-            )
-        }
-    }
-}
-
-// -----------------------------------------------------------------------------
-// PREVIEW CATEGORY 4: Playlists Tab - Picker Bottom Sheet
-// -----------------------------------------------------------------------------
-
-@Preview(
-    name = "Portrait Light",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Portrait Dark",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=411dp,height=891dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Landscape Light",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Dark",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=891dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_YES
-)
-@Preview(
-    name = "Portrait Split",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=411dp,height=445dp,orientation=portrait",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Preview(
-    name = "Landscape Split",
-    group = "4. Playlists Tab - Picker Bottom Sheet",
-    showBackground = true,
-    device = "spec:width=445dp,height=411dp,orientation=landscape",
-    uiMode = Configuration.UI_MODE_NIGHT_NO
-)
-@Composable
-private fun PlaylistPickerBottomSheetPreview() {
-    MusicPlayerTheme(dynamicColor = false) {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            PlaylistPickerBottomSheet(
-                playlists = samplePreviewPlaylists,
-                onDismiss = {},
-                onSelectPlaylist = {},
-                onCreateNewPlaylist = {}
-            )
-        }
-    }
-}

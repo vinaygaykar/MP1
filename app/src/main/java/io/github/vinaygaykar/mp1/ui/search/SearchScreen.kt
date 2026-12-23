@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -78,13 +77,15 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import io.github.vinaygaykar.mp1.domain.models.Album
 import io.github.vinaygaykar.mp1.domain.models.Artist
+import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
 import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongListItem
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
-import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerBottomSheet
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerDialog
+import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectedOverlayDialog
 import io.github.vinaygaykar.mp1.ui.theme.rememberArtistShape
 import kotlinx.coroutines.launch
 
@@ -463,9 +464,10 @@ fun SearchScreen(
         val songsToAddToPlaylist = remember(pendingSongsForPlaylist, selectedSongsInSelectionOrder) {
             if (pendingSongsForPlaylist.isNotEmpty()) pendingSongsForPlaylist else selectedSongsInSelectionOrder
         }
+        var selectedPlaylistForOverlay by remember { mutableStateOf<Playlist?>(null) }
 
         if (showPlaylistSelectionSheet) {
-            PlaylistPickerBottomSheet(
+            PlaylistPickerDialog(
                 playlists = playlists,
                 onDismiss = {
                     showPlaylistSelectionSheet = false
@@ -473,10 +475,8 @@ fun SearchScreen(
                     selectedSongIds = emptySet()
                 },
                 onSelectPlaylist = { playlist ->
-                    viewModel.addSongsToPlaylist(playlist.id, songsToAddToPlaylist)
                     showPlaylistSelectionSheet = false
-                    pendingSongsForPlaylist = emptyList()
-                    selectedSongIds = emptySet()
+                    selectedPlaylistForOverlay = playlist
                 },
                 onCreateNewPlaylist = {
                     showPlaylistSelectionSheet = false
@@ -493,8 +493,24 @@ fun SearchScreen(
                     selectedSongIds = emptySet()
                 },
                 onCreate = { name ->
-                    viewModel.createPlaylistAndAddSongs(name, songsToAddToPlaylist)
                     showCreatePlaylistForSelectionDialog = false
+                    selectedPlaylistForOverlay = Playlist(id = -1, name = name)
+                }
+            )
+        }
+
+        selectedPlaylistForOverlay?.let { playlist ->
+            PlaylistSelectedOverlayDialog(
+                playlist = playlist,
+                songs = songsToAddToPlaylist,
+                onDismiss = {
+                    val isCreateNew = (playlist.id == -1L)
+                    if (isCreateNew) {
+                        viewModel.createPlaylistAndAddSongs(playlist.name, songsToAddToPlaylist)
+                    } else {
+                        viewModel.addSongsToPlaylist(playlist.id, songsToAddToPlaylist)
+                    }
+                    selectedPlaylistForOverlay = null
                     pendingSongsForPlaylist = emptyList()
                     selectedSongIds = emptySet()
                 }

@@ -35,9 +35,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -76,7 +78,9 @@ fun CollapsibleBottomBar(
     onKebabClick: () -> Unit,
     modifier: Modifier = Modifier,
     collapsedContent: (@Composable RowScope.() -> Unit)? = null,
-    expandedContent: (@Composable ColumnScope.() -> Unit)? = null
+    expandedContent: (@Composable ColumnScope.() -> Unit)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.contentColorFor(containerColor)
 ) {
     val configuration = LocalConfiguration.current
     val maxBottomBarHeight = if (isExpanded) {
@@ -86,7 +90,8 @@ fun CollapsibleBottomBar(
     }
 
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = containerColor,
+        contentColor = contentColor,
         modifier = modifier
             .fillMaxWidth()
             .heightIn(max = maxBottomBarHeight)
@@ -102,7 +107,8 @@ fun CollapsibleBottomBar(
                 if (!isExpanded) {
                     // Collapsed Row (Hidden when expanded)
                     Surface(
-                        color = MaterialTheme.colorScheme.surface,
+                        color = containerColor,
+                        contentColor = contentColor,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Box(
@@ -113,6 +119,7 @@ fun CollapsibleBottomBar(
                         ) {
                             if (collapsedContent != null) {
                                 Row(
+                                    modifier = Modifier.fillMaxWidth(),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                                 ) {
@@ -197,10 +204,13 @@ fun CollapsibleRightPaneBar(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     collapsedContent: (@Composable ColumnScope.() -> Unit)? = null,
-    expandedContent: (@Composable ColumnScope.() -> Unit)? = null
+    expandedContent: (@Composable ColumnScope.() -> Unit)? = null,
+    containerColor: Color = MaterialTheme.colorScheme.surface,
+    contentColor: Color = MaterialTheme.colorScheme.contentColorFor(containerColor)
 ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = containerColor,
+        contentColor = contentColor,
         modifier = modifier
             .fillMaxHeight()
             .wrapContentWidth()
@@ -224,7 +234,8 @@ fun CollapsibleRightPaneBar(
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surface,
+                    color = containerColor,
+                    contentColor = contentColor,
                     modifier = Modifier.wrapContentWidth()
                 ) {
                     Box(

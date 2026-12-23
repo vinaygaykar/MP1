@@ -286,35 +286,50 @@ fun computePlaylistCoverLayout(
         }
     }
 
+    val discs = extraAlbums.map {
+        it.artworkUri to (it.songCount.toFloat() / centerCount).coerceIn(0f, 1f)
+    }
+    return PlaylistCoverLayout(primary, placeExtraBubbles(discs, primary, extraRnd, isLandscape))
+}
+
+/** Places one disc per (artwork, size weight) pair around the icon without overlaps. */
+internal fun placeExtraBubbles(
+    discs: List<Pair<Uri?, Float>>,
+    occupied: List<CoverBubble>,
+    rnd: Random,
+    isLandscape: Boolean = false
+): List<CoverBubble> {
+    val placed = occupied.toMutableList()
+    val extras = mutableListOf<CoverBubble>()
+
     val minX = if (isLandscape) EXTRA_MIN_X_LANDSCAPE else EXTRA_MIN_X
     val maxX = if (isLandscape) EXTRA_MAX_X_LANDSCAPE else EXTRA_MAX_X
     val minY = if (isLandscape) EXTRA_MIN_Y_LANDSCAPE else EXTRA_MIN_Y
     val maxY = if (isLandscape) EXTRA_MAX_Y_LANDSCAPE else EXTRA_MAX_Y
 
-    extraAlbums.forEach { a ->
-        val ratio = (a.songCount.toFloat() / centerCount).coerceIn(0f, 1f)
+    discs.forEach { (uri, ratio) ->
         // Blend pseudo-random size with song weight ratio so every bubble gets distinct diameter
         val r = lerpF(
             EXTRA_BUBBLE_MIN_RADIUS,
             EXTRA_BUBBLE_MAX_RADIUS,
-            lerpF(extraRnd.nextFloat(), ratio, 0.3f)
+            lerpF(rnd.nextFloat(), ratio, 0.3f)
         ).coerceIn(EXTRA_BUBBLE_MIN_RADIUS, EXTRA_BUBBLE_MAX_RADIUS)
         repeat(150) {
-            val x = lerpF(minX + r, maxX - r, extraRnd.nextFloat())
-            val y = lerpF(minY + r, maxY - r, extraRnd.nextFloat())
+            val x = lerpF(minX + r, maxX - r, rnd.nextFloat())
+            val y = lerpF(minY + r, maxY - r, rnd.nextFloat())
             val fromCenter = hypot(x - 0.5f, y - 0.5f)
             val free = fromCenter in EXTRA_BUBBLE_MIN_DIST..EXTRA_BUBBLE_MAX_DIST && placed.none {
                 hypot(x - it.cx, y - it.cy) < it.radius + r + 0.015f
             }
             if (free) {
-                val b = CoverBubble(x, y, r, a.artworkUri)
+                val b = CoverBubble(x, y, r, uri)
                 placed += b
                 extras += b
                 return@forEach
             }
         }
     }
-    return PlaylistCoverLayout(primary, extras)
+    return extras
 }
 
 // ---------------------------------------------------------------------------
@@ -465,13 +480,26 @@ fun PlaylistBubbleIcon(
 // Details cover: icon (shared element) + extra bubbles that pop in as a wave
 // ---------------------------------------------------------------------------
 
-private fun popScale(t: Float): Float {
+internal fun popScale(t: Float): Float {
     if (t <= 0f) return 0f
     if (t >= 1f) return 1f
     val s = 1.7f // overshoot
     val p = t - 1f
     return p * p * ((s + 1f) * p + s) + 1f
 }
+
+/** Fades out all four edges of the cover area. */
+internal fun Modifier.coverEdgeFade(): Modifier =
+    graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+        .drawWithContent {
+            drawContent()
+            val clear = Color.Transparent
+            val cut = Color.Black
+            drawRect(Brush.horizontalGradient(listOf(cut, clear), 0f, size.width * 0.12f), blendMode = BlendMode.DstOut)
+            drawRect(Brush.horizontalGradient(listOf(clear, cut), size.width * 0.88f, size.width), blendMode = BlendMode.DstOut)
+            drawRect(Brush.verticalGradient(listOf(cut, clear), 0f, size.height * 0.15f), blendMode = BlendMode.DstOut)
+            drawRect(Brush.verticalGradient(listOf(clear, cut), size.height * 0.85f, size.height), blendMode = BlendMode.DstOut)
+        }
 
 /**
  * @param wave 0f = extras hidden, 1f = all revealed. Bubbles nearer the centre appear first,
@@ -500,47 +528,7 @@ fun PlaylistBubbleCover(
         modifier = modifier
             .fillMaxWidth()
             .height(iconSize * heightFactor)
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                drawContent()
-
-                // Fade left edge
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Black, Color.Transparent),
-                        startX = 0f,
-                        endX = size.width * 0.12f
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-                // Fade right edge
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color.Black),
-                        startX = size.width * 0.88f,
-                        endX = size.width
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-                // Fade top edge
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Black, Color.Transparent),
-                        startY = 0f,
-                        endY = size.height * 0.15f
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-                // Fade bottom edge
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, Color.Black),
-                        startY = size.height * 0.85f,
-                        endY = size.height
-                    ),
-                    blendMode = BlendMode.DstOut
-                )
-            },
+            .coverEdgeFade(),
         contentAlignment = Alignment.Center
     ) {
         // Same box as the list icon; extras are positioned in its coordinate space and
