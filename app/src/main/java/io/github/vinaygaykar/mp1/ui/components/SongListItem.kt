@@ -454,7 +454,7 @@ private fun SongListItemContent(
                 }
             },
             colors = ListItemDefaults.colors(
-                containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer
+                containerColor = if (isSelected) MaterialTheme.colorScheme.tertiaryContainer
                 else if (containerColor != Color.Transparent) containerColor
                 else defaultContainerColor,
             ),

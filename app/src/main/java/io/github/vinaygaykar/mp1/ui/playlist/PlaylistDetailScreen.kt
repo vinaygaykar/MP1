@@ -47,6 +47,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -407,7 +408,7 @@ fun PlaylistDetailContent(
     MaterialTheme(colorScheme = themeColorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = if (isEditMode) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.background
+            color = if (isEditMode) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background
         ) {
             val isPlayerActive = playbackState.trackTitle.isNotEmpty()
             val lazyListState = rememberLazyListState()
@@ -507,7 +508,7 @@ fun PlaylistDetailContent(
                                         top = statusBarTop + 52.dp,
                                         bottom = bottomPadding
                                     ),
-                                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    verticalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     item {
                                         AnimatedVisibility(
@@ -595,6 +596,7 @@ fun PlaylistDetailContent(
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
                             onDismissEditMode = { isEditMode = false },
+                            onShowEditDialog = { showEditDialog = true },
                             onShowDeleteDialog = { showDeleteDialog = true },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
@@ -633,7 +635,7 @@ fun PlaylistDetailContent(
                                             top = statusBarTop + 52.dp,
                                             bottom = bottomPadding
                                         ),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(0.dp)
                                     ) {
                                         // Pane 1: Background Bubble Cover, Semi-transparent Overlay, Center Aligned Title
                                         item {
@@ -723,7 +725,7 @@ fun PlaylistDetailContent(
                                             top = statusBarTop + 52.dp,
                                             bottom = bottomPadding
                                         ),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                        verticalArrangement = Arrangement.spacedBy(0.dp)
                                     ) {
                                         // Pane 1: Cover and Title
                                         item {
@@ -809,6 +811,7 @@ fun PlaylistDetailContent(
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
                             onDismissEditMode = { isEditMode = false },
+                            onShowEditDialog = { showEditDialog = true },
                             onShowDeleteDialog = { showDeleteDialog = true },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
@@ -1118,6 +1121,58 @@ private fun MultiSelectActionButtons(
 }
 
 @Composable
+private fun EditPlaylistIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalIconButton(
+        onClick = onClick,
+        modifier = modifier.size(48.dp),
+        shape = CircleShape,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Default.Edit,
+            contentDescription = "Edit playlist name",
+            modifier = Modifier.size(24.dp)
+        )
+    }
+}
+
+@Composable
+private fun EditPlaylistButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    FilledTonalButton(
+        onClick = onClick,
+        modifier = modifier
+            .wrapContentWidth()
+            .height(48.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    ) {
+        Icon(
+            imageVector = Icons.Default.Edit,
+            contentDescription = null,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = "Edit name",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@Composable
 private fun DeletePlaylistIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -1273,6 +1328,7 @@ private fun PlaylistEditModeBar(
     isMultiSelecting: Boolean,
     selectedSongsCount: Int,
     onDismissEditMode: () -> Unit,
+    onShowEditDialog: () -> Unit,
     onShowDeleteDialog: () -> Unit,
     onSelectAllToggle: () -> Unit,
     onRemoveFromPlaylist: () -> Unit,
@@ -1293,11 +1349,12 @@ private fun PlaylistEditModeBar(
                 isExpanded = isExpanded,
                 onKebabClick = { isExpanded = !isExpanded },
                 onDismiss = onDismissEditMode,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 collapsedContent = {
                     if (isMultiSelecting) {
                         SelectAllButton(onSelectAll = onSelectAllToggle)
                     } else {
+                        EditPlaylistIconButton(onClick = onShowEditDialog)
                         DeletePlaylistIconButton(onClick = onShowDeleteDialog)
                     }
                 },
@@ -1310,6 +1367,7 @@ private fun PlaylistEditModeBar(
                             isRowLayout = false
                         )
                     } else {
+                        EditPlaylistButton(onClick = onShowEditDialog)
                         DeletePlaylistButton(onClick = onShowDeleteDialog)
                     }
                 }
@@ -1318,7 +1376,7 @@ private fun PlaylistEditModeBar(
             CollapsibleBottomBar(
                 isExpanded = isExpanded,
                 onKebabClick = { isExpanded = !isExpanded },
-                containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 collapsedContent = {
                     if (isMultiSelecting) {
                         Row(
@@ -1332,6 +1390,7 @@ private fun PlaylistEditModeBar(
                             SelectAllButton(onSelectAll = onSelectAllToggle)
                         }
                     } else {
+                        EditPlaylistIconButton(onClick = onShowEditDialog)
                         DeletePlaylistIconButton(onClick = onShowDeleteDialog)
                     }
                 },
@@ -1355,6 +1414,7 @@ private fun PlaylistEditModeBar(
                             isRowLayout = true
                         )
                     } else {
+                        EditPlaylistButton(onClick = onShowEditDialog)
                         DeletePlaylistButton(onClick = onShowDeleteDialog)
                     }
                 }
