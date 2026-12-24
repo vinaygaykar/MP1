@@ -2,6 +2,7 @@ package io.github.vinaygaykar.mp1.ui.playlist
 
 import android.content.res.Configuration
 import android.net.Uri
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -10,6 +11,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.EaseOutCubic
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -22,7 +24,6 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -46,7 +47,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -81,7 +81,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -91,12 +90,14 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -135,10 +136,12 @@ import io.github.vinaygaykar.mp1.ui.nowplaying.CollapsibleBottomBar
 import io.github.vinaygaykar.mp1.ui.nowplaying.CollapsibleRightPaneBar
 import io.github.vinaygaykar.mp1.ui.theme.DynamicThemeHelper
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.ReorderableLazyListState
+import sh.calvin.reorderable.rememberReorderableLazyListState
 import kotlin.math.ceil
 
 private fun getDeterministicVibrantSeedColor(title: String): Color {
@@ -249,8 +252,6 @@ fun PlaylistDetailContent(
 
     var isEditMode by remember(initialIsEditMode) { mutableStateOf(initialIsEditMode) }
     var displaySongs by remember(songs) { mutableStateOf(songs) }
-    var draggedKey by remember { mutableStateOf<Any?>(null) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
 
     val selectedSongs = remember(multiSelectState.selectedSongIds, displaySongs) {
         displaySongs.filter { multiSelectState.selectedSongIds.contains(it.id) }
@@ -287,16 +288,7 @@ fun PlaylistDetailContent(
         }
     }
 
-    val moveSong: (Int, Int) -> Unit = remember(displaySongs) {
-        { fromIdx, toIdx ->
-            if (fromIdx in displaySongs.indices && toIdx in displaySongs.indices && fromIdx != toIdx) {
-                val mutable = displaySongs.toMutableList()
-                val item = mutable.removeAt(fromIdx)
-                mutable.add(toIdx, item)
-                displaySongs = mutable
-            }
-        }
-    }
+
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -412,6 +404,19 @@ fun PlaylistDetailContent(
         ) {
             val isPlayerActive = playbackState.trackTitle.isNotEmpty()
             val lazyListState = rememberLazyListState()
+            val reorderableState = rememberReorderableLazyListState(
+                lazyListState = lazyListState,
+                onMove = { from, to ->
+                    val fromIdx = displaySongs.indexOfFirst { it.id == from.key }
+                    val toIdx = displaySongs.indexOfFirst { it.id == to.key }
+                    if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx) {
+                        val mutable = displaySongs.toMutableList()
+                        val item = mutable.removeAt(fromIdx)
+                        mutable.add(toIdx, item)
+                        displaySongs = mutable
+                    }
+                }
+            )
 
             LaunchedEffect(playbackState.trackTitle) {
                 onMiniPlayerCollapseChange(false)
@@ -561,28 +566,12 @@ fun PlaylistDetailContent(
                                     } else {
                                         playlistSongItems(
                                             songs = displaySongs,
+                                            reorderableState = reorderableState,
                                             multiSelectState = multiSelectState,
                                             heroOverlayState = heroOverlayState,
                                             isEditMode = isEditMode,
-                                            draggedKey = draggedKey,
-                                            dragOffsetY = dragOffsetY,
-                                            lazyListState = lazyListState,
-                                            headerOffset = 1,
-                                            coroutineScope = coroutineScope,
                                             onSongClick = onSongClick,
                                             onReorderSongs = onReorderSongs,
-                                            onMoveSong = moveSong,
-                                            onDragStart = { key ->
-                                                draggedKey = key
-                                                dragOffsetY = 0f
-                                            },
-                                            onDragDelta = { delta ->
-                                                dragOffsetY += delta
-                                            },
-                                            onDragEnd = {
-                                                draggedKey = null
-                                                dragOffsetY = 0f
-                                            }
                                         )
                                     }
                                 }
@@ -684,28 +673,12 @@ fun PlaylistDetailContent(
                                             } else {
                                                 playlistSongItems(
                                                     songs = displaySongs,
+                                                    reorderableState = reorderableState,
                                                     multiSelectState = multiSelectState,
                                                     heroOverlayState = heroOverlayState,
                                                     isEditMode = isEditMode,
-                                                    draggedKey = draggedKey,
-                                                    dragOffsetY = dragOffsetY,
-                                                    lazyListState = lazyListState,
-                                                    headerOffset = 2,
-                                                    coroutineScope = coroutineScope,
                                                     onSongClick = onSongClick,
                                                     onReorderSongs = onReorderSongs,
-                                                    onMoveSong = moveSong,
-                                                    onDragStart = { key ->
-                                                        draggedKey = key
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDragDelta = { delta ->
-                                                        dragOffsetY += delta
-                                                    },
-                                                    onDragEnd = {
-                                                        draggedKey = null
-                                                        dragOffsetY = 0f
-                                                    }
                                                 )
                                             }
                                         }
@@ -774,28 +747,12 @@ fun PlaylistDetailContent(
                                             } else {
                                                 playlistSongItems(
                                                     songs = displaySongs,
+                                                    reorderableState = reorderableState,
                                                     multiSelectState = multiSelectState,
                                                     heroOverlayState = heroOverlayState,
                                                     isEditMode = isEditMode,
-                                                    draggedKey = draggedKey,
-                                                    dragOffsetY = dragOffsetY,
-                                                    lazyListState = lazyListState,
-                                                    headerOffset = 2,
-                                                    coroutineScope = coroutineScope,
                                                     onSongClick = onSongClick,
                                                     onReorderSongs = onReorderSongs,
-                                                    onMoveSong = moveSong,
-                                                    onDragStart = { key ->
-                                                        draggedKey = key
-                                                        dragOffsetY = 0f
-                                                    },
-                                                    onDragDelta = { delta ->
-                                                        dragOffsetY += delta
-                                                    },
-                                                    onDragEnd = {
-                                                        draggedKey = null
-                                                        dragOffsetY = 0f
-                                                    }
                                                 )
                                             }
                                         }
@@ -1452,108 +1409,61 @@ private fun PlaylistDialogs(
 
 private fun LazyListScope.playlistSongItems(
     songs: List<Song>,
+    reorderableState: ReorderableLazyListState,
     multiSelectState: MultiSelectState,
     heroOverlayState: SongHeroOverlayState,
     isEditMode: Boolean,
-    draggedKey: Any?,
-    dragOffsetY: Float,
-    lazyListState: LazyListState,
-    headerOffset: Int,
-    coroutineScope: CoroutineScope,
     onSongClick: (Song) -> Unit,
     onReorderSongs: (List<Song>) -> Unit,
-    onMoveSong: (Int, Int) -> Unit,
-    onDragStart: (Any) -> Unit,
-    onDragDelta: (Float) -> Unit,
-    onDragEnd: () -> Unit
 ) {
     items(songs, key = { it.id }) { song ->
-        val isSelected = multiSelectState.selectedSongIds.contains(song.id)
-        val isBeingDragged = draggedKey == song.id
-        SongListItem(
-            song = song,
-            onClick = {
-                if (multiSelectState.isSelectionMode) {
+        ReorderableItem(state = reorderableState, key = song.id) { isDragging ->
+            val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, label = "drag_elevation")
+            val view = LocalView.current
+            val isSelected = multiSelectState.selectedSongIds.contains(song.id)
+
+            SongListItem(
+                song = song,
+                onClick = {
+                    if (multiSelectState.isSelectionMode) {
+                        multiSelectState.toggle(song)
+                    } else if (!isEditMode) {
+                        onSongClick(song)
+                    }
+                },
+                isSelected = isSelected,
+                isSelectionMode = multiSelectState.isSelectionMode,
+                showTrackNumber = false,
+                trailingContent = if (isEditMode) SongListItemTrailingContent.DRAG_HANDLE else SongListItemTrailingContent.KEBAB_MENU,
+                dragModifier = Modifier.draggableHandle(
+                    onDragStarted = {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    },
+                    onDragStopped = {
+                        onReorderSongs(songs)
+                    }
+                ),
+                onLongClick = {
                     multiSelectState.toggle(song)
-                } else if (!isEditMode) {
-                    onSongClick(song)
-                }
-            },
-            isSelected = isSelected,
-            isSelectionMode = multiSelectState.isSelectionMode,
-            showTrackNumber = false,
-            trailingContent = if (isEditMode) SongListItemTrailingContent.DRAG_HANDLE else SongListItemTrailingContent.KEBAB_MENU,
-            onDragStart = {
-                onDragStart(song.id)
-            },
-            onDrag = { deltaY ->
-                onDragDelta(deltaY)
-                val layoutInfo = lazyListState.layoutInfo
-                val visibleItems = layoutInfo.visibleItemsInfo
-                val currentItemInfo = visibleItems.find { it.key == draggedKey }
-
-                if (currentItemInfo != null) {
-                    val threshold = currentItemInfo.size / 2f
-                    val currentIndex = visibleItems.indexOf(currentItemInfo)
-
-                    if (dragOffsetY > threshold && currentIndex < visibleItems.size - 1) {
-                        val targetItem = visibleItems[currentIndex + 1]
-                        val fromIdx = currentItemInfo.index - headerOffset
-                        val toIdx = targetItem.index - headerOffset
-                        if (fromIdx in songs.indices && toIdx in songs.indices) {
-                            onMoveSong(fromIdx, toIdx)
-                            onDragDelta(-currentItemInfo.size.toFloat())
-                        }
-                    } else if (dragOffsetY < -threshold && currentIndex > 0) {
-                        val targetItem = visibleItems[currentIndex - 1]
-                        val fromIdx = currentItemInfo.index - headerOffset
-                        val toIdx = targetItem.index - headerOffset
-                        if (fromIdx in songs.indices && toIdx in songs.indices) {
-                            onMoveSong(fromIdx, toIdx)
-                            onDragDelta(currentItemInfo.size.toFloat())
-                        }
+                },
+                onMoreClick = { offset, size ->
+                    if (!isEditMode) {
+                        heroOverlayState.show(song, offset, size)
                     }
-
-                    val viewportHeight = layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
-                    val topBounds = currentItemInfo.offset + dragOffsetY
-                    val bottomBounds = topBounds + currentItemInfo.size
-
-                    if (bottomBounds > viewportHeight - 50) {
-                        coroutineScope.launch { lazyListState.scrollBy(15f) }
-                    } else if (topBounds < 50) {
-                        coroutineScope.launch { lazyListState.scrollBy(-15f) }
-                    }
-                }
-            },
-            onDragEnd = {
-                onDragEnd()
-                onReorderSongs(songs)
-            },
-            onLongClick = {
-                multiSelectState.toggle(song)
-            },
-            onMoreClick = { offset, size ->
-                if (!isEditMode) {
-                    heroOverlayState.show(song, offset, size)
-                }
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .animateItem(
-                    fadeInSpec = tween(durationMillis = 200),
-                    fadeOutSpec = tween(durationMillis = 280),
-                    placementSpec = spring(
-                        dampingRatio = Spring.DampingRatioNoBouncy,
-                        stiffness = Spring.StiffnessMediumLow
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(elevation)
+                    .animateItem(
+                        fadeInSpec = tween(durationMillis = 200),
+                        fadeOutSpec = tween(durationMillis = 280),
+                        placementSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
                     )
-                )
-                .zIndex(if (isBeingDragged) 10f else 0f)
-                .graphicsLayer {
-                    translationY = if (isBeingDragged) dragOffsetY else 0f
-                    scaleX = if (isBeingDragged) 1.03f else 1f
-                    scaleY = if (isBeingDragged) 1.03f else 1f
-                }
-        )
+            )
+        }
     }
 }
 

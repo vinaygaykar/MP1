@@ -105,6 +105,9 @@ dependencies {
     // Haze for backdrop blur
     implementation(libs.haze)
 
+    // Reorderable for LazyColumn drag-and-drop
+    implementation(libs.reorderable)
+
     // Coil for image loading
     implementation("io.coil-kt:coil-compose:2.7.0")
 

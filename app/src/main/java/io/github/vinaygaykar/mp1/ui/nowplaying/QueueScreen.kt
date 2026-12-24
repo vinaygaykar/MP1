@@ -1,11 +1,13 @@
 package io.github.vinaygaykar.mp1.ui.nowplaying
 
 import android.content.res.Configuration
+import android.view.HapticFeedbackConstants
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -16,7 +18,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,7 +68,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -76,6 +76,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -83,12 +84,12 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import io.github.vinaygaykar.mp1.R
@@ -108,6 +109,8 @@ import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import sh.calvin.reorderable.ReorderableItem
+import sh.calvin.reorderable.rememberReorderableLazyListState
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -1017,9 +1020,8 @@ private fun QueueItemList(
         }
     } else {
         val lazyListState = rememberLazyListState()
-        var draggedKey by remember { mutableStateOf<String?>(null) }
-        var dragOffsetY by remember { mutableFloatStateOf(0f) }
         val coroutineScope = rememberCoroutineScope()
+        val view = LocalView.current
 
         var hasScrolledToInitialPosition by remember { mutableStateOf(false) }
 
@@ -1031,12 +1033,10 @@ private fun QueueItemList(
                         source: NestedScrollSource
                     ): Offset {
                         val delta = available.y
-                        if (draggedKey == null) {
-                            if (delta < -8f) {
-                                onTitleVisibilityChange(false)
-                            } else if (delta > 8f) {
-                                onTitleVisibilityChange(true)
-                            }
+                        if (delta < -8f) {
+                            onTitleVisibilityChange(false)
+                        } else if (delta > 8f) {
+                            onTitleVisibilityChange(true)
                         }
                         return Offset.Zero
                     }
@@ -1076,6 +1076,17 @@ private fun QueueItemList(
             }
         }
 
+        val reorderableState = rememberReorderableLazyListState(
+            lazyListState = lazyListState,
+            onMove = { from, to ->
+                val fromIdx = itemKeys.indexOf(from.key)
+                val toIdx = itemKeys.indexOf(to.key)
+                if (fromIdx != -1 && toIdx != -1 && fromIdx != toIdx && fromIdx in queueState.items.indices && toIdx in queueState.items.indices) {
+                    actions.moveQueueItem(fromIdx, toIdx)
+                }
+            }
+        )
+
         val isSelectionMode = selectedIndices.isNotEmpty()
 
         Box(
@@ -1110,117 +1121,73 @@ private fun QueueItemList(
                     key = { index, _ -> itemKeys.getOrElse(index) { "item_$index" } }
                 ) { index, item ->
                     val itemKey = itemKeys.getOrElse(index) { "item_$index" }
-                    val isCurrent = index == queueState.currentIndex
-                    val isSelected = selectedIndices.contains(index)
-                    val isBeingDragged = draggedKey == itemKey
-                    val isRemoving = animatingRemovedIndices.contains(index)
+                    ReorderableItem(state = reorderableState, key = itemKey) { isDragging ->
+                        val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, label = "queue_drag_elevation")
+                        val isCurrent = index == queueState.currentIndex
+                        val isSelected = selectedIndices.contains(index)
+                        val isRemoving = animatingRemovedIndices.contains(index)
 
-                    val animatedOffsetX by animateFloatAsState(
-                        targetValue = if (isRemoving) -1200f else 0f,
-                        animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
-                        label = "swipe_out_offset"
-                    )
+                        val animatedOffsetX by animateFloatAsState(
+                            targetValue = if (isRemoving) -1200f else 0f,
+                            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+                            label = "swipe_out_offset"
+                        )
 
-                    val animatedAlpha by animateFloatAsState(
-                        targetValue = if (isRemoving) 0f else 1f,
-                        animationSpec = tween(durationMillis = 220),
-                        label = "swipe_out_alpha"
-                    )
+                        val animatedAlpha by animateFloatAsState(
+                            targetValue = if (isRemoving) 0f else 1f,
+                            animationSpec = tween(durationMillis = 220),
+                            label = "swipe_out_alpha"
+                        )
 
-                    val containerColor by animateColorAsState(
-                        targetValue = when {
-                            isBeingDragged -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
-                            isSelected -> MaterialTheme.colorScheme.secondaryContainer
-                            isCurrent -> MaterialTheme.colorScheme.primaryContainer
-                            else -> Color.Transparent
-                        },
-                        label = "queue_item_bg"
-                    )
+                        val containerColor by animateColorAsState(
+                            targetValue = when {
+                                isDragging -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
+                                isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                                isCurrent -> MaterialTheme.colorScheme.primaryContainer
+                                else -> Color.Transparent
+                            },
+                            label = "queue_item_bg"
+                        )
 
-                    MediaItemListItem(
-                        mediaItem = item,
-                        onClick = {
-                            if (isSelectionMode) {
-                                onToggleSelection(index)
-                            } else {
-                                actions.onSkipToQueueItem(index)
-                            }
-                        },
-                        isSelected = isSelected,
-                        isSelectionMode = isSelectionMode,
-                        containerColor = containerColor,
-                        trailingContent = SongListItemTrailingContent.DRAG_HANDLE,
-                        onDragStart = {
-                            draggedKey = itemKey
-                            dragOffsetY = 0f
-                        },
-                        onDrag = { deltaY ->
-                            dragOffsetY += deltaY
-                            val layoutInfo = lazyListState.layoutInfo
-                            val visibleItems = layoutInfo.visibleItemsInfo
-                            val currentItemInfo = visibleItems.find { it.key == draggedKey }
-
-                            if (currentItemInfo != null) {
-                                val threshold = currentItemInfo.size / 2f
-                                val currentIndex = visibleItems.indexOf(currentItemInfo)
-
-                                if (dragOffsetY > threshold && currentIndex < visibleItems.size - 1) {
-                                    val targetItem = visibleItems[currentIndex + 1]
-                                    val fromIdx = currentItemInfo.index - headerOffset
-                                    val toIdx = targetItem.index - headerOffset
-                                    if (fromIdx in queueState.items.indices && toIdx in queueState.items.indices) {
-                                        actions.moveQueueItem(fromIdx, toIdx)
-                                        dragOffsetY -= currentItemInfo.size
-                                    }
-                                } else if (dragOffsetY < -threshold && currentIndex > 0) {
-                                    val targetItem = visibleItems[currentIndex - 1]
-                                    val fromIdx = currentItemInfo.index - headerOffset
-                                    val toIdx = targetItem.index - headerOffset
-                                    if (fromIdx in queueState.items.indices && toIdx in queueState.items.indices) {
-                                        actions.moveQueueItem(fromIdx, toIdx)
-                                        dragOffsetY += currentItemInfo.size
-                                    }
+                        MediaItemListItem(
+                            mediaItem = item,
+                            onClick = {
+                                if (isSelectionMode) {
+                                    onToggleSelection(index)
+                                } else {
+                                    actions.onSkipToQueueItem(index)
                                 }
-
-                                val viewportHeight =
-                                    layoutInfo.viewportEndOffset - layoutInfo.viewportStartOffset
-                                val topBounds = currentItemInfo.offset + dragOffsetY
-                                val bottomBounds = topBounds + currentItemInfo.size
-
-                                if (bottomBounds > viewportHeight - 50) {
-                                    coroutineScope.launch { lazyListState.scrollBy(15f) }
-                                } else if (topBounds < 50) {
-                                    coroutineScope.launch { lazyListState.scrollBy(-15f) }
+                            },
+                            isSelected = isSelected,
+                            isSelectionMode = isSelectionMode,
+                            containerColor = containerColor,
+                            trailingContent = SongListItemTrailingContent.DRAG_HANDLE,
+                            dragModifier = Modifier.draggableHandle(
+                                onDragStarted = {
+                                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                                 }
-                            }
-                        },
-                        onDragEnd = {
-                            draggedKey = null
-                            dragOffsetY = 0f
-                        },
-                        onLongClick = { onToggleSelection(index) },
-                        onSlideLeft = { actions.removeFromQueue(index) },
-                        slideLeftIcon = Icons.Rounded.DeleteOutline,
-                        slideLeftTargetColor = MaterialTheme.colorScheme.error,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .animateItem(
-                                fadeInSpec = tween(durationMillis = 200),
-                                fadeOutSpec = tween(durationMillis = 280),
-                                placementSpec = spring(
-                                    dampingRatio = Spring.DampingRatioNoBouncy,
-                                    stiffness = Spring.StiffnessMediumLow
+                            ),
+                            onLongClick = { onToggleSelection(index) },
+                            onSlideLeft = { actions.removeFromQueue(index) },
+                            slideLeftIcon = Icons.Rounded.DeleteOutline,
+                            slideLeftTargetColor = MaterialTheme.colorScheme.error,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(elevation)
+                                .animateItem(
+                                    fadeInSpec = tween(durationMillis = 200),
+                                    fadeOutSpec = tween(durationMillis = 280),
+                                    placementSpec = spring(
+                                        dampingRatio = Spring.DampingRatioNoBouncy,
+                                        stiffness = Spring.StiffnessMediumLow
+                                    )
                                 )
-                            )
-                            .zIndex(if (isBeingDragged) 10f else 0f)
-                            .graphicsLayer {
-                                translationX = if (isBeingDragged) 0f else animatedOffsetX
-                                translationY = if (isBeingDragged) dragOffsetY else 0f
-                                alpha = animatedAlpha
-                                scaleX = if (isBeingDragged) 1.03f else 1f
-                                scaleY = if (isBeingDragged) 1.03f else 1f
-                            }
-                    )
+                                .graphicsLayer {
+                                    translationX = if (isDragging) 0f else animatedOffsetX
+                                    alpha = animatedAlpha
+                                }
+                        )
+                    }
                 }
             }
 
