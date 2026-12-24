@@ -251,7 +251,13 @@ fun PlaylistDetailContent(
     val playlistSelectionState = rememberPlaylistSelectionState()
 
     var isEditMode by remember(initialIsEditMode) { mutableStateOf(initialIsEditMode) }
-    var displaySongs by remember(songs) { mutableStateOf(songs) }
+    var displaySongs by remember { mutableStateOf(songs) }
+
+    LaunchedEffect(songs, isEditMode) {
+        if (!isEditMode) {
+            displaySongs = songs
+        }
+    }
 
     val selectedSongs = remember(multiSelectState.selectedSongIds, displaySongs) {
         displaySongs.filter { multiSelectState.selectedSongIds.contains(it.id) }
@@ -1438,9 +1444,6 @@ private fun LazyListScope.playlistSongItems(
                 dragModifier = Modifier.draggableHandle(
                     onDragStarted = {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                    },
-                    onDragStopped = {
-                        onReorderSongs(songs)
                     }
                 ),
                 onLongClick = {
