@@ -38,70 +38,18 @@
 ## ✨ Features
 
 ### 🎵 Offline Playback & Curated Local Library
-Enjoy seamless, high-fidelity audio playback from your local device storage anytime without requiring an internet connection. MP.1 automatically scans your music collection and curates it into structured Album and Artist views, complete with dynamic metadata extraction to highlight featured artists and rich catalog navigation.
-
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="screenshots/MP1_screen-album.jpg" width="250" alt="Album detail view" /><br>
-      <sub><b>Album View</b></sub>
-    </td>
-    <td align="center">
-      <img src="screenshots/MP1_screen-artist.jpg" width="250" alt="Artist profile screen" /><br>
-      <sub><b>Artist View</b></sub>
-    </td>
-    <td align="center">
-      <img src="screenshots/MP1_screen-artist-featured-section.jpg" width="250" alt="Featured Artist section" /><br>
-      <sub><b>Featured Artists</b></sub>
-    </td>
-  </tr>
-</table>
-
----
+Enjoy audio playback from your local device storage anytime without requiring an internet connection. 
+Automatically scans your music collection and curates it into structured Album and Artist views. 
+Complete with dynamic metadata extraction to highlight featured artists and rich catalog navigation.
 
 ### 🔀 Queue & Playlist Management
-Stay in complete control of your playback sequence. Effortlessly create and manage custom playlists, reorder queue items on the fly with smooth drag-and-drop actions, and seamlessly switch between shuffle, repeat, and loop modes.
-
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="screenshots/MP1_screen-queue.jpg" width="250" alt="Playback queue interface" /><br>
-      <sub><b>Queue Management</b></sub>
-    </td>
-    <td align="center">
-      <img src="screenshots/MP1_screen-playlist.jpg" width="250" alt="Custom playlist screen" /><br>
-      <sub><b>Playlist Details</b></sub>
-    </td>
-  </tr>
-</table>
-
----
+Create and manage custom playlists, reorder queue items.
 
 ### 🎤 Synchronized & Static Lyrics
-Experience real-time scrolling karaoke-style lyrics powered by LRCLIB integration. Automatically fetch synchronized LRC tracks or search for static lyrics with customizable, clean typography for an engaging sing-along experience.
-
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="screenshots/MP1_screen-lyrics-2.jpg" width="250" alt="Full-screen synchronized lyrics view" /><br>
-      <sub><b>Synchronized Offline Lyrics</b></sub>
-    </td>
-  </tr>
-</table>
-
----
+Real-time scrolling karaoke-style lyrics powered by LRCLIB integration. Automatically fetch synchronized LRC tracks.
 
 ### ⏱️ Custom Sleep Timer
-Wind down peacefully without battery anxiety. Set precise sleep timers or choose to end playback at the end of the current track, allowing the player to safely pause audio after you fall asleep.
-
-<table align="center">
-  <tr>
-    <td align="center">
-      <img src="screenshots/MP1_screen-sleep-timer.jpg" width="250" alt="Sleep timer dialog" /><br>
-      <sub><b>Sleep Timer Dialog</b></sub>
-    </td>
-  </tr>
-</table>
+Set precise sleep timers or choose to end playback at the end of the current track.
 
 ---
 
