@@ -125,8 +125,7 @@ class PlaylistRepositoryImpl @Inject constructor(
                 position = index
             )
         }
-        playlistDao.clearPlaylistSongs(playlistId)
-        playlistDao.insertPlaylistSongs(entities)
+        playlistDao.updatePlaylistSongs(playlistId, entities)
     }
 
     override suspend fun importPlaylist(uri: Uri): Long {

@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import io.github.vinaygaykar.mp1.data.local.entities.PlaylistEntity
 import io.github.vinaygaykar.mp1.data.local.entities.PlaylistSongEntity
@@ -74,4 +75,10 @@ interface PlaylistDao {
 
     @Query("DELETE FROM playlist_songs WHERE playlistId = :playlistId")
     suspend fun clearPlaylistSongs(playlistId: Long)
+
+    @Transaction
+    suspend fun updatePlaylistSongs(playlistId: Long, playlistSongs: List<PlaylistSongEntity>) {
+        clearPlaylistSongs(playlistId)
+        insertPlaylistSongs(playlistSongs)
+    }
 }

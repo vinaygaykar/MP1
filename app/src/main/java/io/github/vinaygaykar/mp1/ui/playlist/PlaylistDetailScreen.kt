@@ -58,7 +58,6 @@ import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -84,6 +83,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -258,10 +258,8 @@ fun PlaylistDetailContent(
     var isEditMode by remember(initialIsEditMode) { mutableStateOf(initialIsEditMode) }
     var displaySongs by remember { mutableStateOf(songs) }
 
-    LaunchedEffect(songs, isEditMode) {
-        if (!isEditMode) {
-            displaySongs = songs
-        }
+    LaunchedEffect(songs) {
+        displaySongs = songs
     }
 
     val selectedSongs = remember(multiSelectState.selectedSongIds, displaySongs) {
@@ -396,7 +394,6 @@ fun PlaylistDetailContent(
         if (isEditingTitle) {
             isEditingTitle = false
         } else if (isEditMode) {
-            displaySongs = songs
             isEditMode = false
         } else {
             requestBack()
@@ -859,19 +856,11 @@ fun PlaylistDetailContent(
                     isEditMode = isEditMode,
                     isActionPopupOpen = multiSelectState.isActionPopupOpen,
                     onRequestBack = requestBack,
-                    onCancelEdit = {
-                        displaySongs = songs
+                    onDismissEditMode = {
                         isEditMode = false
                         isEditingTitle = false
                     },
-                    onSaveEdit = {
-                        onReorderSongs(displaySongs)
-                        if (isEditingTitle && editedTitle.isNotBlank() && editedTitle.trim() != displayPlaylistTitle) {
-                            onRenamePlaylist(editedTitle.trim())
-                        }
-                        isEditingTitle = false
-                        isEditMode = false
-                    },
+                    onDeleteClick = { showDeleteDialog = true },
                     onStartEdit = { isEditMode = true }
                 )
 
@@ -1213,8 +1202,8 @@ private fun PlaylistTopButtons(
     isEditMode: Boolean,
     isActionPopupOpen: Boolean,
     onRequestBack: () -> Unit,
-    onCancelEdit: () -> Unit,
-    onSaveEdit: () -> Unit,
+    onDismissEditMode: () -> Unit,
+    onDeleteClick: () -> Unit,
     onStartEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -1243,11 +1232,11 @@ private fun PlaylistTopButtons(
         ) { inEditMode ->
             if (inEditMode) {
                 FilledTonalIconButton(
-                    onClick = onCancelEdit
+                    onClick = onDismissEditMode
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
-                        contentDescription = "Cancel edit"
+                        contentDescription = "Close edit"
                     )
                 }
             } else {
@@ -1262,7 +1251,7 @@ private fun PlaylistTopButtons(
             }
         }
 
-        // Floating Edit / Save Button (Top Right)
+        // Floating Edit / Delete Button (Top Right)
         AnimatedContent(
             targetState = isEditMode,
             transitionSpec = {
@@ -1284,11 +1273,15 @@ private fun PlaylistTopButtons(
         ) { inEditMode ->
             if (inEditMode) {
                 FilledTonalIconButton(
-                    onClick = onSaveEdit
+                    onClick = onDeleteClick,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer,
+                        contentColor = MaterialTheme.colorScheme.onErrorContainer
+                    )
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Save,
-                        contentDescription = "Save"
+                        imageVector = Icons.Default.Delete,
+                        contentDescription = "Delete playlist"
                     )
                 }
             } else {
@@ -1432,6 +1425,8 @@ private fun LazyListScope.playlistSongItems(
             val elevation by animateDpAsState(if (isDragging) 8.dp else 0.dp, label = "drag_elevation")
             val view = LocalView.current
             val isSelected = multiSelectState.selectedSongIds.contains(song.id)
+            val currentSongs by rememberUpdatedState(songs)
+            val currentOnReorderSongs by rememberUpdatedState(onReorderSongs)
 
             SongListItem(
                 song = song,
@@ -1449,6 +1444,10 @@ private fun LazyListScope.playlistSongItems(
                 dragModifier = Modifier.draggableHandle(
                     onDragStarted = {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    },
+                    onDragStopped = {
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        currentOnReorderSongs(currentSongs)
                     }
                 ),
                 onLongClick = {
