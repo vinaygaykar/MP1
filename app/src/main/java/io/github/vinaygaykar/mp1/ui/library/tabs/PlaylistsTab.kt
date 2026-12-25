@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -27,16 +26,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FileDownload
@@ -48,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -56,6 +53,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.graphics.shapes.CornerRounding
+import androidx.graphics.shapes.RoundedPolygon
+import androidx.graphics.shapes.star
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.ui.components.EmptyState
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
@@ -65,6 +65,7 @@ import io.github.vinaygaykar.mp1.ui.components.computePlaylistCoverLayout
 import io.github.vinaygaykar.mp1.ui.components.playlistSharedElement
 import io.github.vinaygaykar.mp1.ui.components.utils.rememberWindowLayoutInfo
 import io.github.vinaygaykar.mp1.ui.theme.MusicPlayerTheme
+import io.github.vinaygaykar.mp1.ui.theme.RoundedPolygonShape
 
 private const val EMPTY_STATE_MESSAGE = "No Playlists found.\nCreate new or import."
 private val PLAYLIST_ERROR_FACES = listOf(
@@ -72,6 +73,15 @@ private val PLAYLIST_ERROR_FACES = listOf(
     "( •_•)-^",
     "(ノ ◑‿◑)ノ"
 )
+
+// 4-Side Cookie Shape using androidx.graphics.shapes.RoundedPolygon
+private val FourSideCookiePolygon = RoundedPolygon.star(
+    numVerticesPerRadius = 4,
+    innerRadius = 0.72f,
+    rounding = CornerRounding(radius = 0.28f, smoothing = 0.6f)
+)
+
+private val FourSideCookieShape: Shape = RoundedPolygonShape(FourSideCookiePolygon)
 
 @Composable
 fun PlaylistGrid(
@@ -142,12 +152,18 @@ fun PlaylistGrid(
             modifier = Modifier
                 .fillMaxSize()
                 .then(
-                    if (playlists.isNotEmpty() && nestedScrollConnection != null) {
+                    if (nestedScrollConnection != null) {
                         Modifier.nestedScroll(nestedScrollConnection)
                     } else Modifier
                 )
         ) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            // 24.dp Spacer above the list
+            item(span = { GridItemSpan(maxLineSpan) }, key = "top_spacer") {
+                Spacer(modifier = Modifier.height(24.dp))
+            }
+
+            // Always 1st item in the grid: Create new or Import playlist
+            item(key = "create_new_playlist") {
                 StaggeredItemWrapper(
                     index = 0,
                     modifier = animateModifier,
@@ -156,64 +172,10 @@ fun PlaylistGrid(
                     isSplashActive = isSplashActive,
                     isCategoryEntranceComplete = isCategoryEntranceComplete
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 12.dp, bottom = 12.dp),
-                        contentAlignment = Alignment.CenterEnd
-                    ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            // Import button (Secondary, Icon + Text, Fully pill-shaped)
-                            Surface(
-                                onClick = onImportClick,
-                                shape = CircleShape,
-                                color = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.height(52.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(start = 20.dp, end = 18.dp),
-                                    horizontalArrangement = Arrangement.Center,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.FileDownload,
-                                        contentDescription = "Import Playlist",
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Import",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-
-                            // New button (Primary, Icon only, Fully square-shaped)
-                            Surface(
-                                onClick = onCreateClick,
-                                shape = RoundedCornerShape(16.dp),
-                                color = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(52.dp)
-                            ) {
-                                Box(
-                                    contentAlignment = Alignment.Center,
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = "Create Playlist",
-                                        modifier = Modifier.size(26.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    CreateAndImportItemCard(
+                        onCreateClick = onCreateClick,
+                        onImportClick = onImportClick
+                    )
                 }
             }
 
@@ -252,6 +214,98 @@ fun PlaylistGrid(
                     faces = PLAYLIST_ERROR_FACES
                 )
             }
+        }
+    }
+}
+
+@Composable
+fun CreateAndImportItemCard(
+    onCreateClick: () -> Unit,
+    onImportClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { onCreateClick() }
+            .padding(12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+        ) {
+            // New Button (6-side cookie shape, 74% size, aligned bottom-start)
+            Surface(
+                onClick = onCreateClick,
+                shape = FourSideCookieShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxSize(0.74f)
+                    .align(Alignment.BottomStart)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Create Playlist",
+                        modifier = Modifier.size(32.dp)
+                    )
+                }
+            }
+
+            // Import Button (Plain Circle shape, 35% size, shifted inward closer to New icon)
+            Surface(
+                onClick = onImportClick,
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                shadowElevation = 0.dp,
+                tonalElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxSize(0.35f)
+                    .align(Alignment.TopEnd)
+                    .padding(top = 10.dp, end = 10.dp)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FileDownload,
+                        contentDescription = "Import Playlist",
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(48.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "New/Import",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
