@@ -51,6 +51,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
@@ -71,7 +72,6 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -91,14 +91,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -296,7 +301,8 @@ fun PlaylistDetailContent(
 
 
 
-    var showEditDialog by remember { mutableStateOf(false) }
+    var isEditingTitle by remember { mutableStateOf(false) }
+    var editedTitle by remember(displayPlaylistTitle) { mutableStateOf(displayPlaylistTitle) }
     var showDeleteDialog by remember { mutableStateOf(false) }
 
     val (isWideWindow, isCompactHeight) = rememberWindowLayoutInfo()
@@ -387,12 +393,19 @@ fun PlaylistDetailContent(
         }
     }
     BackHandler(enabled = !isClosing) {
-        if (isEditMode) {
+        if (isEditingTitle) {
+            isEditingTitle = false
+        } else if (isEditMode) {
             displaySongs = songs
             isEditMode = false
         } else {
             requestBack()
         }
+    }
+
+    val handleStartEditTitle: () -> Unit = {
+        editedTitle = displayPlaylistTitle
+        isEditingTitle = true
     }
 
     LaunchedEffect(heroOverlayState.isOpen, multiSelectState.isActionPopupOpen, isEditMode) {
@@ -410,6 +423,18 @@ fun PlaylistDetailContent(
         ) {
             val isPlayerActive = playbackState.trackTitle.isNotEmpty()
             val lazyListState = rememberLazyListState()
+
+            val handleSaveTitle = {
+                if (editedTitle.isNotBlank() && editedTitle.trim() != displayPlaylistTitle) {
+                    onRenamePlaylist(editedTitle.trim())
+                }
+                isEditingTitle = false
+            }
+
+            val handleCancelTitle = {
+                editedTitle = displayPlaylistTitle
+                isEditingTitle = false
+            }
             val reorderableState = rememberReorderableLazyListState(
                 lazyListState = lazyListState,
                 onMove = { from, to ->
@@ -533,25 +558,57 @@ fun PlaylistDetailContent(
                                             ) + fadeIn(animationSpec = tween(durationMillis = 350)),
                                             exit = fadeOut(animationSpec = tween(durationMillis = 150))
                                         ) {
-                                            AutoResizedText(
-                                                text = displayPlaylistTitle,
-                                                style = MaterialTheme.typography.headlineSmall,
-                                                maxLines = 3,
-                                                minFontSize = 20.sp,
-                                                maxFontSize = 40.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                color = MaterialTheme.colorScheme.primary,
-                                                textAlign = TextAlign.Start,
-                                                overflow = TextOverflow.Ellipsis,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(
-                                                        start = 16.dp,
-                                                        end = 16.dp,
-                                                        top = 8.dp,
-                                                        bottom = 4.dp
+                                            if (isEditingTitle) {
+                                                InlineTitleEditField(
+                                                    value = editedTitle,
+                                                    onValueChange = { editedTitle = it },
+                                                    onSave = handleSaveTitle,
+                                                    onCancel = handleCancelTitle,
+                                                    textAlign = TextAlign.Start,
+                                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                                                )
+                                            } else {
+                                                Column(
+                                                    horizontalAlignment = Alignment.Start,
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 4.dp)
+                                                ) {
+                                                    AutoResizedText(
+                                                        text = displayPlaylistTitle,
+                                                        style = MaterialTheme.typography.headlineSmall,
+                                                        maxLines = 3,
+                                                        minFontSize = 20.sp,
+                                                        maxFontSize = 40.sp,
+                                                        fontWeight = FontWeight.Bold,
+                                                        color = MaterialTheme.colorScheme.primary,
+                                                        textAlign = TextAlign.Start,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                        modifier = Modifier.fillMaxWidth()
                                                     )
-                                            )
+                                                    if (isEditMode) {
+                                                        Spacer(modifier = Modifier.height(4.dp))
+                                                        FilledTonalButton(
+                                                            onClick = handleStartEditTitle,
+                                                            shape = RoundedCornerShape(20.dp),
+                                                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                                            modifier = Modifier.height(36.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = Icons.Default.Edit,
+                                                                contentDescription = null,
+                                                                modifier = Modifier.size(16.dp)
+                                                            )
+                                                            Spacer(modifier = Modifier.width(6.dp))
+                                                            Text(
+                                                                text = "Edit",
+                                                                style = MaterialTheme.typography.labelMedium,
+                                                                fontWeight = FontWeight.SemiBold
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
                                         }
 
                                         if (displaySongs.isNotEmpty()) {
@@ -591,7 +648,6 @@ fun PlaylistDetailContent(
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
                             onDismissEditMode = { isEditMode = false },
-                            onShowEditDialog = { showEditDialog = true },
                             onShowDeleteDialog = { showDeleteDialog = true },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
@@ -641,6 +697,13 @@ fun PlaylistDetailContent(
                                                 hasSongs = displaySongs.isNotEmpty(),
                                                 waveValue = wave.value,
                                                 isTextVisible = isTextVisible,
+                                                isEditMode = isEditMode,
+                                                isEditingTitle = isEditingTitle,
+                                                editedTitle = editedTitle,
+                                                onEditedTitleChange = { editedTitle = it },
+                                                onStartEditTitle = handleStartEditTitle,
+                                                onSaveTitle = handleSaveTitle,
+                                                onCancelTitle = handleCancelTitle,
                                                 modifier = Modifier.fillMaxWidth()
                                             )
                                         }
@@ -715,6 +778,13 @@ fun PlaylistDetailContent(
                                                 hasSongs = displaySongs.isNotEmpty(),
                                                 waveValue = wave.value,
                                                 isTextVisible = isTextVisible,
+                                                isEditMode = isEditMode,
+                                                isEditingTitle = isEditingTitle,
+                                                editedTitle = editedTitle,
+                                                onEditedTitleChange = { editedTitle = it },
+                                                onStartEditTitle = handleStartEditTitle,
+                                                onSaveTitle = handleSaveTitle,
+                                                onCancelTitle = handleCancelTitle,
                                                 modifier = Modifier.fillMaxWidth()
                                             )
                                         }
@@ -774,7 +844,6 @@ fun PlaylistDetailContent(
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
                             onDismissEditMode = { isEditMode = false },
-                            onShowEditDialog = { showEditDialog = true },
                             onShowDeleteDialog = { showDeleteDialog = true },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
@@ -793,20 +862,22 @@ fun PlaylistDetailContent(
                     onCancelEdit = {
                         displaySongs = songs
                         isEditMode = false
+                        isEditingTitle = false
                     },
                     onSaveEdit = {
                         onReorderSongs(displaySongs)
+                        if (isEditingTitle && editedTitle.isNotBlank() && editedTitle.trim() != displayPlaylistTitle) {
+                            onRenamePlaylist(editedTitle.trim())
+                        }
+                        isEditingTitle = false
                         isEditMode = false
                     },
                     onStartEdit = { isEditMode = true }
                 )
 
                 PlaylistDialogs(
-                    showEditDialog = showEditDialog,
                     showDeleteDialog = showDeleteDialog,
                     playlistTitle = displayPlaylistTitle,
-                    onDismissEdit = { showEditDialog = false },
-                    onSaveRename = { newName -> onRenamePlaylist(newName) },
                     onDismissDelete = { showDeleteDialog = false },
                     onConfirmDelete = { onDeletePlaylist() }
                 )
@@ -1083,57 +1154,7 @@ private fun MultiSelectActionButtons(
     }
 }
 
-@Composable
-private fun EditPlaylistIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier.size(48.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Default.Edit,
-            contentDescription = "Edit playlist name",
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
 
-@Composable
-private fun EditPlaylistButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier
-            .wrapContentWidth()
-            .height(48.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Default.Edit,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "Edit name",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
 
 @Composable
 private fun DeletePlaylistIconButton(
@@ -1291,7 +1312,6 @@ private fun PlaylistEditModeBar(
     isMultiSelecting: Boolean,
     selectedSongsCount: Int,
     onDismissEditMode: () -> Unit,
-    onShowEditDialog: () -> Unit,
     onShowDeleteDialog: () -> Unit,
     onSelectAllToggle: () -> Unit,
     onRemoveFromPlaylist: () -> Unit,
@@ -1317,7 +1337,6 @@ private fun PlaylistEditModeBar(
                     if (isMultiSelecting) {
                         SelectAllButton(onSelectAll = onSelectAllToggle)
                     } else {
-                        EditPlaylistIconButton(onClick = onShowEditDialog)
                         DeletePlaylistIconButton(onClick = onShowDeleteDialog)
                     }
                 },
@@ -1330,7 +1349,6 @@ private fun PlaylistEditModeBar(
                             isRowLayout = false
                         )
                     } else {
-                        EditPlaylistButton(onClick = onShowEditDialog)
                         DeletePlaylistButton(onClick = onShowDeleteDialog)
                     }
                 }
@@ -1353,7 +1371,6 @@ private fun PlaylistEditModeBar(
                             SelectAllButton(onSelectAll = onSelectAllToggle)
                         }
                     } else {
-                        EditPlaylistIconButton(onClick = onShowEditDialog)
                         DeletePlaylistIconButton(onClick = onShowDeleteDialog)
                     }
                 },
@@ -1377,7 +1394,6 @@ private fun PlaylistEditModeBar(
                             isRowLayout = true
                         )
                     } else {
-                        EditPlaylistButton(onClick = onShowEditDialog)
                         DeletePlaylistButton(onClick = onShowDeleteDialog)
                     }
                 }
@@ -1388,22 +1404,11 @@ private fun PlaylistEditModeBar(
 
 @Composable
 private fun PlaylistDialogs(
-    showEditDialog: Boolean,
     showDeleteDialog: Boolean,
     playlistTitle: String,
-    onDismissEdit: () -> Unit,
-    onSaveRename: (String) -> Unit,
     onDismissDelete: () -> Unit,
     onConfirmDelete: () -> Unit
 ) {
-    if (showEditDialog) {
-        EditPlaylistDialog(
-            initialName = playlistTitle,
-            onDismiss = onDismissEdit,
-            onSave = onSaveRename
-        )
-    }
-
     if (showDeleteDialog) {
         DeletePlaylistConfirmDialog(
             playlistName = playlistTitle,
@@ -1509,6 +1514,13 @@ private fun PlaylistHeaderPane(
     hasSongs: Boolean,
     waveValue: Float,
     isTextVisible: Boolean,
+    isEditMode: Boolean = false,
+    isEditingTitle: Boolean = false,
+    editedTitle: String = "",
+    onEditedTitleChange: (String) -> Unit = {},
+    onStartEditTitle: () -> Unit = {},
+    onSaveTitle: () -> Unit = {},
+    onCancelTitle: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -1531,20 +1543,56 @@ private fun PlaylistHeaderPane(
             ) + fadeIn(animationSpec = tween(durationMillis = 350)),
             exit = fadeOut(animationSpec = tween(durationMillis = 150))
         ) {
-            AutoResizedText(
-                text = displayPlaylistTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 3,
-                minFontSize = 20.sp,
-                maxFontSize = 40.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            )
+            if (isEditingTitle) {
+                InlineTitleEditField(
+                    value = editedTitle,
+                    onValueChange = onEditedTitleChange,
+                    onSave = onSaveTitle,
+                    onCancel = onCancelTitle,
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AutoResizedText(
+                        text = displayPlaylistTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 3,
+                        minFontSize = 20.sp,
+                        maxFontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                    )
+                    if (isEditMode) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        FilledTonalButton(
+                            onClick = onStartEditTitle,
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Edit",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1557,6 +1605,13 @@ private fun PlaylistCompactHeaderPane(
     hasSongs: Boolean,
     waveValue: Float,
     isTextVisible: Boolean,
+    isEditMode: Boolean = false,
+    isEditingTitle: Boolean = false,
+    editedTitle: String = "",
+    onEditedTitleChange: (String) -> Unit = {},
+    onStartEditTitle: () -> Unit = {},
+    onSaveTitle: () -> Unit = {},
+    onCancelTitle: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -1587,20 +1642,56 @@ private fun PlaylistCompactHeaderPane(
             ) + fadeIn(animationSpec = tween(durationMillis = 350)),
             exit = fadeOut(animationSpec = tween(durationMillis = 150))
         ) {
-            AutoResizedText(
-                text = displayPlaylistTitle,
-                style = MaterialTheme.typography.headlineSmall,
-                maxLines = 3,
-                minFontSize = 20.sp,
-                maxFontSize = 36.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                textAlign = TextAlign.Center,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 16.dp)
-            )
+            if (isEditingTitle) {
+                InlineTitleEditField(
+                    value = editedTitle,
+                    onValueChange = onEditedTitleChange,
+                    onSave = onSaveTitle,
+                    onCancel = onCancelTitle,
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    AutoResizedText(
+                        text = displayPlaylistTitle,
+                        style = MaterialTheme.typography.headlineSmall,
+                        maxLines = 3,
+                        minFontSize = 20.sp,
+                        maxFontSize = 36.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                    )
+                    if (isEditMode) {
+                        Spacer(modifier = Modifier.height(4.dp))
+                        FilledTonalButton(
+                            onClick = onStartEditTitle,
+                            shape = RoundedCornerShape(20.dp),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = "Edit",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1644,49 +1735,74 @@ private fun Modifier.staggeredSlideIn(
 }
 
 @Composable
-private fun EditPlaylistDialog(
-    initialName: String,
-    onDismiss: () -> Unit,
-    onSave: (String) -> Unit
+private fun InlineTitleEditField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onSave: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+    textAlign: TextAlign = TextAlign.Center
 ) {
-    var playlistName by remember(initialName) { mutableStateOf(initialName) }
+    val focusRequester = remember { FocusRequester() }
+    var textFieldValue by remember(value) {
+        mutableStateOf(
+            TextFieldValue(
+                text = value,
+                selection = TextRange(value.length)
+            )
+        )
+    }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "Edit Playlist Name",
-                style = MaterialTheme.typography.titleLarge
-            )
-        },
-        text = {
-            OutlinedTextField(
-                value = playlistName,
-                onValueChange = { playlistName = it },
-                label = { Text("Playlist Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-        },
-        confirmButton = {
+    LaunchedEffect(Unit) {
+        focusRequester.requestFocus()
+    }
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        BasicTextField(
+            value = textFieldValue,
+            onValueChange = { newValue ->
+                textFieldValue = newValue
+                onValueChange(newValue.text)
+            },
+            singleLine = false,
+            maxLines = 3,
+            textStyle = MaterialTheme.typography.headlineSmall.copy(
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = textAlign
+            ),
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp)
+                .focusRequester(focusRequester)
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             TextButton(
-                onClick = {
-                    if (playlistName.isNotBlank()) {
-                        onSave(playlistName.trim())
-                        onDismiss()
-                    }
-                },
-                enabled = playlistName.isNotBlank() && playlistName.trim() != initialName
+                onClick = onCancel,
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text("Cancel")
+            }
+            Button(
+                onClick = onSave,
+                enabled = textFieldValue.text.isNotBlank(),
+                shape = RoundedCornerShape(20.dp)
             ) {
                 Text("Save")
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -1932,4 +2048,24 @@ private fun PlaylistDetailScreenEditModePreview() {
         }
     }
 }
+
+// -----------------------------------------------------------------------------
+// PREVIEW CATEGORY 6: Playlist Detail Screen - Inline Title Edit Field
+// -----------------------------------------------------------------------------
+
+@Preview(name = "Inline Title Edit Field", showBackground = true)
+@Composable
+private fun PlaylistDetailScreenInlineTitleEditPreview() {
+    MusicPlayerTheme(dynamicColor = false) {
+        Surface(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
+            InlineTitleEditField(
+                value = "Favorites",
+                onValueChange = {},
+                onSave = {},
+                onCancel = {}
+            )
+        }
+    }
+}
+
 
