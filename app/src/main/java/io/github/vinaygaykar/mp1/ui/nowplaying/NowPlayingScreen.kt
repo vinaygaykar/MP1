@@ -287,11 +287,15 @@ fun NowPlayingScreen(
 
         var isScrubbingActive by remember { mutableStateOf(false) }
 
-        LaunchedEffect(state.isDraggingScrub) {
-            if (state.isDraggingScrub) {
+        LaunchedEffect(state.isDraggingScrub, state.isWaveformTouchActive) {
+            if (state.isDraggingScrub || state.isWaveformTouchActive) {
+                state.isWaveformExpandedByTouch = true
                 isScrubbingActive = true
-            } else {
+            } else if (state.isWaveformExpandedByTouch) {
                 delay(1200L)
+                state.isWaveformExpandedByTouch = false
+                isScrubbingActive = false
+            } else {
                 isScrubbingActive = false
             }
         }
@@ -861,6 +865,8 @@ private fun NowPlayingPortraitContent(
                 progress = controlsAlpha,
                 energy = currentEnergy,
                 energyDelta = currentEnergyDelta,
+                onExpandSeekBarStart = { state.isWaveformTouchActive = true },
+                onExpandSeekBarEnd = { state.isWaveformTouchActive = false },
                 onSeekStart = onSeekStart,
                 onSeek = onSeek,
                 onSeekEnd = onSeekEnd,
@@ -999,6 +1005,8 @@ private fun NowPlayingLandscapeContent(
                         energyDelta = currentEnergyDelta,
                         waveCycles = landscapeWaveCycles,
                         contentAlignment = Alignment.CenterStart,
+                        onExpandSeekBarStart = { state.isWaveformTouchActive = true },
+                        onExpandSeekBarEnd = { state.isWaveformTouchActive = false },
                         onSeekStart = onSeekStart,
                         onSeek = onSeek,
                         onSeekEnd = onSeekEnd,

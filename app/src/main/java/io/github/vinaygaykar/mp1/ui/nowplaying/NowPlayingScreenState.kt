@@ -184,6 +184,8 @@ class NowPlayingScreenState(
     var nextArtworkUri by mutableStateOf<Uri?>(null)
 
     var isDraggingScrub by mutableStateOf(false)
+    var isWaveformTouchActive by mutableStateOf(false)
+    var isWaveformExpandedByTouch by mutableStateOf(false)
     var wasPlayingOnDragStart by mutableStateOf(false)
     var isDraggingArtwork by mutableStateOf(false)
     var draggedPosition by mutableLongStateOf(0L)

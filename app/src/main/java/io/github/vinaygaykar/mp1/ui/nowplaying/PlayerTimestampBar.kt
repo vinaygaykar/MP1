@@ -13,6 +13,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -44,6 +46,8 @@ fun PlayerTimestampBar(
     waveCycles: Float = DEFAULT_WAVE_CYCLES,
     minBarWidth: Dp = 140.dp,
     contentAlignment: Alignment = Alignment.Center,
+    onExpandSeekBarStart: (() -> Unit)? = null,
+    onExpandSeekBarEnd: (() -> Unit)? = null,
     onSeekStart: (() -> Unit)? = null,
     onSeek: ((Long) -> Unit)? = null,
     onSeekEnd: ((Long) -> Unit)? = null
@@ -71,6 +75,13 @@ fun PlayerTimestampBar(
         }
 
         val finalBarWidth = lerp(baseBarWidth, maxScreenWidth, scrubFactor)
+
+        val currentOnExpandSeekBarStart by rememberUpdatedState(onExpandSeekBarStart)
+        val currentOnExpandSeekBarEnd by rememberUpdatedState(onExpandSeekBarEnd)
+        val currentOnSeekStart by rememberUpdatedState(onSeekStart)
+        val currentOnSeek by rememberUpdatedState(onSeek)
+        val currentOnSeekEnd by rememberUpdatedState(onSeekEnd)
+        val currentScrubFactor by rememberUpdatedState(scrubFactor)
 
         Row(
             modifier = Modifier
@@ -101,34 +112,53 @@ fun PlayerTimestampBar(
                     .weight(1f)
                     .padding(horizontal = 12.dp)
                     .then(
-                        if (durationMs > 0 && (onSeekStart != null || onSeek != null || onSeekEnd != null)) {
+                        if (durationMs > 0 && (onSeekStart != null || onSeek != null || onSeekEnd != null || onExpandSeekBarStart != null)) {
                             Modifier.pointerInput(durationMs) {
                                 awaitPointerEventScope {
                                     while (true) {
                                         val down = awaitFirstDown(requireUnconsumed = false)
                                         val width = size.width.toFloat()
                                         if (width <= 0f) continue
-                                        val startX = down.position.x.coerceIn(0f, width)
-                                        val startPosMs = ((startX / width) * durationMs).toLong().coerceIn(0L, durationMs)
 
-                                        onSeekStart?.invoke()
-                                        onSeek?.invoke(startPosMs)
-                                        down.consume()
+                                        val isWaveformTap = currentScrubFactor < 0.5f
+                                        if (isWaveformTap) {
+                                            currentOnExpandSeekBarStart?.invoke()
+                                            down.consume()
 
-                                        val pointerId = down.id
-                                        while (true) {
-                                            val event = awaitPointerEvent()
-                                            val change = event.changes.firstOrNull { it.id == pointerId } ?: break
-                                            if (change.pressed) {
-                                                val currentX = change.position.x.coerceIn(0f, width)
-                                                val currentPosMs = ((currentX / width) * durationMs).toLong().coerceIn(0L, durationMs)
-                                                onSeek?.invoke(currentPosMs)
-                                                change.consume()
-                                            } else {
-                                                val finalX = change.position.x.coerceIn(0f, width)
-                                                val finalPosMs = ((finalX / width) * durationMs).toLong().coerceIn(0L, durationMs)
-                                                onSeekEnd?.invoke(finalPosMs)
-                                                break
+                                            val pointerId = down.id
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                                if (change.pressed) {
+                                                    change.consume()
+                                                } else {
+                                                    currentOnExpandSeekBarEnd?.invoke()
+                                                    break
+                                                }
+                                            }
+                                        } else {
+                                            val startX = down.position.x.coerceIn(0f, width)
+                                            val startPosMs = ((startX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+
+                                            currentOnSeekStart?.invoke()
+                                            currentOnSeek?.invoke(startPosMs)
+                                            down.consume()
+
+                                            val pointerId = down.id
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == pointerId } ?: break
+                                                if (change.pressed) {
+                                                    val currentX = change.position.x.coerceIn(0f, width)
+                                                    val currentPosMs = ((currentX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+                                                    currentOnSeek?.invoke(currentPosMs)
+                                                    change.consume()
+                                                } else {
+                                                    val finalX = change.position.x.coerceIn(0f, width)
+                                                    val finalPosMs = ((finalX / width) * durationMs).toLong().coerceIn(0L, durationMs)
+                                                    currentOnSeekEnd?.invoke(finalPosMs)
+                                                    break
+                                                }
                                             }
                                         }
                                     }
