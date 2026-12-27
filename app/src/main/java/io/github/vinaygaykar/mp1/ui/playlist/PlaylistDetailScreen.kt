@@ -1015,8 +1015,8 @@ private fun MultiSelectActionButtons(
                     .height(56.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 ),
                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
@@ -1072,8 +1072,8 @@ private fun MultiSelectActionButtons(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
                 Icon(
@@ -1237,9 +1237,7 @@ private fun PlaylistEditModeBar(
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 collapsedContent = {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(end = 56.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1251,7 +1249,7 @@ private fun PlaylistEditModeBar(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(end = 56.dp),
+                            .padding(end = 60.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -1317,6 +1315,7 @@ private fun LazyListScope.playlistSongItems(
                 isSelected = isSelected,
                 isSelectionMode = multiSelectState.isSelectionMode,
                 showTrackNumber = false,
+                containerColor = if (isSelected) MaterialTheme.colorScheme.tertiaryContainer else if (isDragging) MaterialTheme.colorScheme.background else Color.Transparent,
                 trailingContent = if (isEditMode) SongListItemTrailingContent.DRAG_HANDLE else SongListItemTrailingContent.KEBAB_MENU,
                 dragModifier = Modifier.draggableHandle(
                     onDragStarted = {
