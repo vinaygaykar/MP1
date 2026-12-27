@@ -47,7 +47,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
-import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.SelectAll
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -331,6 +330,7 @@ private fun QueueBottomBar(
     CollapsibleBottomBar(
         isExpanded = isExpanded,
         onKebabClick = onKebabClick,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier,
         collapsedContent = {
             if (isSelectionMode) {
@@ -349,34 +349,34 @@ private fun QueueBottomBar(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     FilledTonalIconButton(
-                        onClick = onShuffleToggle,
-                        enabled = isShuffleEnabled,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FilledTonalIconButton(
                         onClick = onTimerClick,
                         modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Timer,
                             contentDescription = "Sleep Timer",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onShuffleToggle,
+                        enabled = isShuffleEnabled,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -396,31 +396,6 @@ private fun QueueBottomBar(
                 )
             } else {
                 FilledTonalButton(
-                    onClick = onShuffleToggle,
-                    enabled = isShuffleEnabled,
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                FilledTonalButton(
                     onClick = {
                         onTimerClick()
                         onKebabClick()
@@ -430,8 +405,8 @@ private fun QueueBottomBar(
                         .height(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -442,6 +417,31 @@ private fun QueueBottomBar(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isTimerActive) "Sleep Timer On" else "Sleep Timer",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -494,7 +494,7 @@ private fun SelectedCountLabel(
             count = count,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.tertiary
         )
         if (showSubtext) {
             Text(
@@ -517,8 +517,8 @@ private fun SelectAllButton(
         modifier = modifier.size(48.dp),
         shape = CircleShape,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         )
     ) {
         Icon(
@@ -526,38 +526,6 @@ private fun SelectAllButton(
             contentDescription = "Select All",
             modifier = Modifier.size(24.dp)
         )
-    }
-}
-
-@Composable
-private fun SelectAllAndKebabButtons(
-    onSelectAll: () -> Unit,
-    onKebabClick: () -> Unit,
-    isExpanded: Boolean = false
-) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        SelectAllButton(onSelectAll = onSelectAll)
-
-        if (!isExpanded) {
-            FilledTonalIconButton(
-                onClick = onKebabClick,
-                modifier = Modifier.size(48.dp),
-                shape = CircleShape,
-                colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.Default.MoreHoriz,
-                    contentDescription = "More Options",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
     }
 }
 
@@ -613,8 +581,8 @@ private fun MultiSelectActionButtons(
                         .height(56.dp),
                     shape = RoundedCornerShape(28.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
@@ -643,8 +611,8 @@ private fun MultiSelectActionButtons(
                     .height(64.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
                 )
             ) {
                 Icon(
@@ -697,8 +665,8 @@ private fun MultiSelectActionButtons(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 )
             ) {
                 Icon(
@@ -721,8 +689,8 @@ private fun MultiSelectActionButtons(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.tertiary,
+                    contentColor = MaterialTheme.colorScheme.onTertiary
                 )
             ) {
                 Icon(
@@ -759,7 +727,7 @@ private fun QueueMultiSelectBottomBarContent(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             SelectedCountLabel(count = selectedItems.size)
-            SelectAllAndKebabButtons(onSelectAll = onSelectAll, onKebabClick = onKebabClick)
+            SelectAllButton(onSelectAll = onSelectAll)
         }
     } else {
         Column(
@@ -772,12 +740,8 @@ private fun QueueMultiSelectBottomBarContent(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 SelectedCountLabel(count = selectedItems.size, showSubtext = true)
-                Box(modifier = Modifier.padding(end = 56.dp)) {
-                    SelectAllAndKebabButtons(
-                        onSelectAll = onSelectAll,
-                        onKebabClick = onKebabClick,
-                        isExpanded = true
-                    )
+                Box(modifier = Modifier.padding(end = 60.dp)) {
+                    SelectAllButton(onSelectAll = onSelectAll)
                 }
             }
 
@@ -1141,8 +1105,8 @@ private fun QueueItemList(
 
                         val containerColor by animateColorAsState(
                             targetValue = when {
-                                isDragging -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.9f)
-                                isSelected -> MaterialTheme.colorScheme.secondaryContainer
+                                isSelected -> MaterialTheme.colorScheme.tertiaryContainer
+                                isDragging -> MaterialTheme.colorScheme.background
                                 isCurrent -> MaterialTheme.colorScheme.primaryContainer
                                 else -> Color.Transparent
                             },
@@ -1553,6 +1517,7 @@ private fun QueueRightPaneBar(
         isExpanded = isExpanded,
         onKebabClick = onKebabClick,
         onDismiss = onDismiss,
+        containerColor = MaterialTheme.colorScheme.surface,
         modifier = modifier,
         collapsedContent = {
             if (isSelectionMode) {
@@ -1571,34 +1536,34 @@ private fun QueueRightPaneBar(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     FilledTonalIconButton(
-                        onClick = onShuffleToggle,
-                        enabled = isShuffleEnabled,
-                        modifier = Modifier.size(48.dp),
-                        shape = CircleShape,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                    ) {
-                        Icon(
-                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-
-                    FilledTonalIconButton(
                         onClick = onTimerClick,
                         modifier = Modifier.size(48.dp),
                         shape = CircleShape,
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            containerColor = if (isTimerActive) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = if (isTimerActive) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
                         )
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Timer,
                             contentDescription = "Sleep Timer",
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+
+                    FilledTonalIconButton(
+                        onClick = onShuffleToggle,
+                        enabled = isShuffleEnabled,
+                        modifier = Modifier.size(48.dp),
+                        shape = CircleShape,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = if (isShuffleOn) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+                    ) {
+                        Icon(
+                            painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                            contentDescription = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                             modifier = Modifier.size(24.dp)
                         )
                     }
@@ -1618,31 +1583,6 @@ private fun QueueRightPaneBar(
                 )
             } else {
                 FilledTonalButton(
-                    onClick = onShuffleToggle,
-                    enabled = isShuffleEnabled,
-                    modifier = Modifier
-                        .wrapContentWidth()
-                        .height(48.dp),
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSecondaryContainer
-                    )
-                ) {
-                    Icon(
-                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                FilledTonalButton(
                     onClick = {
                         onTimerClick()
                         onKebabClick()
@@ -1652,8 +1592,8 @@ private fun QueueRightPaneBar(
                         .height(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = if (isTimerActive) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = if (isTimerActive) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -1664,6 +1604,31 @@ private fun QueueRightPaneBar(
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
                         text = if (isTimerActive) "Sleep Timer On" else "Sleep Timer",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                FilledTonalButton(
+                    onClick = onShuffleToggle,
+                    enabled = isShuffleEnabled,
+                    modifier = Modifier
+                        .wrapContentWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = ButtonDefaults.filledTonalButtonColors(
+                        containerColor = if (isShuffleOn) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = if (isShuffleOn) MaterialTheme.colorScheme.onTertiary else MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                ) {
+                    Icon(
+                        painter = painterResource(if (isShuffleOn) R.drawable.ic_shuffle_on else R.drawable.ic_shuffle_off),
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = if (isShuffleOn) "Shuffle On" else "Shuffle Off",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1719,12 +1684,7 @@ private fun QueueMultiSelectRightPaneContent(
             modifier = modifier.wrapContentWidth()
         ) {
             SelectedCountLabel(count = selectedItems.size)
-
-            SelectAllAndKebabButtons(
-                onSelectAll = onSelectAll,
-                onKebabClick = onKebabClick,
-                isExpanded = false
-            )
+            SelectAllButton(onSelectAll = onSelectAll)
         }
     } else {
         Column(
@@ -1746,11 +1706,7 @@ private fun QueueMultiSelectRightPaneContent(
             )
 
             Box(modifier = Modifier.padding(bottom = 44.dp)) {
-                SelectAllAndKebabButtons(
-                    onSelectAll = onSelectAll,
-                    onKebabClick = onKebabClick,
-                    isExpanded = true
-                )
+                SelectAllButton(onSelectAll = onSelectAll)
             }
         }
     }

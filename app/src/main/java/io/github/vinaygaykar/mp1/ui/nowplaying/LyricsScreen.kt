@@ -49,7 +49,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloseFullscreen
-import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.OpenInFull
@@ -269,8 +268,8 @@ private fun DismissIconButton(
         modifier = modifier.size(32.dp),
         shape = CircleShape,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.08f),
-            contentColor = MaterialTheme.colorScheme.primary
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         )
     ) {
         Icon(
@@ -699,102 +698,50 @@ private fun LyricsBodyContent(
 
 @Composable
 private fun LyricsSaveOfflineButton(
-    lyricsState: LyricsUiState,
     onSaveLyrics: () -> Unit,
     modifier: Modifier = Modifier,
     iconOnly: Boolean = false
 ) {
-    if (lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()) {
-        if (lyricsState.isLocal) {
-            if (iconOnly) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = modifier.size(48.dp)
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = "Offline",
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(24.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = modifier
-                        .wrapContentWidth()
-                        .height(48.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Offline",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            }
-        } else {
-            if (iconOnly) {
-                FilledTonalIconButton(
-                    onClick = onSaveLyrics,
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    modifier = modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Download,
-                        contentDescription = "Save lyrics",
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-            } else {
-                FilledTonalButton(
-                    onClick = onSaveLyrics,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                    modifier = modifier
-                        .wrapContentWidth()
-                        .height(48.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Download,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Save lyrics",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+    if (iconOnly) {
+        FilledTonalIconButton(
+            onClick = onSaveLyrics,
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            modifier = modifier.size(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = "Save lyrics",
+                modifier = Modifier.size(24.dp)
+            )
+        }
+    } else {
+        FilledTonalButton(
+            onClick = onSaveLyrics,
+            shape = RoundedCornerShape(24.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            ),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            modifier = modifier
+                .wrapContentWidth()
+                .height(48.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Download,
+                contentDescription = null,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "Save lyrics",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -810,25 +757,20 @@ private fun LyricsBottomBar(
     modifier: Modifier = Modifier
 ) {
     val hasLyrics = lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()
+    val isLocal = lyricsState is LyricsUiState.Success && lyricsState.isLocal
 
     CollapsibleBottomBar(
         isExpanded = isExpanded,
         onKebabClick = onKebabClick,
         modifier = modifier,
         collapsedContent = {
-            LyricsSaveOfflineButton(
-                lyricsState = lyricsState,
-                onSaveLyrics = onSaveLyrics,
-                iconOnly = true
-            )
-
             FilledTonalIconButton(
                 onClick = onSearchClick,
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             ) {
                 Icon(
@@ -838,14 +780,23 @@ private fun LyricsBottomBar(
                 )
             }
 
+            if (hasLyrics && !isLocal) {
+                LyricsSaveOfflineButton(
+                    onSaveLyrics = onSaveLyrics,
+                    iconOnly = true
+                )
+            }
+
             if (hasLyrics) {
+                Spacer(modifier = Modifier.weight(1f))
+
                 FilledTonalIconButton(
                     onClick = onImmersiveClick,
                     modifier = Modifier.size(48.dp),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -857,15 +808,6 @@ private fun LyricsBottomBar(
             }
         },
         expandedContent = {
-            LyricsSaveOfflineButton(
-                lyricsState = lyricsState,
-                onSaveLyrics = {
-                    onSaveLyrics()
-                    onKebabClick()
-                },
-                iconOnly = false
-            )
-
             FilledTonalButton(
                 onClick = {
                     onSearchClick()
@@ -876,8 +818,8 @@ private fun LyricsBottomBar(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             ) {
                 Icon(
@@ -893,6 +835,16 @@ private fun LyricsBottomBar(
                 )
             }
 
+            if (hasLyrics && !isLocal) {
+                LyricsSaveOfflineButton(
+                    onSaveLyrics = {
+                        onSaveLyrics()
+                        onKebabClick()
+                    },
+                    iconOnly = false
+                )
+            }
+
             if (hasLyrics) {
                 FilledTonalButton(
                     onClick = {
@@ -904,8 +856,8 @@ private fun LyricsBottomBar(
                         .height(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -937,6 +889,7 @@ private fun LyricsRightPaneBar(
     modifier: Modifier = Modifier
 ) {
     val hasLyrics = lyricsState is LyricsUiState.Success && lyricsState.lyrics.isNotBlank()
+    val isLocal = lyricsState is LyricsUiState.Success && lyricsState.isLocal
 
     CollapsibleRightPaneBar(
         isExpanded = isExpanded,
@@ -944,19 +897,13 @@ private fun LyricsRightPaneBar(
         onDismiss = onDismiss,
         modifier = modifier,
         collapsedContent = {
-            LyricsSaveOfflineButton(
-                lyricsState = lyricsState,
-                onSaveLyrics = onSaveLyrics,
-                iconOnly = true
-            )
-
             FilledTonalIconButton(
                 onClick = onSearchClick,
                 modifier = Modifier.size(48.dp),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledTonalIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             ) {
                 Icon(
@@ -966,14 +913,21 @@ private fun LyricsRightPaneBar(
                 )
             }
 
+            if (hasLyrics && !isLocal) {
+                LyricsSaveOfflineButton(
+                    onSaveLyrics = onSaveLyrics,
+                    iconOnly = true
+                )
+            }
+
             if (hasLyrics) {
                 FilledTonalIconButton(
                     onClick = onImmersiveClick,
                     modifier = Modifier.size(48.dp),
                     shape = CircleShape,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -985,15 +939,6 @@ private fun LyricsRightPaneBar(
             }
         },
         expandedContent = {
-            LyricsSaveOfflineButton(
-                lyricsState = lyricsState,
-                onSaveLyrics = {
-                    onSaveLyrics()
-                    onKebabClick()
-                },
-                iconOnly = false
-            )
-
             FilledTonalButton(
                 onClick = {
                     onSearchClick()
@@ -1004,8 +949,8 @@ private fun LyricsRightPaneBar(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             ) {
                 Icon(
@@ -1021,6 +966,16 @@ private fun LyricsRightPaneBar(
                 )
             }
 
+            if (hasLyrics && !isLocal) {
+                LyricsSaveOfflineButton(
+                    onSaveLyrics = {
+                        onSaveLyrics()
+                        onKebabClick()
+                    },
+                    iconOnly = false
+                )
+            }
+
             if (hasLyrics) {
                 FilledTonalButton(
                     onClick = {
@@ -1032,8 +987,8 @@ private fun LyricsRightPaneBar(
                         .height(48.dp),
                     shape = RoundedCornerShape(24.dp),
                     colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                 ) {
                     Icon(
@@ -1063,8 +1018,8 @@ private fun ExitImmersiveButton(
         modifier = modifier.size(48.dp),
         shape = CircleShape,
         colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+            containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+            contentColor = MaterialTheme.colorScheme.onTertiaryContainer
         )
     ) {
         Icon(
@@ -1107,7 +1062,11 @@ fun LyricsSearchDialog(
                                 onSearch(searchQuery)
                             }
                         }) {
-                            Icon(Icons.Default.Search, contentDescription = "Search")
+                            Icon(
+                                Icons.Default.Search,
+                                contentDescription = "Search",
+                                tint = MaterialTheme.colorScheme.tertiary
+                            )
                         }
                     }
                 )
@@ -1119,13 +1078,21 @@ fun LyricsSearchDialog(
                     if (searchQuery.isNotBlank()) {
                         onSearch(searchQuery)
                     }
-                }
+                },
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.tertiary
+                )
             ) {
                 Text("Search")
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.tertiary
+                )
+            ) {
                 Text("Cancel")
             }
         }
