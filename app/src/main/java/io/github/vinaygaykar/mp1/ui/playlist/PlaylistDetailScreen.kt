@@ -54,7 +54,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -273,15 +272,19 @@ fun PlaylistDetailContent(
         multiSelectState.clear()
     }
 
+    val handleRemoveSong = { songToRemove: Song ->
+        if (multiSelectState.selectedSongIds.contains(songToRemove.id)) {
+            multiSelectState.toggle(songToRemove)
+        }
+        val remaining = displaySongs.filterNot { it.id == songToRemove.id }
+        displaySongs = remaining
+        onReorderSongs(remaining)
+    }
+
     val handleRemoveOthersFromPlaylist = {
         val remaining = displaySongs.filter { multiSelectState.selectedSongIds.contains(it.id) }
         displaySongs = remaining
         onReorderSongs(remaining)
-        multiSelectState.clear()
-    }
-
-    val handlePlayNextSelected = {
-        onPlayNext(selectedSongs)
         multiSelectState.clear()
     }
 
@@ -393,6 +396,8 @@ fun PlaylistDetailContent(
     BackHandler(enabled = !isClosing) {
         if (isEditingTitle) {
             isEditingTitle = false
+        } else if (multiSelectState.isSelectionMode) {
+            multiSelectState.clear()
         } else if (isEditMode) {
             isEditMode = false
         } else {
@@ -416,7 +421,7 @@ fun PlaylistDetailContent(
     MaterialTheme(colorScheme = themeColorScheme) {
         Surface(
             modifier = Modifier.fillMaxSize(),
-            color = if (isEditMode) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background
+            color = if (isEditMode && multiSelectState.isSelectionMode) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.background
         ) {
             val isPlayerActive = playbackState.trackTitle.isNotEmpty()
             val lazyListState = rememberLazyListState()
@@ -491,7 +496,7 @@ fun PlaylistDetailContent(
                                 .weight(1f)
                                 .fillMaxHeight()
                                 .then(
-                                    if (isEditMode) {
+                                    if (isEditMode && multiSelectState.isSelectionMode) {
                                         Modifier
                                             .clip(RoundedCornerShape(topEnd = 28.dp, bottomEnd = 28.dp))
                                             .background(MaterialTheme.colorScheme.background)
@@ -632,6 +637,7 @@ fun PlaylistDetailContent(
                                             isEditMode = isEditMode,
                                             onSongClick = onSongClick,
                                             onReorderSongs = onReorderSongs,
+                                            onRemoveSong = handleRemoveSong,
                                         )
                                     }
                                 }
@@ -644,12 +650,10 @@ fun PlaylistDetailContent(
                             isWideWindow = isWideWindow,
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
-                            onDismissEditMode = { isEditMode = false },
-                            onShowDeleteDialog = { showDeleteDialog = true },
+                            onClearSelection = { multiSelectState.clear() },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
                             onRemoveOthersFromPlaylist = handleRemoveOthersFromPlaylist,
-                            onPlayNextSelected = handlePlayNextSelected,
                             modifier = Modifier.zIndex(4f)
                         )
                     }
@@ -662,7 +666,7 @@ fun PlaylistDetailContent(
                                 .weight(1f)
                                 .fillMaxWidth()
                                 .then(
-                                    if (isEditMode) {
+                                    if (isEditMode && multiSelectState.isSelectionMode) {
                                         Modifier
                                             .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
                                             .background(MaterialTheme.colorScheme.background)
@@ -745,6 +749,7 @@ fun PlaylistDetailContent(
                                                     isEditMode = isEditMode,
                                                     onSongClick = onSongClick,
                                                     onReorderSongs = onReorderSongs,
+                                                    onRemoveSong = handleRemoveSong,
                                                 )
                                             }
                                         }
@@ -826,6 +831,7 @@ fun PlaylistDetailContent(
                                                     isEditMode = isEditMode,
                                                     onSongClick = onSongClick,
                                                     onReorderSongs = onReorderSongs,
+                                                    onRemoveSong = handleRemoveSong,
                                                 )
                                             }
                                         }
@@ -840,12 +846,10 @@ fun PlaylistDetailContent(
                             isWideWindow = isWideWindow,
                             isMultiSelecting = multiSelectState.isSelectionMode,
                             selectedSongsCount = selectedSongs.size,
-                            onDismissEditMode = { isEditMode = false },
-                            onShowDeleteDialog = { showDeleteDialog = true },
+                            onClearSelection = { multiSelectState.clear() },
                             onSelectAllToggle = handleSelectAllToggle,
                             onRemoveFromPlaylist = handleRemoveFromPlaylist,
                             onRemoveOthersFromPlaylist = handleRemoveOthersFromPlaylist,
-                            onPlayNextSelected = handlePlayNextSelected,
                             modifier = Modifier.zIndex(4f)
                         )
                     }
@@ -859,6 +863,7 @@ fun PlaylistDetailContent(
                     onDismissEditMode = {
                         isEditMode = false
                         isEditingTitle = false
+                        multiSelectState.clear()
                     },
                     onDeleteClick = { showDeleteDialog = true },
                     onStartEdit = { isEditMode = true }
@@ -967,98 +972,66 @@ private fun SelectAllButton(
 private fun MultiSelectActionButtons(
     onRemoveFromPlaylist: () -> Unit,
     onRemoveOthersFromPlaylist: () -> Unit,
-    onPlayNext: () -> Unit,
     isRowLayout: Boolean,
     modifier: Modifier = Modifier
 ) {
     if (isRowLayout) {
-        Column(
+        Row(
             modifier = modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                FilledTonalButton(
-                    onClick = onRemoveFromPlaylist,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.DeleteOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Remove",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-
-                FilledTonalButton(
-                    onClick = onRemoveOthersFromPlaylist,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(28.dp),
-                    colors = ButtonDefaults.filledTonalButtonColors(
-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ClearAll,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "Remove others",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Button(
-                onClick = onPlayNext,
+            FilledTonalButton(
+                onClick = onRemoveFromPlaylist,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(64.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
+                    .weight(1f)
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                ),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
+                    imageVector = Icons.Rounded.DeleteOutline,
                     contentDescription = null,
-                    modifier = Modifier.size(28.dp)
+                    modifier = Modifier.size(18.dp)
                 )
-                Spacer(modifier = Modifier.width(10.dp))
+                Spacer(modifier = Modifier.width(4.dp))
                 Text(
-                    text = "Play next",
+                    text = "Remove",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false
+                )
+            }
+
+            FilledTonalButton(
+                onClick = onRemoveOthersFromPlaylist,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                ),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.ClearAll,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "Remove others",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false
                 )
             }
         }
@@ -1099,8 +1072,8 @@ private fun MultiSelectActionButtons(
                     .height(48.dp),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 )
             ) {
                 Icon(
@@ -1115,85 +1088,7 @@ private fun MultiSelectActionButtons(
                     fontWeight = FontWeight.Medium
                 )
             }
-
-            Button(
-                onClick = onPlayNext,
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(48.dp),
-                shape = RoundedCornerShape(24.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                )
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Rounded.PlaylistPlay,
-                    contentDescription = null,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = "Play next",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Medium
-                )
-            }
         }
-    }
-}
-
-
-
-@Composable
-private fun DeletePlaylistIconButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalIconButton(
-        onClick = onClick,
-        modifier = modifier.size(48.dp),
-        shape = CircleShape,
-        colors = IconButtonDefaults.filledTonalIconButtonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Default.Delete,
-            contentDescription = "Delete playlist",
-            modifier = Modifier.size(24.dp)
-        )
-    }
-}
-
-@Composable
-private fun DeletePlaylistButton(
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    FilledTonalButton(
-        onClick = onClick,
-        modifier = modifier
-            .wrapContentWidth()
-            .height(48.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer,
-            contentColor = MaterialTheme.colorScheme.onErrorContainer
-        )
-    ) {
-        Icon(
-            imageVector = Icons.Default.Delete,
-            contentDescription = null,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = "Delete playlist",
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold
-        )
     }
 }
 
@@ -1304,16 +1199,14 @@ private fun PlaylistEditModeBar(
     isWideWindow: Boolean,
     isMultiSelecting: Boolean,
     selectedSongsCount: Int,
-    onDismissEditMode: () -> Unit,
-    onShowDeleteDialog: () -> Unit,
+    onClearSelection: () -> Unit,
     onSelectAllToggle: () -> Unit,
     onRemoveFromPlaylist: () -> Unit,
     onRemoveOthersFromPlaylist: () -> Unit,
-    onPlayNextSelected: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     AnimatedVisibility(
-        visible = isEditMode,
+        visible = isEditMode && isMultiSelecting,
         enter = if (isWideWindow) slideInHorizontally { it } + fadeIn() else slideInVertically { it } + fadeIn(),
         exit = if (isWideWindow) slideOutHorizontally { it } + fadeOut() else slideOutVertically { it } + fadeOut(),
         modifier = modifier
@@ -1324,26 +1217,17 @@ private fun PlaylistEditModeBar(
             CollapsibleRightPaneBar(
                 isExpanded = isExpanded,
                 onKebabClick = { isExpanded = !isExpanded },
-                onDismiss = onDismissEditMode,
+                onDismiss = onClearSelection,
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 collapsedContent = {
-                    if (isMultiSelecting) {
-                        SelectAllButton(onSelectAll = onSelectAllToggle)
-                    } else {
-                        DeletePlaylistIconButton(onClick = onShowDeleteDialog)
-                    }
+                    SelectAllButton(onSelectAll = onSelectAllToggle)
                 },
                 expandedContent = {
-                    if (isMultiSelecting) {
-                        MultiSelectActionButtons(
-                            onRemoveFromPlaylist = onRemoveFromPlaylist,
-                            onRemoveOthersFromPlaylist = onRemoveOthersFromPlaylist,
-                            onPlayNext = onPlayNextSelected,
-                            isRowLayout = false
-                        )
-                    } else {
-                        DeletePlaylistButton(onClick = onShowDeleteDialog)
-                    }
+                    MultiSelectActionButtons(
+                        onRemoveFromPlaylist = onRemoveFromPlaylist,
+                        onRemoveOthersFromPlaylist = onRemoveOthersFromPlaylist,
+                        isRowLayout = false
+                    )
                 }
             )
         } else {
@@ -1352,43 +1236,34 @@ private fun PlaylistEditModeBar(
                 onKebabClick = { isExpanded = !isExpanded },
                 containerColor = MaterialTheme.colorScheme.secondaryContainer,
                 collapsedContent = {
-                    if (isMultiSelecting) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = 56.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            SelectedCountLabel(count = selectedSongsCount)
-                            SelectAllButton(onSelectAll = onSelectAllToggle)
-                        }
-                    } else {
-                        DeletePlaylistIconButton(onClick = onShowDeleteDialog)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        SelectedCountLabel(count = selectedSongsCount)
+                        SelectAllButton(onSelectAll = onSelectAllToggle)
                     }
                 },
                 expandedContent = {
-                    if (isMultiSelecting) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(end = 56.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            SelectedCountLabel(count = selectedSongsCount, showSubtext = true)
-                            SelectAllButton(onSelectAll = onSelectAllToggle)
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        MultiSelectActionButtons(
-                            onRemoveFromPlaylist = onRemoveFromPlaylist,
-                            onRemoveOthersFromPlaylist = onRemoveOthersFromPlaylist,
-                            onPlayNext = onPlayNextSelected,
-                            isRowLayout = true
-                        )
-                    } else {
-                        DeletePlaylistButton(onClick = onShowDeleteDialog)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(end = 56.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        SelectedCountLabel(count = selectedSongsCount, showSubtext = true)
+                        SelectAllButton(onSelectAll = onSelectAllToggle)
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    MultiSelectActionButtons(
+                        onRemoveFromPlaylist = onRemoveFromPlaylist,
+                        onRemoveOthersFromPlaylist = onRemoveOthersFromPlaylist,
+                        isRowLayout = true
+                    )
                 }
             )
         }
@@ -1419,6 +1294,7 @@ private fun LazyListScope.playlistSongItems(
     isEditMode: Boolean,
     onSongClick: (Song) -> Unit,
     onReorderSongs: (List<Song>) -> Unit,
+    onRemoveSong: (Song) -> Unit = {},
 ) {
     items(songs, key = { it.id }) { song ->
         ReorderableItem(state = reorderableState, key = song.id) { isDragging ->
@@ -1427,6 +1303,7 @@ private fun LazyListScope.playlistSongItems(
             val isSelected = multiSelectState.selectedSongIds.contains(song.id)
             val currentSongs by rememberUpdatedState(songs)
             val currentOnReorderSongs by rememberUpdatedState(onReorderSongs)
+            val currentOnRemoveSong by rememberUpdatedState(onRemoveSong)
 
             SongListItem(
                 song = song,
@@ -1458,6 +1335,11 @@ private fun LazyListScope.playlistSongItems(
                         heroOverlayState.show(song, offset, size)
                     }
                 },
+                onSlideLeft = if (isEditMode) {
+                    { currentOnRemoveSong(song) }
+                } else null,
+                slideLeftIcon = if (isEditMode) Icons.Rounded.DeleteOutline else null,
+                slideLeftTargetColor = MaterialTheme.colorScheme.error,
                 modifier = Modifier
                     .fillMaxWidth()
                     .shadow(elevation)
