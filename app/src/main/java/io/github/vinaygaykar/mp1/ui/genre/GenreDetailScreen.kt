@@ -40,7 +40,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
@@ -352,24 +351,23 @@ private fun GenreDetailPortraitContent(
                 .hazeSource(hazeState),
             contentPadding = PaddingValues(bottom = layoutState.bottomPadding)
         ) {
-            // Pane 1: Genre Title (128.dp height in portrait mode)
+            // Pane 1: Genre Title (240.dp height in portrait mode)
             item {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .statusBarsPadding()
                         .padding(top = 40.dp)
-                        .height(128.dp)
+                        .height(240.dp)
                         .padding(horizontal = 24.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AutoResizedText(
                         text = layoutState.genreTitle.uppercase(),
-                        style = MaterialTheme.typography.displayMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        maxLines = 2
+                        maxLines = 3
                     )
                 }
             }
@@ -441,11 +439,10 @@ private fun GenreDetailCompactContent(
                 ) {
                     AutoResizedText(
                         text = layoutState.genreTitle.uppercase(),
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
-                        maxLines = 2
+                        maxLines = 3
                     )
                 }
             }
@@ -512,8 +509,7 @@ private fun GenreDetailLandscapeContent(
         ) {
             AutoResizedText(
                 text = layoutState.genreTitle.uppercase(),
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
                 maxLines = 3
