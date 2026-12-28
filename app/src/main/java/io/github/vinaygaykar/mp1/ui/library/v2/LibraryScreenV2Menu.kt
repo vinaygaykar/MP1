@@ -238,6 +238,13 @@ private fun CategoryMenuCompactContent(
                 title = LibraryCategory.ARTISTS.title,
                 onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
             )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            CategoryCardItem(
+                title = LibraryCategory.GENRES.title,
+                onClick = { onOpenCategory(LibraryCategory.GENRES) }
+            )
         }
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -386,6 +393,14 @@ private fun CategoryMenuPortraitContent(
             CategoryCardItem(
                 title = LibraryCategory.ARTISTS.title,
                 onClick = { onOpenCategory(LibraryCategory.ARTISTS) },
+                horizontalPadding = 20.dp
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+            CategoryCardItem(
+                title = LibraryCategory.GENRES.title,
+                onClick = { onOpenCategory(LibraryCategory.GENRES) },
                 horizontalPadding = 20.dp
             )
         }
@@ -545,6 +560,13 @@ private fun CategoryMenuLandscapeContent(
                 CategoryCardItem(
                     title = LibraryCategory.ARTISTS.title,
                     onClick = { onOpenCategory(LibraryCategory.ARTISTS) }
+                )
+
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                CategoryCardItem(
+                    title = LibraryCategory.GENRES.title,
+                    onClick = { onOpenCategory(LibraryCategory.GENRES) }
                 )
             }
         }

@@ -42,6 +42,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -74,8 +75,10 @@ import io.github.vinaygaykar.mp1.ui.components.SongHeroOverlay
 import io.github.vinaygaykar.mp1.ui.components.SongOverlayData
 import io.github.vinaygaykar.mp1.ui.components.SongsMultiSelectOverlay
 import io.github.vinaygaykar.mp1.ui.library.DragValue
+import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
 import io.github.vinaygaykar.mp1.ui.library.tabs.AlbumsTab
 import io.github.vinaygaykar.mp1.ui.library.tabs.ArtistGrid
+import io.github.vinaygaykar.mp1.ui.library.tabs.GenreList
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistGrid
 import io.github.vinaygaykar.mp1.ui.library.tabs.SongList
 import io.github.vinaygaykar.mp1.ui.search.SearchFilterType
@@ -91,6 +94,7 @@ import kotlin.time.Duration.Companion.milliseconds
 @Composable
 internal fun CategoryDetailScreen(
     uiState: LibraryUiState,
+    viewModel: LibraryViewModel? = null,
     libraryState: LibraryState,
     bottomPadding: Dp,
     detailProgress: Float,
@@ -104,6 +108,7 @@ internal fun CategoryDetailScreen(
     onAlbumClick: (String, String?) -> Unit = { _, _ -> },
     onArtistClick: (String, String?) -> Unit = { _, _ -> },
     onPlaylistClick: (Long, String) -> Unit = { _, _ -> },
+    onGenreClick: (String, String) -> Unit = { _, _ -> },
     onCheckHasOfflineLyrics: suspend (Song) -> Boolean = { false },
     isSplashActive: Boolean = false,
     isNowPlayingExpanded: Boolean = false,
@@ -118,6 +123,7 @@ internal fun CategoryDetailScreen(
     val songsListState = rememberLazyListState()
     val albumsListState = rememberLazyListState()
     val artistsGridState = rememberLazyGridState()
+    val genresListState = rememberLazyListState()
 
     val canScroll by remember(libraryState.lastOpenedCategory) {
         derivedStateOf {
@@ -126,6 +132,7 @@ internal fun CategoryDetailScreen(
                 LibraryCategory.SONGS -> songsListState
                 LibraryCategory.ALBUMS -> albumsListState
                 LibraryCategory.ARTISTS -> artistsGridState
+                LibraryCategory.GENRES -> genresListState
                 else -> null
             }
             activeScrollState?.let { it.canScrollForward || it.canScrollBackward } ?: false
@@ -269,8 +276,10 @@ internal fun CategoryDetailScreen(
                 ) {
                     when (libraryState.lastOpenedCategory) {
                         LibraryCategory.PLAYLISTS -> {
+                            val playlistsState = viewModel?.playlists?.collectAsState()
+                            val playlists = playlistsState?.value ?: uiState.playlists
                             PlaylistGrid(
-                                playlists = uiState.playlists,
+                                playlists = playlists,
                                 onCreateClick = { libraryState.showCreateDialog = true },
                                 onImportClick = onImportPlaylistLauncher,
                                 detailProgress = detailProgress,
@@ -287,8 +296,10 @@ internal fun CategoryDetailScreen(
                         }
 
                         LibraryCategory.SONGS -> {
+                            val songsState = viewModel?.songs?.collectAsState()
+                            val songs = songsState?.value ?: uiState.songs
                             SongList(
-                                songs = uiState.songs,
+                                songs = songs,
                                 detailProgress = detailProgress,
                                 categoryKey = libraryState.lastOpenedCategory,
                                 isSplashActive = isSplashActive,
@@ -297,7 +308,7 @@ internal fun CategoryDetailScreen(
                                     if (libraryState.isSelectionMode) {
                                         libraryState.toggleSongSelection(song)
                                     } else {
-                                        onPlaySong(song, uiState.songs)
+                                        onPlaySong(song, songs)
                                     }
                                 },
                                 onSongLongClick = { song ->
@@ -318,8 +329,10 @@ internal fun CategoryDetailScreen(
                         }
 
                         LibraryCategory.ALBUMS -> {
+                            val albumsState = viewModel?.albums?.collectAsState()
+                            val albums = albumsState?.value ?: uiState.albums
                             AlbumsTab(
-                                albums = uiState.albums,
+                                albums = albums,
                                 onAlbumClick = { album -> onAlbumClick(album.id, album.artworkUri?.toString()) },
                                 detailProgress = detailProgress,
                                 categoryKey = libraryState.lastOpenedCategory,
@@ -332,8 +345,10 @@ internal fun CategoryDetailScreen(
                         }
 
                         LibraryCategory.ARTISTS -> {
+                            val artistsState = viewModel?.artists?.collectAsState()
+                            val artists = artistsState?.value ?: uiState.artists
                             ArtistGrid(
-                                artists = uiState.artists,
+                                artists = artists,
                                 detailProgress = detailProgress,
                                 categoryKey = libraryState.lastOpenedCategory,
                                 isSplashActive = isSplashActive,
@@ -342,6 +357,16 @@ internal fun CategoryDetailScreen(
                                 contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding),
                                 nestedScrollConnection = scrollBehavior.nestedScrollConnection,
                                 state = artistsGridState
+                            )
+                        }
+
+                        LibraryCategory.GENRES -> {
+                            val genresState = viewModel?.genres?.collectAsState()
+                            val genres = genresState?.value ?: uiState.genres
+                            GenreList(
+                                genres = genres,
+                                onGenreClick = { genre -> onGenreClick(genre.id, genre.name) },
+                                contentPadding = PaddingValues(top = listTopPadding, bottom = bottomPadding)
                             )
                         }
 

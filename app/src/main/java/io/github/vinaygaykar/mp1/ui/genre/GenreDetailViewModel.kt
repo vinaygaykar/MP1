@@ -61,6 +61,14 @@ class GenreDetailViewModel @Inject constructor(
         viewModelScope.launch { playback.addToQueue(song) }
     }
 
+    fun addToQueue(songsList: List<Song>) {
+        viewModelScope.launch { playback.addToQueue(songsList) }
+    }
+
+    fun playNext(songsList: List<Song>) {
+        viewModelScope.launch { playback.playNext(songsList) }
+    }
+
     companion object {
         const val EXTRA_GENRE_ID = "extra_genre_id"
         const val EXTRA_GENRE_NAME = "extra_genre_name"

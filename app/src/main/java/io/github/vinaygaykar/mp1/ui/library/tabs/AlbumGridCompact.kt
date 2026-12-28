@@ -268,6 +268,9 @@ fun AlbumGridCompact(
         ) {
             itemsIndexed(albums, key = { _, album -> album.id }) { index, album ->
                 val isSelected = index == centerIndex
+                val onClickLambda = remember(album.id, onAlbumClick) {
+                    { onAlbumClick(album) }
+                }
                 StaggeredItemWrapper(
                     index = index,
                     categoryKey = categoryKey,
@@ -278,7 +281,7 @@ fun AlbumGridCompact(
                     CompactAlbumTitleItem(
                         album = album,
                         isSelected = isSelected,
-                        onClick = { onAlbumClick(album) }
+                        onClick = onClickLambda
                     )
                 }
             }

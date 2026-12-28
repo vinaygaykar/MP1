@@ -92,6 +92,12 @@ fun SongList(
                     val onLongClickLambda = remember(song.id) {
                         { onSongLongClick(song) }
                     }
+                    val onMoreClickLambda = remember(song.id, onSongMoreClick) {
+                        { offset: Offset, size: IntSize ->
+                            onSongMoreClick?.invoke(song, offset, size)
+                            Unit
+                        }
+                    }
                     StaggeredItemWrapper(
                         index = index,
                         categoryKey = categoryKey,
@@ -105,9 +111,7 @@ fun SongList(
                             isSelected = isSelected,
                             isSelectionMode = isSelectionMode,
                             onLongClick = onLongClickLambda,
-                            onMoreClick = { offset, size ->
-                                onSongMoreClick?.invoke(song, offset, size)
-                            }
+                            onMoreClick = onMoreClickLambda
                         )
                     }
                 }

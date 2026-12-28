@@ -5,12 +5,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import io.github.vinaygaykar.mp1.domain.models.Playlist
 import io.github.vinaygaykar.mp1.domain.models.Song
+import io.github.vinaygaykar.mp1.ui.library.LibraryViewModel
 import io.github.vinaygaykar.mp1.ui.library.tabs.CreatePlaylistDialog
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistPickerDialog
 import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectedOverlayDialog
@@ -21,6 +23,7 @@ import io.github.vinaygaykar.mp1.ui.library.tabs.PlaylistSelectedOverlayDialog
 @Composable
 internal fun LibraryDialogsAndSheets(
     uiState: LibraryUiState,
+    viewModel: LibraryViewModel? = null,
     libraryState: LibraryState,
     onDismissImportError: () -> Unit,
     onCreatePlaylist: (String) -> Unit,
@@ -83,8 +86,10 @@ internal fun LibraryDialogsAndSheets(
     }
 
     if (libraryState.showPlaylistSelectionSheet) {
+        val playlistsState = viewModel?.playlists?.collectAsState()
+        val playlists = playlistsState?.value ?: uiState.playlists
         PlaylistPickerDialog(
-            playlists = uiState.playlists,
+            playlists = playlists,
             onDismiss = {
                 libraryState.showPlaylistSelectionSheet = false
                 libraryState.pendingSongsForPlaylist = emptyList()

@@ -340,17 +340,21 @@ fun AlbumGridPunk2(
 
                 val currentItemHeight = lerp(normalItemHeight, 170.dp, fastScrollProgress)
 
+                val onClickLambda = remember(album.id, onAlbumClick) {
+                    {
+                        lastClickedIndex = index
+                        selectedIndexForExit = index
+                        onAlbumClick(album)
+                    }
+                }
+
                 AlbumRowItem2(
                     album = album,
                     isTargeted = isTargeted,
                     itemHeight = currentItemHeight,
                     fastScrollProgress = fastScrollProgress,
                     modifier = animateModifier,
-                    onClick = {
-                        lastClickedIndex = index
-                        selectedIndexForExit = index
-                        onAlbumClick(album)
-                    }
+                    onClick = onClickLambda
                 )
             }
         }

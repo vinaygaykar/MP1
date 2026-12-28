@@ -22,6 +22,7 @@ import io.github.vinaygaykar.mp1.Screen
 import io.github.vinaygaykar.mp1.ui.album.AlbumDetailScreen
 import io.github.vinaygaykar.mp1.ui.artist.ArtistDetailScreen
 import io.github.vinaygaykar.mp1.ui.components.LocalAnimatedVisibilityScope
+import io.github.vinaygaykar.mp1.ui.genre.GenreDetailScreen
 import io.github.vinaygaykar.mp1.ui.library.v2.LibraryScreenV2
 import io.github.vinaygaykar.mp1.ui.nowplaying.NowPlayingVisibilityController
 import io.github.vinaygaykar.mp1.ui.playlist.PlaylistDetailScreen
@@ -118,6 +119,7 @@ fun NavGraphBuilder.libraryDestination(
                 onAlbumClick = { id, artworkUri -> navController.navigate(Routes.albumDetail(id, artworkUri)) },
                 onArtistClick = { id, imageUrl -> navController.navigate(Routes.artistDetail(id, imageUrl)) },
                 onPlaylistClick = { id, name -> navController.navigate(Routes.playlistDetail(id, name)) },
+                onGenreClick = { id, name -> navController.navigate(Routes.genreDetail(id, name)) },
                 onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
                 onHideNowPlayingView = { nowPlayingController.hide() },
                 onShowNowPlayingView = { nowPlayingController.show() }
@@ -290,6 +292,56 @@ fun NavGraphBuilder.playlistDetailDestination(
                 onShowNowPlayingView = { nowPlayingController.show() }
             )
         }
+    }
+}
+
+fun NavGraphBuilder.genreDetailDestination(
+    navController: NavHostController,
+    nowPlayingController: NowPlayingVisibilityController,
+    onMiniPlayerCollapseChange: (Boolean) -> Unit
+) {
+    composable(
+        route = Routes.GENRE_DETAIL,
+        arguments = listOf(
+            navArgument("extra_genre_id") { type = NavType.StringType },
+            navArgument("extra_genre_name") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        ),
+        enterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        exitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        },
+        popEnterTransition = {
+            slideInHorizontally(
+                initialOffsetX = { -it / 3 },
+                animationSpec = tween(350)
+            ) + fadeIn(tween(350))
+        },
+        popExitTransition = {
+            slideOutHorizontally(
+                targetOffsetX = { it },
+                animationSpec = tween(350)
+            ) + fadeOut(tween(350))
+        }
+    ) {
+        GenreDetailScreen(
+            onBack = { navController.popBackStack() },
+            onAlbumClick = { id, artworkUri -> navController.navigate(Routes.albumDetail(id, artworkUri)) },
+            onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
+            onHideNowPlayingView = { nowPlayingController.hide() },
+            onShowNowPlayingView = { nowPlayingController.show() }
+        )
     }
 }
 

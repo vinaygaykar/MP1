@@ -85,6 +85,7 @@ fun LibraryScreenV2(
     onAlbumClick: (String, String?) -> Unit = { _, _ -> },
     onArtistClick: (String, String?) -> Unit = { _, _ -> },
     onPlaylistClick: (Long, String) -> Unit = { _, _ -> },
+    onGenreClick: (String, String) -> Unit = { _, _ -> },
     onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
     onHideNowPlayingView: () -> Unit = {},
     onShowNowPlayingView: () -> Unit = {},
@@ -94,10 +95,6 @@ fun LibraryScreenV2(
 ) {
     val activity = LocalActivity.current as? ComponentActivity
     val updateViewModel: UpdateViewModel = if (activity != null) hiltViewModel(activity) else hiltViewModel()
-    val playlists by viewModel.playlists.collectAsState()
-    val songs by viewModel.songs.collectAsState()
-    val albums by viewModel.albums.collectAsState()
-    val artists by viewModel.artists.collectAsState()
     val availableUpdate by updateViewModel.availableUpdate.collectAsState()
 
     val isScanning by remember(playerViewModel) {
@@ -107,14 +104,9 @@ fun LibraryScreenV2(
     val importError by viewModel.importError.collectAsState()
 
     val uiState = remember(
-        playlists, songs, albums, artists,
         isScanning, currentFolder, importError
     ) {
         LibraryUiState(
-            playlists = playlists,
-            songs = songs,
-            albums = albums,
-            artists = artists,
             isScanning = isScanning,
             currentFolder = currentFolder,
             importError = importError
@@ -133,6 +125,7 @@ fun LibraryScreenV2(
     MaterialTheme(colorScheme = currentColorScheme) {
         LibraryContentV2(
             uiState = uiState,
+            viewModel = viewModel,
             isUpdateAvailable = availableUpdate != null,
             onUpdateClick = { updateViewModel.showUpdateDialog() },
             bottomPadding = bottomPadding,
@@ -145,6 +138,7 @@ fun LibraryScreenV2(
             onAlbumClick = onAlbumClick,
             onArtistClick = onArtistClick,
             onPlaylistClick = onPlaylistClick,
+            onGenreClick = onGenreClick,
             onMiniPlayerCollapseChange = onMiniPlayerCollapseChange,
             onHideNowPlayingView = onHideNowPlayingView,
             onShowNowPlayingView = onShowNowPlayingView,
@@ -173,6 +167,7 @@ fun LibraryScreenV2(
 @Composable
 fun LibraryContentV2(
     uiState: LibraryUiState,
+    viewModel: LibraryViewModel? = null,
     initialDragValue: DragValue = DragValue.EXPANDED,
     bottomPadding: Dp = 0.dp,
     isSplashActive: Boolean = false,
@@ -186,6 +181,7 @@ fun LibraryContentV2(
     onAlbumClick: (String, String?) -> Unit = { _, _ -> },
     onArtistClick: (String, String?) -> Unit = { _, _ -> },
     onPlaylistClick: (Long, String) -> Unit = { _, _ -> },
+    onGenreClick: (String, String) -> Unit = { _, _ -> },
     onMiniPlayerCollapseChange: (Boolean) -> Unit = {},
     onHideNowPlayingView: () -> Unit = {},
     onShowNowPlayingView: () -> Unit = {},
@@ -423,6 +419,7 @@ fun LibraryContentV2(
                 // LEVEL 2: Detail List Screen
                 CategoryDetailScreen(
                     uiState = uiState,
+                    viewModel = viewModel,
                     libraryState = libraryState,
                     bottomPadding = bottomPadding,
                     detailProgress = detailProgress,
@@ -434,6 +431,7 @@ fun LibraryContentV2(
                     onAlbumClick = onAlbumClick,
                     onArtistClick = onArtistClick,
                     onPlaylistClick = onPlaylistClick,
+                    onGenreClick = onGenreClick,
                     onPlaySong = onPlaySong,
                     onPlayNext = onPlayNext,
                     onAddToQueue = onAddToQueue,
@@ -458,6 +456,7 @@ fun LibraryContentV2(
         // Dialogs & Bottom Sheets
         LibraryDialogsAndSheets(
             uiState = uiState,
+            viewModel = viewModel,
             libraryState = libraryState,
             onDismissImportError = onDismissImportError,
             onCreatePlaylist = onCreatePlaylist,

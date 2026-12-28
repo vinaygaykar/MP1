@@ -184,6 +184,9 @@ fun PlaylistGrid(
                     items = playlists,
                     key = { _, item -> item.id }
                 ) { index, playlist ->
+                    val onClickLambda = remember(playlist.id, onPlaylistClick) {
+                        { onPlaylistClick(playlist) }
+                    }
                     StaggeredItemWrapper(
                         index = index + 1,
                         modifier = animateModifier,
@@ -194,7 +197,7 @@ fun PlaylistGrid(
                     ) {
                         PlaylistItemCard(
                             playlist = playlist,
-                            onClick = { onPlaylistClick(playlist) }
+                            onClick = onClickLambda
                         )
                     }
                 }

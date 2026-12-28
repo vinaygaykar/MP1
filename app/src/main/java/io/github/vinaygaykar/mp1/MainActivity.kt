@@ -44,6 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.vinaygaykar.mp1.navigation.albumDetailDestination
 import io.github.vinaygaykar.mp1.navigation.artistDetailDestination
+import io.github.vinaygaykar.mp1.navigation.genreDetailDestination
 import io.github.vinaygaykar.mp1.navigation.libraryDestination
 import io.github.vinaygaykar.mp1.navigation.playlistDetailDestination
 import io.github.vinaygaykar.mp1.navigation.scanLocationsDestinations
@@ -92,6 +93,7 @@ object Routes {
     const val ARTIST_DETAIL = "artist_detail/{artistId}?imageUrl={imageUrl}"
     const val ALBUM_DETAIL = "album_detail/{albumId}?artworkUri={artworkUri}"
     const val PLAYLIST_DETAIL = "playlist_detail/{playlistId}?playlistName={playlistName}"
+    const val GENRE_DETAIL = "genre_detail/{extra_genre_id}?extra_genre_name={extra_genre_name}"
 
     fun artistDetail(id: String, imageUrl: String? = null) =
         if (!imageUrl.isNullOrEmpty()) {
@@ -107,6 +109,12 @@ object Routes {
         }
     fun playlistDetail(id: Long, name: String) =
         "playlist_detail/$id?playlistName=${Uri.encode(name)}"
+    fun genreDetail(id: String, name: String? = null) =
+        if (!name.isNullOrEmpty()) {
+            "genre_detail/${Uri.encode(id)}?extra_genre_name=${Uri.encode(name)}"
+        } else {
+            "genre_detail/${Uri.encode(id)}"
+        }
 }
 
 sealed class Screen(val route: String, val label: String, val icon: ImageVector) {
@@ -245,6 +253,11 @@ fun MainScreen(
                                 onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
                             )
                             playlistDetailDestination(
+                                navController = navController,
+                                nowPlayingController = nowPlayingController,
+                                onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }
+                            )
+                            genreDetailDestination(
                                 navController = navController,
                                 nowPlayingController = nowPlayingController,
                                 onMiniPlayerCollapseChange = { isMiniPlayerCollapsedOnScroll = it }

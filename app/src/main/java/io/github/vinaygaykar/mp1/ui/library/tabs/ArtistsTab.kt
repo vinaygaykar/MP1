@@ -227,6 +227,12 @@ private fun ArtistGridContent(
                     }
                 } else Modifier
 
+                val onClickLambda = remember(artist.id, onArtistClick) {
+                    { imageUrl: String? -> onArtistClick(artist, imageUrl) }
+                }
+                val onFetchImageUrlLambda: suspend (String, String) -> String? = remember(artist.id, libraryViewModel) {
+                    { name, id -> libraryViewModel?.getArtistImageUrl(name, id) }
+                }
                 StaggeredItemWrapper(
                     index = index,
                     modifier = animateModifier,
@@ -240,13 +246,8 @@ private fun ArtistGridContent(
                         playingArtist = playingArtist,
                         playingAlbum = playingAlbum,
                         isPlaying = isPlaying,
-                        onClick = { imageUrl -> onArtistClick(artist, imageUrl) },
-                        onFetchImageUrl = { name, id ->
-                            libraryViewModel?.getArtistImageUrl(
-                                name,
-                                id
-                            )
-                        }
+                        onClick = onClickLambda,
+                        onFetchImageUrl = onFetchImageUrlLambda
                     )
                 }
             }
